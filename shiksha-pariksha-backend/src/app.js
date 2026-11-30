@@ -19,7 +19,8 @@ const studentRoutes  = require('./routes/student.routes');
 const parentRoutes   = require('./routes/parent.routes');
 
 const app = express();
-app.set('trust proxy', 1);
+// Number of reverse proxies in front of the API, so rate limits see the real client IP
+app.set('trust proxy', parseInt(process.env.TRUST_PROXY || '1', 10));
 
 // ── Security ──────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));

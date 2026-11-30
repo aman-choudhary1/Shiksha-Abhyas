@@ -2,12 +2,16 @@ const AuthService = require('../services/auth.service');
 const ApiResponse = require('../utils/apiResponse');
 
 const REFRESH_COOKIE = 'sp_refresh';
+// Path as the browser sees it (differs when a proxy serves the API under a prefix)
+const COOKIE_PATH = process.env.COOKIE_PATH || '/api/auth';
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure:   process.env.NODE_ENV === 'production',
+  secure:   process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE === 'true'
+    : process.env.NODE_ENV === 'production',
   sameSite: 'strict',
   maxAge:   7 * 24 * 60 * 60 * 1000, // 7 days
-  path:     '/api/auth',
+  path:     COOKIE_PATH,
 };
 
 class AuthController {
@@ -48,7 +52,7 @@ class AuthController {
     try {
       const plainToken = req.cookies?.[REFRESH_COOKIE];
       await AuthService.logout(plainToken);
-      res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
+      res.clearCookie(REFRESH_COOKIE, { path: COOKIE_PATH });
       return ApiResponse.success(res, null, 'Logged out successfully');
     } catch (err) {
       next(err);

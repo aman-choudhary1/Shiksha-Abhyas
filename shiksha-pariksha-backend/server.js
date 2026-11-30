@@ -15,7 +15,8 @@ async function start() {
     process.exit(1);
   }
 
-  app.listen(PORT, () => {
+  // HOST=127.0.0.1 keeps the API reachable only through the reverse proxy
+  app.listen(PORT, process.env.HOST || undefined, () => {
     console.log('\n');
     console.log('  ╔══════════════════════════════════════════╗');
     console.log('  ║      🎓 SHIKSHA ABHYAS — API SERVER      ║');

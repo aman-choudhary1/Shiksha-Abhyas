@@ -1,6 +1,9 @@
 const multer = require('multer');
 const path   = require('path');
 const crypto = require('crypto');
+const fs     = require('fs');
+
+const MATERIAL_DIR = path.join(__dirname, '../../public/uploads/materials');
 
 const storage = multer.memoryStorage();
 
@@ -25,7 +28,8 @@ const uploadExcel = multer({
 const uploadMaterial = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => {
-      cb(null, path.join(__dirname, '../../public/uploads/materials'));
+      // the folder is not in git, so create it on a fresh server
+      fs.mkdir(MATERIAL_DIR, { recursive: true }, (err) => cb(err, MATERIAL_DIR));
     },
     filename: (req, file, cb) => {
       const unique = crypto.randomBytes(8).toString('hex');
