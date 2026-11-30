@@ -1,13 +1,22 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Bell, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Bell, Send, AlertCircle, Megaphone } from 'lucide-react';
 import api from '../../services/api';
+import { PageHeader, Panel, EmptyState, SkeletonList } from '../ui/Layout';
+import { timeAgo } from '../../utils/format';
+import { useToast } from '../ui/Feedback';
+
+const AUDIENCE = {
+  all: 'Everyone',
+  student: 'Students',
+  teacher: 'Teachers',
+  parent: 'Parents',
+};
 
 export default function NotificationsManager() {
+  const toast = useToast();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -15,11 +24,11 @@ export default function NotificationsManager() {
   const [isImportant, setIsImportant] = useState(false);
 
   const loadNotices = useCallback(() => {
-    api.get('/admin/notifications')
+    return api.get('/admin/notifications')
       .then((r) => setNotifications(r.data.data || []))
-      .catch((err) => setError(err.response?.data?.message || 'Failed to load notifications'))
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load notices'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     loadNotices();
@@ -27,13 +36,9 @@ export default function NotificationsManager() {
 
   const handlePost = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return setError('Title is required');
-    if (!body.trim()) return setError('Body text is required');
+    if (!title.trim() || !body.trim()) return toast.warning('Add a title and a message');
 
     setPosting(true);
-    setError('');
-    setSuccess('');
-
     try {
       await api.post('/admin/notifications', {
         title: title.trim(),
@@ -41,14 +46,13 @@ export default function NotificationsManager() {
         target_role: targetRole,
         is_important: isImportant,
       });
-
-      setSuccess('Announcement broadcasted successfully!');
+      toast.success(`Notice sent to ${AUDIENCE[targetRole].toLowerCase()}`);
       setTitle('');
       setBody('');
       setIsImportant(false);
       loadNotices();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to post announcement');
+      toast.error(err.response?.data?.message || 'Failed to post notice');
     } finally {
       setPosting(false);
     }
@@ -56,129 +60,97 @@ export default function NotificationsManager() {
 
   return (
     <div className="fade-up">
-      <div className="page-header mb-6">
-        <h2 className="page-title">Broadcast Announcements &amp; Notices</h2>
-        <p className="text-muted">Post important updates, exam alerts, and guidelines to targeted user roles</p>
-      </div>
+      <PageHeader
+        title="Notices"
+        subtitle="Send announcements, exam dates and alerts to students, teachers and parents."
+      />
 
       <div className="builder-grid">
-        {/* Post Form */}
-        <div className="glass-card" style={{ padding: '24px' }}>
-          <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.12rem', marginBottom: '16px' }}>
-            New Announcement
-          </h3>
-
-          {error && <div className="form-error mb-3">⚠️ {error}</div>}
-          {success && (
-            <div className="form-success mb-3">
-              <CheckCircle2 size={16} /> {success}
-            </div>
-          )}
-
-          <form onSubmit={handlePost} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <Panel title="New notice" icon={Megaphone}>
+          <form onSubmit={handlePost} className="form-row">
             <div>
-              <label className="form-label">Announcement Title *</label>
+              <label className="form-label" htmlFor="n-title">Title</label>
               <input
+                id="n-title"
                 type="text"
                 className="input-field"
-                placeholder="e.g. Class 10 Mock Exam Dates Released"
+                placeholder="e.g. CTET mock test on Sunday"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                required
+                maxLength={200}
               />
             </div>
 
             <div>
-              <label className="form-label">Message Body *</label>
+              <label className="form-label" htmlFor="n-body">Message</label>
               <textarea
+                id="n-body"
                 className="input-field"
                 rows={4}
-                placeholder="Full details of the announcement..."
+                placeholder="Write the full announcement…"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                required
               />
             </div>
 
             <div>
-              <label className="form-label">Target Audience</label>
-              <select className="input-field" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
-                <option value="all">Everyone (All Roles)</option>
-                <option value="student">Students Only</option>
-                <option value="teacher">Teachers Only</option>
-                <option value="parent">Parents Only</option>
-              </select>
+              <span className="form-label">Send to</span>
+              <div className="filter-chips" style={{ marginBottom: 0, display: 'flex' }}>
+                {Object.entries(AUDIENCE).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`filter-chip ${targetRole === id ? 'active' : ''}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setTargetRole(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '0.9rem', color: 'var(--clr-text)' }}>
-              <input
-                type="checkbox"
-                checked={isImportant}
-                onChange={(e) => setIsImportant(e.target.checked)}
-              />
-              <span>Mark as High Priority / Urgent</span>
+            <label className="flex items-center gap-2 text-sm" style={{ cursor: 'pointer' }}>
+              <input type="checkbox" checked={isImportant} onChange={(e) => setIsImportant(e.target.checked)} />
+              Mark as urgent
             </label>
 
-            <button type="submit" className="btn btn-primary mt-2" disabled={posting}>
-              <Send size={15} />
-              <span>{posting ? 'Posting...' : 'Broadcast Notice'}</span>
+            <button type="submit" className="btn btn-primary w-full" disabled={posting}>
+              <Send size={14} /> {posting ? 'Sending…' : 'Send notice'}
             </button>
           </form>
-        </div>
+        </Panel>
 
-        {/* Existing Notices Feed */}
-        <div className="glass-card" style={{ padding: '24px' }}>
-          <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.12rem', marginBottom: '16px' }}>
-            Broadcast History ({notifications.length})
-          </h3>
-
-          {loading && <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}><div className="spinner" /></div>}
-
-          {!loading && notifications.length === 0 && (
-            <div className="coming-soon" style={{ minHeight: '24vh' }}>
-              <div className="cs-icon-wrap"><Bell size={26} /></div>
-              <h3>No notices published yet</h3>
-              <p>Create an announcement on the left to notify students, teachers, or parents.</p>
+        <Panel title={`Sent notices (${notifications.length})`} icon={Bell} flush>
+          {loading ? (
+            <div className="card-body"><SkeletonList rows={4} height={56} /></div>
+          ) : notifications.length === 0 ? (
+            <EmptyState icon={Bell} title="No notices yet" message="Notices you send will appear here." />
+          ) : (
+            <div className="list">
+              {notifications.map((n) => (
+                <div key={n.id} className="list-row" style={{ alignItems: 'flex-start' }}>
+                  <div
+                    className="list-icon"
+                    style={n.is_important ? { background: 'var(--clr-danger-soft)', color: 'var(--clr-danger)' } : undefined}
+                  >
+                    {n.is_important ? <AlertCircle size={15} /> : <Bell size={15} />}
+                  </div>
+                  <div className="list-main">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="list-title">{n.title}</span>
+                      {n.is_important && <span className="badge badge-danger">Urgent</span>}
+                    </div>
+                    <p className="text-sm text-muted" style={{ marginTop: 2, whiteSpace: 'pre-line' }}>{n.body}</p>
+                    <div className="list-sub" style={{ marginTop: 4 }}>
+                      To {AUDIENCE[n.target_role] || 'Everyone'} · {timeAgo(n.created_at)}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {notifications.map((n) => (
-              <div
-                key={n.id}
-                className="soft-item-card"
-                style={{
-                  padding: '16px 18px',
-                  borderColor: n.is_important ? '#FECDD3' : undefined,
-                  background: n.is_important ? '#FFF1F2' : undefined,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {n.is_important && (
-                      <span className="badge badge-danger">
-                        <AlertCircle size={11} /> Urgent
-                      </span>
-                    )}
-                    <span className="badge badge-muted">
-                      Audience: {n.target_role || 'All'}
-                    </span>
-                  </div>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--clr-text-dim)' }}>
-                    {new Date(n.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  </span>
-                </div>
-
-                <h4 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--clr-text)', marginBottom: '5px' }}>
-                  {n.title}
-                </h4>
-                <p style={{ fontSize: '0.88rem', color: 'var(--clr-text-muted)', lineHeight: 1.5 }}>
-                  {n.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

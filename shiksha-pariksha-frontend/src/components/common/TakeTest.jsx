@@ -1,522 +1,596 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Clock,
-  Flag,
-  CheckCircle2,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Check,
+  CloudOff,
+  Eraser,
+  Flag,
+  LayoutGrid,
+  Loader2,
+  LogOut,
   Send,
-  AlertTriangle,
-  Trophy,
-  BarChart3,
+  X,
 } from 'lucide-react';
 import api from '../../services/api';
+import { useToast, useConfirm } from '../ui/Feedback';
+import useAnswerSync from './exam/useAnswerSync';
+import ExamIntro from './exam/ExamIntro';
+import ExamResult from './exam/ExamResult';
+import Bilingual from './exam/QuestionText';
 import './TakeTest.css';
+
+const LANGS = [
+  { id: 'both', label: 'Both' },
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'हिंदी' },
+];
+
+const PALETTE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'open', label: 'Unanswered' },
+  { id: 'marked', label: 'Marked' },
+];
+
+function formatTime(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+const slide = {
+  enter: (dir) => ({ opacity: 0, x: dir * 48 }),
+  center: { opacity: 1, x: 0 },
+  exit: (dir) => ({ opacity: 0, x: dir * -48 }),
+};
+
+/* The exam covers the whole window, so the portal menu cannot distract */
+function Fullscreen({ children }) {
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+  return createPortal(<div className="exam-root">{children}</div>, document.body);
+}
 
 export default function TakeTest({ role = 'student' }) {
   const { testId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
+  const confirm = useConfirm();
 
-  const [loading, setLoading] = useState(true);
+  const [phase, setPhase] = useState('loading'); // loading | intro | exam | result | error
   const [error, setError] = useState('');
-  const [attemptId, setAttemptId] = useState(null);
   const [test, setTest] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [attemptId, setAttemptId] = useState(null);
   const [questions, setQuestions] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [position, setPosition] = useState({ index: 0, dir: 1 });
   const [answers, setAnswers] = useState({});
   const [marked, setMarked] = useState({});
+  const [visited, setVisited] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
+  const [lang, setLang] = useState(() => localStorage.getItem('sp_exam_lang') || 'both');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteFilter, setPaletteFilter] = useState('all');
+  const [showSubmit, setShowSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [result, setResult] = useState(null);
 
-  const timerRef = useRef(null);
+  const sync = useAnswerSync(role, attemptId);
+  const deadline = useRef(0);
+  const shownAt = useRef(0);
+  const submittingRef = useRef(false);
+  const retryTimer = useRef(null);
+  const warned = useRef(false);
+  const paletteRef = useRef(null);
+  const areaRef = useRef(null);
 
-  // 1. Start or resume attempt and load questions
+  const { index } = position;
+  const current = questions[index];
+  const backToTests = useCallback(() => navigate(`/${role}/tests`), [navigate, role]);
+
+  // 1. Test details for the instruction screen (the clock has not started yet)
   useEffect(() => {
-    let isMounted = true;
-    async function initExam() {
-      try {
-        const startRes = await api.post(`/${role}/attempts/start`, { test_id: testId });
-        const { attemptId: attId, test: testMeta } = startRes.data.data;
-        if (!isMounted) return;
+    let active = true;
+    api.get(`/${role}/tests?limit=200`)
+      .then((res) => {
+        if (!active) return;
+        const found = (res.data.data?.tests || []).find((t) => String(t.id) === String(testId));
+        setTest(found || null);
+        setPhase('intro');
+      })
+      .catch(() => active && setPhase('intro'));
+    return () => { active = false; };
+  }, [role, testId]);
 
-        setAttemptId(attId);
-        setTest(testMeta);
+  useEffect(() => () => clearTimeout(retryTimer.current), []);
 
-        const qRes = await api.get(`/${role}/attempts/${attId}/questions`);
-        if (!isMounted) return;
+  // 2. Start or resume the attempt
+  const start = async () => {
+    setStarting(true);
+    try {
+      const startRes = await api.post(`/${role}/attempts/start`, { test_id: testId });
+      const { attemptId: id, test: meta } = startRes.data.data;
+      const qRes = await api.get(`/${role}/attempts/${id}/questions`);
+      const list = qRes.data.data.questions || [];
 
-        const { questions: qList } = qRes.data.data;
-        setQuestions(qList || []);
+      const saved = {};
+      list.forEach((q) => { if (q.selected_key) saved[q.id] = q.selected_key; });
+      let flags = {};
+      try { flags = JSON.parse(localStorage.getItem(`sp_marked_${id}`)) || {}; } catch { /* ignore */ }
 
-        const initialAnswers = {};
-        (qList || []).forEach((q) => {
-          if (q.selected_key) initialAnswers[q.id] = q.selected_key;
-        });
-        setAnswers(initialAnswers);
+      // Remaining time follows the server, so refreshing does not reset it
+      const remaining = Math.max(0, (meta.duration_mins || 30) * 60 - (qRes.data.data.elapsedSec || 0));
+      deadline.current = Date.now() + remaining * 1000;
+      shownAt.current = Date.now();
 
-        const durationSec = (testMeta.duration_mins || 30) * 60;
-        setTimeLeft(durationSec);
-      } catch (err) {
-        if (isMounted) setError(err.response?.data?.message || 'Failed to load test. Please try again.');
-      } finally {
-        if (isMounted) setLoading(false);
-      }
+      const firstOpen = list.findIndex((q) => !saved[q.id]);
+      setTest((t) => ({ ...t, ...meta }));
+      setAttemptId(id);
+      setQuestions(list);
+      setAnswers(saved);
+      setMarked(flags);
+      setPosition({ index: Object.keys(saved).length && firstOpen > 0 ? firstOpen : 0, dir: 1 });
+      setTimeLeft(remaining);
+      setPhase('exam');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load the test. Please try again.');
+      setPhase('error');
+    } finally {
+      setStarting(false);
     }
+  };
 
-    initExam();
-    return () => { isMounted = false; };
-  }, [testId, role]);
-
-  // 2. Auto-submit on timer expiry
-  const handleAutoSubmit = useCallback(async () => {
-    if (submitting || result || !attemptId) return;
+  // 3. Submit (manual, or automatic when time is over)
+  const submit = useCallback(async function run(auto = false) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
+      const unsaved = await sync.flush();
+      if (unsaved > 0 && !auto) {
+        const go = await confirm({
+          title: `${unsaved} answer(s) are not saved`,
+          message: 'They could not reach the server and will not be counted. Check your connection and try again, or submit without them.',
+          confirmLabel: 'Submit anyway',
+          cancelLabel: 'Go back',
+          danger: true,
+        });
+        if (!go) return;
+      }
       const res = await api.post(`/${role}/attempts/${attemptId}/submit`);
+      localStorage.removeItem(`sp_marked_${attemptId}`);
       setResult(res.data.data);
-    } catch {
-      // fallback
+      setShowSubmit(false);
+      setPhase('result');
+      if (auto) toast.info('Time is over. Your test was submitted.');
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 400 || status === 409) {
+        toast.info('This test was already submitted.');
+        navigate(`/${role}/results`);
+        return;
+      }
+      toast.error(auto
+        ? 'Time is over, but the test could not be submitted. Retrying…'
+        : err.response?.data?.message || 'Could not submit. Check your connection and try again.');
+      if (auto) retryTimer.current = setTimeout(() => run(true), 5000);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
-      setShowSubmitModal(false);
     }
-  }, [attemptId, role, submitting, result]);
+  }, [attemptId, role, sync, confirm, toast, navigate]);
 
-  // 3. Countdown timer
+  const submitRef = useRef(submit);
+  useEffect(() => { submitRef.current = submit; }, [submit]);
+
+  // 4. Countdown based on a fixed deadline (does not drift in background tabs)
   useEffect(() => {
-    if (loading || result || timeLeft <= 0) return;
-
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          handleAutoSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timerRef.current);
-  }, [loading, result, timeLeft, handleAutoSubmit]);
-
-  // 4. Select answer
-  const handleSelectOption = useCallback(async (optionKey) => {
-    const currentQ = questions[currentIndex];
-    if (!currentQ || result) return;
-
-    setAnswers((prev) => ({ ...prev, [currentQ.id]: optionKey }));
-
-    try {
-      await api.post(`/${role}/attempts/${attemptId}/answer`, {
-        question_id: currentQ.id,
-        selected_key: optionKey,
-        time_spent_sec: 10,
-      });
-    } catch {
-      // optimistic
-    }
-  }, [questions, currentIndex, result, role, attemptId]);
-
-  // 5. Keyboard navigation (ArrowLeft / ArrowRight / A-D)
-  useEffect(() => {
-    if (loading || result || showSubmitModal || !questions.length) return;
-    const onKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if (e.key === 'ArrowLeft') {
-        setCurrentIndex((prev) => Math.max(0, prev - 1));
-      } else if (e.key === 'ArrowRight') {
-        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
-      } else {
-        const keyMap = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', a: 'A', b: 'B', c: 'C', d: 'D' };
-        const mapped = keyMap[e.key.toLowerCase()];
-        const currentQ = questions[currentIndex];
-        if (mapped && currentQ?.options?.some((o) => o.key === mapped)) {
-          handleSelectOption(mapped);
-        }
+    if (phase !== 'exam') return undefined;
+    let done = false;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setTimeLeft(left);
+      if (left === 0 && !done) {
+        done = true;
+        submitRef.current(true);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [loading, result, showSubmitModal, questions, currentIndex, handleSelectOption]);
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 500);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [phase]);
 
-  // 6. Clear answer
-  const handleClearAnswer = () => {
-    const currentQ = questions[currentIndex];
-    if (!currentQ) return;
+  useEffect(() => {
+    if (phase === 'exam' && !warned.current && timeLeft > 0 && timeLeft <= 300 && (test?.duration_mins || 0) > 5) {
+      warned.current = true;
+      toast.warning('Less than 5 minutes left.');
+    }
+  }, [phase, timeLeft, test, toast]);
+
+  // 5. Warn before closing the tab during an exam
+  useEffect(() => {
+    if (phase !== 'exam') return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [phase]);
+
+  useEffect(() => { localStorage.setItem('sp_exam_lang', lang); }, [lang]);
+
+  useEffect(() => {
+    if (attemptId && phase === 'exam') localStorage.setItem(`sp_marked_${attemptId}`, JSON.stringify(marked));
+  }, [marked, attemptId, phase]);
+
+  const goTo = useCallback((next) => {
+    if (next < 0 || next >= questions.length || next === index) return;
+    if (current) setVisited((v) => ({ ...v, [current.id]: true }));
+    shownAt.current = Date.now();
+    setPosition({ index: next, dir: next > index ? 1 : -1 });
+    setPaletteOpen(false);
+    areaRef.current?.scrollTo({ top: 0 });
+  }, [questions.length, index, current]);
+
+  // Keep the current number visible in the palette
+  useEffect(() => {
+    paletteRef.current?.querySelector('.is-current')?.scrollIntoView({ block: 'nearest' });
+  }, [index, paletteFilter]);
+
+  const choose = useCallback((key) => {
+    if (!current || submittingRef.current) return;
+    if (answers[current.id] === key) return;
+    setAnswers((prev) => ({ ...prev, [current.id]: key }));
+    sync.save(current.id, key, Math.round((Date.now() - shownAt.current) / 1000));
+  }, [current, answers, sync]);
+
+  const clearChoice = () => {
+    if (!current || !answers[current.id]) return;
     setAnswers((prev) => {
       const next = { ...prev };
-      delete next[currentQ.id];
+      delete next[current.id];
       return next;
     });
+    sync.save(current.id, null);
   };
 
-  // 7. Toggle review mark
-  const handleToggleMark = () => {
-    const currentQ = questions[currentIndex];
-    if (!currentQ) return;
-    setMarked((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }));
+  const toggleMark = useCallback(() => {
+    if (current) setMarked((prev) => ({ ...prev, [current.id]: !prev[current.id] }));
+  }, [current]);
+
+  // 6. Keyboard shortcuts
+  useEffect(() => {
+    if (phase !== 'exam' || showSubmit) return undefined;
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (document.querySelector('[role="alertdialog"]')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft') goTo(index - 1);
+      else if (k === 'arrowright') goTo(index + 1);
+      else if (k === 'm') toggleMark();
+      else {
+        const mapped = { 1: 'A', 2: 'B', 3: 'C', 4: 'D', a: 'A', b: 'B', c: 'C', d: 'D' }[k];
+        if (mapped && current?.options?.some((o) => o.key === mapped)) choose(mapped);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, showSubmit, index, current, goTo, choose, toggleMark]);
+
+  const leave = async () => {
+    const ok = await confirm({
+      title: 'Leave the test?',
+      message: 'Your answers stay saved and you can resume later, but the timer keeps running.',
+      confirmLabel: 'Leave test',
+      cancelLabel: 'Stay',
+    });
+    if (!ok) return;
+    const unsaved = await sync.flush();
+    if (unsaved) toast.warning(`${unsaved} answer(s) could not be saved.`);
+    backToTests();
   };
 
-  // 8. Manual submit
-  const handleSubmitConfirm = async () => {
-    setSubmitting(true);
-    try {
-      const res = await api.post(`/${role}/attempts/${attemptId}/submit`);
-      setResult(res.data.data);
-    } catch (err) {
-      alert(err.response?.data?.message || 'Submission error');
-    } finally {
-      setSubmitting(false);
-      setShowSubmitModal(false);
-    }
-  };
-
-  const formatTimer = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
-
-  if (loading) {
+  if (phase === 'loading' || phase === 'error' || phase === 'intro') {
     return (
-      <div className="exam-loading-screen glass-card">
-        <div className="spinner" />
-        <p className="text-muted">Preparing your question paper...</p>
-      </div>
+      <Fullscreen>
+        {phase === 'intro' ? (
+          <ExamIntro test={test} starting={starting} onStart={start} onBack={backToTests} />
+        ) : (
+          <div className="exam-center">
+            {phase === 'loading' ? (
+              <div className="exam-message"><div className="spinner" /><p className="text-muted">Loading test…</p></div>
+            ) : (
+              <div className="intro-card exam-message">
+                <span className="exam-error-icon"><AlertTriangle size={26} /></span>
+                <h2>Unable to start the test</h2>
+                <p className="text-muted">{error}</p>
+                <button type="button" className="btn btn-primary" onClick={backToTests}>Back to tests</button>
+              </div>
+            )}
+          </div>
+        )}
+      </Fullscreen>
     );
   }
 
-  if (error) {
+  if (phase === 'result') {
     return (
-      <div className="exam-error-screen glass-card">
-        <div className="cs-icon-wrap" style={{ background: '#FFF1F2', color: '#BE123C' }}>
-          <AlertTriangle size={28} />
-        </div>
-        <h2>Unable to Start Test</h2>
-        <p className="text-muted">{error}</p>
-        <button type="button" className="btn btn-primary mt-2" onClick={() => navigate(`/${role}/tests`)}>
-          Back to Tests
-        </button>
-      </div>
+      <Fullscreen>
+        <ExamResult
+          result={result}
+          test={test}
+          questions={questions}
+          lang={lang}
+          onTests={backToTests}
+          onResults={() => navigate(`/${role}/results`)}
+        />
+      </Fullscreen>
     );
   }
 
-  // ── Result Screen ────────────────────────────────────────────────
-  if (result) {
-    const isPassing = (result.percentage || 0) >= 50;
-    return (
-      <motion.div
-        className="exam-result-container"
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4 }}
-      >
-        <div className="result-card">
-          <div
-            className="result-badge-icon"
-            style={{
-              background: isPassing ? '#ECFDF5' : '#EEF2FF',
-              color: isPassing ? '#059669' : '#6C63FF',
-            }}
-          >
-            {isPassing ? <Trophy size={34} /> : <BarChart3 size={34} />}
-          </div>
-          <h2 className="result-title">{isPassing ? 'Excellent Effort!' : 'Test Completed'}</h2>
-          <p className="result-subtitle">{test?.title}</p>
+  const total = questions.length;
+  const answered = questions.filter((q) => answers[q.id]).length;
+  const markedCount = questions.filter((q) => marked[q.id]).length;
+  const duration = (test?.duration_mins || 30) * 60;
+  const timeTone = timeLeft <= 60 ? 'critical' : timeLeft <= 300 ? 'warning' : '';
+  const ringLength = 2 * Math.PI * 15;
+  const isMarked = current && marked[current.id];
+  const hasBoth = questions.some((q) => q.question_text_en && q.question_text_hi);
 
-          <div className="result-stats-row">
-            <div className="result-stat-box">
-              <span className="stat-num" style={{ color: 'var(--clr-primary)' }}>
-                {result.score} / {result.totalMarks}
-              </span>
-              <span className="stat-lbl">Marks Earned</span>
-            </div>
-            <div className="result-stat-box">
-              <span className="stat-num" style={{ color: isPassing ? 'var(--clr-success)' : 'var(--clr-warning)' }}>
-                {result.percentage}%
-              </span>
-              <span className="stat-lbl">Accuracy</span>
-            </div>
-            <div className="result-stat-box">
-              <span className="stat-num" style={{ color: '#0EA5E9' }}>
-                {Math.floor((result.timeTakenSec || 0) / 60)}m {(result.timeTakenSec || 0) % 60}s
-              </span>
-              <span className="stat-lbl">Time Taken</span>
-            </div>
-          </div>
-
-          <div className="result-actions">
-            <button type="button" className="btn btn-primary" onClick={() => navigate(`/${role}/results`)}>
-              View All Results
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/${role}/tests`)}>
-              Take Another Test
-            </button>
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
-
-  const currentQ = questions[currentIndex];
-  const answeredCount = Object.keys(answers).length;
-  const markedCount = Object.values(marked).filter(Boolean).length;
-  const isTimerCritical = timeLeft < 120;
-  const isTimerWarning = timeLeft >= 120 && timeLeft < 300;
+  const paletteItems = questions
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => (paletteFilter === 'open' ? !answers[q.id] : paletteFilter === 'marked' ? marked[q.id] : true));
 
   return (
-    <div className="exam-mode-container">
-      {/* ── Top Exam Navigation Header ───────────────────────────── */}
+    <Fullscreen>
       <header className="exam-header">
-        <div className="exam-header-left">
-          <span className="exam-badge">{test?.class_level ? `Class ${test.class_level}` : 'Mock Test'}</span>
-          <h1 className="exam-title">{test?.title}</h1>
-        </div>
-
-        <div className="exam-header-center">
-          <span className="q-progress-text">
-            Question <strong>{currentIndex + 1}</strong> of {questions.length} · <strong>{answeredCount}</strong> answered
-          </span>
-          <div className="q-progress-bar-bg">
-            <div
-              className="q-progress-bar-fill"
-              style={{ width: `${questions.length ? ((currentIndex + 1) / questions.length) * 100 : 0}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="exam-header-right">
-          <div className={`exam-timer-pill ${isTimerCritical ? 'critical' : isTimerWarning ? 'warning' : ''}`}>
-            <Clock size={17} />
-            <span className="timer-digits">{formatTimer(timeLeft)}</span>
-          </div>
-          <button type="button" className="btn-finish" onClick={() => setShowSubmitModal(true)}>
-            <Send size={15} /> Submit Test
+        <div className="exam-heading">
+          <button type="button" className="exam-icon-btn" onClick={leave} title="Leave test" aria-label="Leave test">
+            <LogOut size={17} />
           </button>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="exam-title" title={test?.title}>{test?.title}</h1>
+            <div className="exam-sub">
+              <span>{answered} of {total} answered</span>
+              <span className={`save-state ${sync.failedCount ? 'is-failed' : ''}`} role="status">
+                {sync.failedCount ? (
+                  <button type="button" onClick={() => sync.flush()}>
+                    <CloudOff size={13} /> {sync.failedCount} not saved · Retry
+                  </button>
+                ) : sync.pending ? (
+                  <><Loader2 size={13} className="spin-icon" /> Saving</>
+                ) : (
+                  <><Check size={13} /> Saved</>
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="exam-tools">
+          {hasBoth && (
+            <div className="lang-switch" role="group" aria-label="Question language">
+              {LANGS.map((l) => (
+                <button key={l.id} type="button" className={lang === l.id ? 'active' : ''} onClick={() => setLang(l.id)} aria-pressed={lang === l.id}>
+                  {lang === l.id && <motion.span layoutId="lang-pill" className="lang-pill" />}
+                  <span>{l.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className={`exam-timer ${timeTone}`} role="timer" aria-label={`Time left ${formatTime(timeLeft)}`}>
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" className="timer-track" />
+              <circle cx="18" cy="18" r="15" className="timer-fill" strokeDasharray={ringLength} strokeDashoffset={ringLength * (1 - Math.min(1, timeLeft / duration))} />
+            </svg>
+            <div>
+              <strong>{formatTime(timeLeft)}</strong>
+              <span>time left</span>
+            </div>
+          </div>
+
+          <button type="button" className="btn-finish desktop-submit" onClick={() => setShowSubmit(true)}>
+            <Send size={15} /> Submit
+          </button>
+          <button type="button" className="exam-icon-btn palette-toggle" onClick={() => setPaletteOpen(true)} aria-label="Open question list">
+            <LayoutGrid size={18} />
+          </button>
+        </div>
+
+        <div className="exam-progress" aria-hidden="true">
+          <motion.div animate={{ width: `${total ? (answered / total) * 100 : 0}%` }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} />
         </div>
       </header>
 
-      {/* ── Main Exam Body: Split View ────────────────────────────── */}
       <div className="exam-body">
-        {/* Left: Active Question Card */}
-        <main className="exam-question-area">
-          {currentQ ? (
-            <motion.div
-              className="question-card"
-              key={currentQ.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22 }}
-            >
-              <div className="question-meta-bar">
-                <div className="q-meta-left">
-                  <span className="q-number-pill">Question {currentIndex + 1}</span>
-                  <span className="q-marks-pill">+{currentQ.marks || 1} mark</span>
-                </div>
-                <button
-                  type="button"
-                  className={`btn-flag ${marked[currentQ.id] ? 'active' : ''}`}
-                  onClick={handleToggleMark}
-                  title="Mark for Review"
+        <main className="exam-main">
+          <div className="exam-scroll" ref={areaRef}>
+            {!current ? (
+              <div className="question-card"><p className="text-muted">No questions found in this test.</p></div>
+            ) : (
+              <AnimatePresence mode="wait" custom={position.dir} initial={false}>
+                <motion.article
+                  key={current.id}
+                  className={`question-card ${isMarked ? 'is-marked' : ''}`}
+                  custom={position.dir}
+                  variants={slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
                 >
-                  <Flag size={14} />
-                  <span>{marked[currentQ.id] ? 'Marked for Review' : 'Mark Review'}</span>
-                </button>
-              </div>
+                  <div className="question-meta">
+                    <span className="q-number">Question {index + 1}<em> / {total}</em></span>
+                    <span className="q-marks">+{current.marks || 1} mark{current.marks > 1 ? 's' : ''}</span>
+                    <button type="button" className={`btn-flag ${isMarked ? 'active' : ''}`} onClick={toggleMark} aria-pressed={Boolean(isMarked)}>
+                      <Flag size={14} fill={isMarked ? 'currentColor' : 'none'} />
+                      <span>{isMarked ? 'Marked' : 'Mark for review'}</span>
+                    </button>
+                  </div>
 
-              {/* Bilingual Question Text */}
-              <div className="question-text-box">
-                {currentQ.question_text_en && (
-                  <p className="q-text-en">{currentQ.question_text_en}</p>
-                )}
-                {currentQ.question_text_hi && (
-                  <p className="q-text-hi">{currentQ.question_text_hi}</p>
-                )}
-              </div>
+                  <h2 className="question-text">
+                    <Bilingual en={current.question_text_en} hi={current.question_text_hi} lang={lang} />
+                  </h2>
 
-              {/* Options List */}
-              <div className="options-grid">
-                {currentQ.options?.map((opt) => {
-                  const isSelected = answers[currentQ.id] === opt.key;
+                  <div className="options" role="radiogroup" aria-label="Options">
+                    {current.options?.map((opt, i) => {
+                      const selected = answers[current.id] === opt.key;
+                      return (
+                        <motion.button
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          key={opt.key}
+                          className={`option ${selected ? 'selected' : ''}`}
+                          onClick={() => choose(opt.key)}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          whileTap={{ scale: 0.99 }}
+                          transition={{ delay: 0.05 + i * 0.05 }}
+                        >
+                          <span className="option-key">{opt.key}</span>
+                          <Bilingual className="option-text" en={opt.text_en} hi={opt.text_hi} lang={lang} />
+                          <span className="option-check" aria-hidden="true">
+                            {selected && (
+                              <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
+                                <Check size={14} strokeWidth={3} />
+                              </motion.span>
+                            )}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </motion.article>
+              </AnimatePresence>
+            )}
+          </div>
+
+          <footer className="exam-footer">
+            <button type="button" className="btn btn-secondary" disabled={index === 0} onClick={() => goTo(index - 1)}>
+              <ArrowLeft size={15} /> <span className="footer-label">Previous</span>
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={clearChoice} disabled={!current || !answers[current.id]}>
+              <Eraser size={15} /> <span className="footer-label">Clear choice</span>
+            </button>
+            {index < total - 1 ? (
+              <button type="button" className="btn btn-primary footer-next" onClick={() => goTo(index + 1)}>
+                {current && answers[current.id] ? 'Save & next' : 'Skip'} <ArrowRight size={15} />
+              </button>
+            ) : (
+              <button type="button" className="btn-finish footer-next" onClick={() => setShowSubmit(true)}>
+                Review & submit <Send size={14} />
+              </button>
+            )}
+          </footer>
+        </main>
+
+        {paletteOpen && <div className="palette-backdrop" onClick={() => setPaletteOpen(false)} />}
+        <aside className={`palette ${paletteOpen ? 'open' : ''}`} aria-label="Question list">
+          <div className="palette-head">
+            <h3>Questions</h3>
+            <button type="button" className="exam-icon-btn palette-close" onClick={() => setPaletteOpen(false)} aria-label="Close question list">
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="palette-counts">
+            <div className="count is-answered"><strong>{answered}</strong><span>Answered</span></div>
+            <div className="count is-marked"><strong>{markedCount}</strong><span>Marked</span></div>
+            <div className="count"><strong>{total - answered}</strong><span>Left</span></div>
+          </div>
+
+          <div className="filter-chips palette-filters">
+            {PALETTE_FILTERS.map((f) => (
+              <button key={f.id} type="button" className={`filter-chip ${paletteFilter === f.id ? 'active' : ''}`} onClick={() => setPaletteFilter(f.id)}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="palette-scroll" ref={paletteRef}>
+            {paletteItems.length === 0 ? (
+              <p className="palette-empty">No questions here.</p>
+            ) : (
+              <div className="palette-grid">
+                {paletteItems.map(({ q, i }) => {
+                  const state = answers[q.id] ? 'is-answered' : visited[q.id] ? 'is-seen' : '';
                   return (
                     <button
                       type="button"
-                      key={opt.key}
-                      className={`option-card ${isSelected ? 'selected' : ''}`}
-                      onClick={() => handleSelectOption(opt.key)}
+                      key={q.id}
+                      className={`pnum ${state} ${marked[q.id] ? 'is-marked' : ''} ${i === index ? 'is-current' : ''}`}
+                      onClick={() => goTo(i)}
+                      aria-label={`Question ${i + 1}${answers[q.id] ? ', answered' : ''}${marked[q.id] ? ', marked' : ''}`}
+                      aria-current={i === index ? 'true' : undefined}
                     >
-                      <div className="opt-key-circle">{opt.key}</div>
-                      <div className="opt-text-wrap">
-                        {opt.text_en && <div className="opt-en">{opt.text_en}</div>}
-                        {opt.text_hi && <div className="opt-hi">{opt.text_hi}</div>}
-                      </div>
-                      {isSelected && <CheckCircle2 size={18} className="opt-check-badge" />}
+                      {i + 1}
                     </button>
                   );
                 })}
               </div>
-
-              {/* Bottom Card Controls */}
-              <div className="q-footer-controls">
-                <button
-                  type="button"
-                  className="btn-clear"
-                  onClick={handleClearAnswer}
-                  disabled={!answers[currentQ.id]}
-                >
-                  Clear Choice
-                </button>
-
-                <div className="q-nav-buttons">
-                  <button
-                    type="button"
-                    className="btn-nav"
-                    disabled={currentIndex === 0}
-                    onClick={() => setCurrentIndex((prev) => prev - 1)}
-                  >
-                    <ArrowLeft size={15} /> Previous
-                  </button>
-                  {currentIndex < questions.length - 1 ? (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => setCurrentIndex((prev) => prev + 1)}
-                    >
-                      Next Question <ArrowRight size={15} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn-finish"
-                      onClick={() => setShowSubmitModal(true)}
-                    >
-                      Review & Submit <Send size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="kbd-hint">
-                Tip: Use ← / → arrow keys to navigate questions and A–D keys to select an answer.
-              </div>
-            </motion.div>
-          ) : (
-            <div className="glass-card" style={{ padding: '40px', textAlign: 'center' }}>
-              <p className="text-muted">No questions found in this test.</p>
-            </div>
-          )}
-        </main>
-
-        {/* Right: Question Palette Navigator */}
-        <aside className="exam-palette-sidebar">
-          <h3 className="palette-title">Question Palette</h3>
+            )}
+          </div>
 
           <div className="palette-legend">
-            <div className="leg-item"><span className="dot dot-answered" /> Answered ({answeredCount})</div>
-            <div className="leg-item"><span className="dot dot-marked" /> Marked ({markedCount})</div>
-            <div className="leg-item"><span className="dot dot-skipped" /> Not Answered ({questions.length - answeredCount})</div>
+            <span><i className="pnum is-answered" /> Answered</span>
+            <span><i className="pnum is-seen" /> Skipped</span>
+            <span><i className="pnum is-marked" /> Marked</span>
+            <span><i className="pnum" /> Not seen</span>
           </div>
 
-          <div className="palette-grid">
-            {questions.map((q, idx) => {
-              const isAns = !!answers[q.id];
-              const isMkd = !!marked[q.id];
-              const isCur = idx === currentIndex;
-
-              let dotClass = 'dot-unvisited';
-              if (isAns) dotClass = 'dot-answered';
-              if (isMkd) dotClass = 'dot-marked';
-              if (isCur) dotClass += ' dot-current';
-
-              return (
-                <button
-                  type="button"
-                  key={q.id}
-                  className={`palette-num-btn ${dotClass}`}
-                  onClick={() => setCurrentIndex(idx)}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="palette-footer-summary">
-            <button
-              type="button"
-              className="btn-finish w-full"
-              style={{ justifyContent: 'center' }}
-              onClick={() => setShowSubmitModal(true)}
-            >
-              <Send size={15} /> Submit Exam
-            </button>
-          </div>
+          <button type="button" className="btn-finish palette-submit" onClick={() => { setPaletteOpen(false); setShowSubmit(true); }}>
+            <Send size={15} /> Submit test
+          </button>
         </aside>
       </div>
 
-      {/* ── Submit Confirmation Modal ────────────────────────────── */}
-      {showSubmitModal && (
-        <div className="modal-backdrop">
-          <motion.div
-            className="modal-card"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2 }}
-          >
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '4px' }}>Ready to Submit?</h3>
-            <p className="text-muted" style={{ fontSize: '0.9rem' }}>
-              Review your test progress before final submission:
-            </p>
-
-            <div className="modal-summary-grid">
-              <div className="sum-box">
-                <span className="sum-val" style={{ color: 'var(--clr-success)' }}>{answeredCount}</span>
-                <span className="sum-lbl">Answered</span>
+      <AnimatePresence>
+        {showSubmit && (
+          <motion.div className="exam-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div
+              className="submit-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="submit-title"
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            >
+              <h2 id="submit-title">Submit your test?</h2>
+              <p className="text-muted">
+                {total - answered > 0
+                  ? `You still have ${total - answered} unanswered question(s) and ${formatTime(timeLeft)} left.`
+                  : `All questions are answered. ${formatTime(timeLeft)} left.`}
+              </p>
+              <div className="palette-counts submit-counts">
+                <div className="count is-answered"><strong>{answered}</strong><span>Answered</span></div>
+                <div className="count is-marked"><strong>{markedCount}</strong><span>Marked</span></div>
+                <div className="count"><strong>{total - answered}</strong><span>Unanswered</span></div>
               </div>
-              <div className="sum-box">
-                <span className="sum-val" style={{ color: 'var(--clr-warning)' }}>
-                  {questions.length - answeredCount}
-                </span>
-                <span className="sum-lbl">Unanswered</span>
+              <div className="submit-actions">
+                <button type="button" className="btn btn-secondary" disabled={submitting} onClick={() => setShowSubmit(false)}>
+                  Continue test
+                </button>
+                <button type="button" className="btn btn-primary" disabled={submitting} onClick={() => submit(false)}>
+                  {submitting ? 'Submitting…' : 'Yes, submit'}
+                </button>
               </div>
-              <div className="sum-box">
-                <span className="sum-val" style={{ color: 'var(--clr-primary)' }}>
-                  {markedCount}
-                </span>
-                <span className="sum-lbl">Marked</span>
-              </div>
-            </div>
-
-            <p style={{ fontSize: '0.84rem', color: 'var(--clr-text-dim)', textAlign: 'center' }}>
-              Once submitted, you will immediately see your score and accuracy summary.
-            </p>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={submitting}
-                onClick={() => setShowSubmitModal(false)}
-              >
-                Continue Test
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={submitting}
-                onClick={handleSubmitConfirm}
-              >
-                {submitting ? 'Submitting...' : 'Confirm Submission'}
-              </button>
-            </div>
+            </motion.div>
           </motion.div>
-        </div>
-      )}
-    </div>
+        )}
+      </AnimatePresence>
+    </Fullscreen>
   );
 }

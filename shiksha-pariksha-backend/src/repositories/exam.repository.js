@@ -2,29 +2,32 @@ const db = require('../config/db');
 
 class ExamRepository {
   /**
-   * Finds existing exam by name and year, or creates a new one
+   * Finds an existing exam paper by name + year + shift, or creates a new one
    */
-  static async findOrCreateExam(client, { name, year, language, source_file }) {
+  static async findOrCreateExam(client, { name, year, shift, language, source_file }) {
     const runner = client || db;
+    const cleanShift = shift && String(shift).trim() ? String(shift).trim() : null;
 
     const findSql = `
-      SELECT id, name, year, language, source_file, created_at
+      SELECT id, name, year, shift, language, source_file, created_at
       FROM exams
-      WHERE LOWER(name) = LOWER($1) AND (year = $2 OR (year IS NULL AND $2 IS NULL))
+      WHERE LOWER(name) = LOWER($1)
+        AND year IS NOT DISTINCT FROM $2::int
+        AND LOWER(COALESCE(shift, '')) = LOWER(COALESCE($3::text, ''))
       LIMIT 1
     `;
-    const findRes = await runner.query(findSql, [name, year || null]);
+    const findRes = await runner.query(findSql, [name, year || null, cleanShift]);
 
     if (findRes.rowCount > 0) {
       return { exam: findRes.rows[0], isNew: false };
     }
 
     const insertSql = `
-      INSERT INTO exams (name, year, language, source_file)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, name, year, language, source_file, created_at
+      INSERT INTO exams (name, year, shift, language, source_file)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, name, year, shift, language, source_file, created_at
     `;
-    const insertRes = await runner.query(insertSql, [name, year || null, language || null, source_file || null]);
+    const insertRes = await runner.query(insertSql, [name, year || null, cleanShift, language || null, source_file || null]);
     return { exam: insertRes.rows[0], isNew: true };
   }
 
@@ -65,6 +68,7 @@ class ExamRepository {
         e.id,
         e.name,
         e.year,
+        e.shift,
         e.language,
         e.source_file,
         e.created_at,
@@ -88,6 +92,7 @@ class ExamRepository {
         e.id,
         e.name,
         e.year,
+        e.shift,
         e.language,
         e.source_file,
         e.created_at,
@@ -184,6 +189,7 @@ class ExamRepository {
         j.exam_id,
         e.name as exam_name,
         e.year as exam_year,
+        e.shift as exam_shift,
         j.file_name,
         j.status,
         j.total_rows,
@@ -212,6 +218,7 @@ class ExamRepository {
         j.exam_id,
         e.name as exam_name,
         e.year as exam_year,
+        e.shift as exam_shift,
         j.file_name,
         j.status,
         j.total_rows,

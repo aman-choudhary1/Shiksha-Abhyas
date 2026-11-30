@@ -190,6 +190,7 @@ After running `npm run seed` in `shiksha-pariksha-backend`, you can log in with:
 - `npm run migrate` — Run SQL migrations
 - `npm run seed` — Seed demo users and parent-student link
 - `npm run template` — Generate the Excel question upload template
+- `npm run reset:questions -- --yes` — Delete all exams, questions, tests and attempts (keeps users, materials, notifications)
 
 **Frontend (`shiksha-pariksha-frontend`)**
 - `npm run dev` — Start Vite dev server on port `5174`

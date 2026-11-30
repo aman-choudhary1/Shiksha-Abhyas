@@ -1,45 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  TrendingUp,
-  BookOpen,
-  Bell,
-  Users,
-  Sparkles,
-  ArrowRight,
-  BarChart3,
-  AlertCircle,
-} from 'lucide-react';
+import { LayoutDashboard, TrendingUp, BookOpen, Bell, Users, ArrowRight, BarChart3, AlertCircle } from 'lucide-react';
 import PortalShell from '../common/PortalShell';
 import KpiCard from '../common/KpiCard';
 import ChildReport from './ChildReport';
+import Hero from '../ui/Hero';
 import StudyMaterials from './StudyMaterials';
 import Notifications from './Notifications';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { Panel, EmptyState, SkeletonList } from '../ui/Layout';
+import { timeAgo } from '../../utils/format';
 
 const NAV = [
   { to: '/parent', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/parent/report', icon: TrendingUp, label: "Child's Report" },
   { to: '/parent/materials', icon: BookOpen, label: 'Study Materials' },
-  { to: '/parent/notifications', icon: Bell, label: 'Notifications' },
+  { to: '/parent/notifications', icon: Bell, label: 'Notices' },
 ];
 
 export default function ParentPortal() {
-  const navigate = useNavigate();
-
   return (
     <PortalShell
       role="parent"
       portalTitle="Parent"
       portalSubtitle="Family Portal"
       badgeLabel="Parent"
-      brandIcon={Users}
-      avatarGradient="linear-gradient(135deg, #F59E0B, #F97316)"
       navItems={NAV}
+      notificationsTo="/parent/notifications"
     >
       <Routes>
-        <Route index element={<ParentDashboard navigate={navigate} />} />
+        <Route index element={<ParentDashboard />} />
         <Route path="report" element={<ChildReport />} />
         <Route path="materials" element={<StudyMaterials />} />
         <Route path="notifications" element={<Notifications />} />
@@ -48,7 +39,9 @@ export default function ParentPortal() {
   );
 }
 
-function ParentDashboard({ navigate }) {
+function ParentDashboard() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [children, setChildren] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [notices, setNotices] = useState([]);
@@ -62,31 +55,26 @@ function ParentDashboard({ navigate }) {
     ]).finally(() => setLoading(false));
   }, []);
 
+  const unread = notices.filter((n) => !n.read_at).length;
+
   return (
     <div className="fade-up">
-      <div className="portal-hero">
-        <div className="portal-hero-copy">
-          <span className="portal-hero-kicker" style={{ background: 'rgba(217, 119, 6, 0.1)', color: '#B45309' }}>
-            <Sparkles size={13} /> Guardian Insights
-          </span>
-          <h1 className="portal-hero-title">Parent Overview</h1>
-          <p className="portal-hero-desc">
-            Stay connected with your child&apos;s practice test performance, revision guides, and school circulars.
-          </p>
-        </div>
-        <div className="portal-hero-actions">
-          <button type="button" className="btn btn-primary" onClick={() => navigate('/parent/report')}>
-            <BarChart3 size={16} /> View Child Report
+      <Hero
+        name={user?.name}
+        subtitle="Follow your child's practice test performance, study materials and school notices."
+        actions={
+          <button type="button" className="btn btn-hero" onClick={() => navigate('/parent/report')}>
+            <BarChart3 size={15} /> View report
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="stats-grid stats-grid-3 mb-6">
         <KpiCard
           icon={Users}
-          label="Linked Children"
+          label="Linked children"
           value={children.length}
-          sub={children[0]?.full_name || 'Student Profile'}
+          sub={children.map((c) => c.full_name?.split(' ')[0]).join(', ') || 'No child linked'}
           accent="#D97706"
           index={0}
           loading={loading}
@@ -94,19 +82,19 @@ function ParentDashboard({ navigate }) {
         />
         <KpiCard
           icon={BookOpen}
-          label="Study Materials"
+          label="Study materials"
           value={materials.length}
-          sub="PDF revision sheets"
-          accent="#6C63FF"
+          sub="Files available"
+          accent="#4F46E5"
           index={1}
           loading={loading}
           onClick={() => navigate('/parent/materials')}
         />
         <KpiCard
           icon={Bell}
-          label="Announcements"
+          label="Notices"
           value={notices.length}
-          sub="School circulars & alerts"
+          sub={unread ? `${unread} unread` : 'All caught up'}
           accent="#E11D48"
           index={2}
           loading={loading}
@@ -115,101 +103,72 @@ function ParentDashboard({ navigate }) {
       </div>
 
       <div className="split-2col">
-        {/* Child Quick Card */}
-        <div className="glass-card" style={{ padding: '24px' }}>
-          <div className="page-header-row" style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.12rem' }}>Child Progress</h3>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('report')}>
-              Detailed Report <ArrowRight size={14} />
+        <Panel
+          title="Your children"
+          icon={Users}
+          actions={
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/parent/report')}>
+              Full report <ArrowRight size={13} />
             </button>
-          </div>
-
-          {children.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          }
+          flush
+        >
+          {loading ? (
+            <div className="card-body"><SkeletonList rows={2} height={48} /></div>
+          ) : children.length === 0 ? (
+            <EmptyState compact icon={Users} title="No child linked" message="Ask the school administrator to link your child's account." />
+          ) : (
+            <div className="list">
               {children.map((c) => (
-                <div
-                  key={c.id}
-                  className="soft-item-card"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: '12px',
-                        background: 'linear-gradient(135deg, #6C63FF, #BA68C8)',
-                        color: '#fff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                        fontFamily: 'var(--font-heading)',
-                      }}
-                    >
-                      {c.full_name?.charAt(0) || 'S'}
-                    </div>
-                    <div>
-                      <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--clr-text)' }}>{c.full_name}</h4>
-                      <p style={{ fontSize: '0.82rem', color: 'var(--clr-text-muted)' }}>
-                        Class {c.class_level || 10}-{c.section || 'A'} · {c.school_name || 'School'}
-                      </p>
+                <div key={c.id} className="list-row is-clickable" onClick={() => navigate('/parent/report')}>
+                  <div className="avatar" style={{ background: '#4F46E5' }}>{c.full_name?.charAt(0) || 'S'}</div>
+                  <div className="list-main">
+                    <div className="list-title">{c.full_name}</div>
+                    <div className="list-sub truncate">
+                      {[c.class_level && `Class ${c.class_level}${c.section ? `-${c.section}` : ''}`, c.school_name].filter(Boolean).join(' · ') || 'Student'}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => navigate('/parent/report')}
-                  >
-                    Open Report <BarChart3 size={14} />
-                  </button>
+                  <ArrowRight size={14} color="var(--clr-text-faint)" />
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="text-muted">No child linked to this account yet.</p>
           )}
-        </div>
+        </Panel>
 
-        {/* Recent Announcements */}
-        <div className="glass-card" style={{ padding: '24px' }}>
-          <div className="page-header-row" style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.12rem' }}>Latest Circulars</h3>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/parent/notifications')}>
-              All Notices <ArrowRight size={14} />
+        <Panel
+          title="Latest notices"
+          icon={Bell}
+          actions={
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/parent/notifications')}>
+              All notices <ArrowRight size={13} />
             </button>
-          </div>
-
-          {notices.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {notices.slice(0, 3).map((n) => (
-                <div
-                  key={n.id}
-                  className="soft-item-card"
-                  style={{
-                    padding: '13px 15px',
-                    borderColor: n.is_important ? '#FECDD3' : undefined,
-                    background: n.is_important ? '#FFF1F2' : undefined,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--clr-text)' }}>{n.title}</span>
-                    {n.is_important && (
-                      <span className="badge badge-danger">
-                        <AlertCircle size={11} /> Urgent
-                      </span>
-                    )}
+          }
+          flush
+        >
+          {loading ? (
+            <div className="card-body"><SkeletonList rows={3} height={44} /></div>
+          ) : notices.length === 0 ? (
+            <EmptyState compact icon={Bell} title="No notices" message="School announcements will appear here." />
+          ) : (
+            <div className="list">
+              {notices.slice(0, 4).map((n) => (
+                <div key={n.id} className="list-row is-clickable" onClick={() => navigate('/parent/notifications')}>
+                  <div
+                    className="list-icon"
+                    style={n.is_important ? { background: 'var(--clr-danger-soft)', color: 'var(--clr-danger)' } : undefined}
+                  >
+                    {n.is_important ? <AlertCircle size={15} /> : <Bell size={15} />}
                   </div>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--clr-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {n.body}
-                  </p>
+                  <div className="list-main">
+                    <div className="list-title truncate">{n.title}</div>
+                    <div className="list-sub truncate">{n.body}</div>
+                  </div>
+                  <span className="text-xs text-dim">{timeAgo(n.created_at)}</span>
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="text-muted">No circulars posted.</p>
           )}
-        </div>
+        </Panel>
       </div>
     </div>
   );

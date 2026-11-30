@@ -2,199 +2,173 @@ const ExcelJS = require('exceljs');
 const path = require('path');
 const fs = require('fs');
 
+const DEFAULT_PATH = path.join(__dirname, '../fixtures/Question_Upload_Template.xlsx');
+
+const COLUMNS = [
+  { header: 'Question No.', key: 'question_no', width: 13 },
+  { header: 'Subject', key: 'subject', width: 30 },
+  { header: 'Question (English)', key: 'question_en', width: 48 },
+  { header: 'Question (Hindi)', key: 'question_hi', width: 48 },
+  { header: 'Option A (English)', key: 'option_a_en', width: 30 },
+  { header: 'Option A (Hindi)', key: 'option_a_hi', width: 30 },
+  { header: 'Option B (English)', key: 'option_b_en', width: 30 },
+  { header: 'Option B (Hindi)', key: 'option_b_hi', width: 30 },
+  { header: 'Option C (English)', key: 'option_c_en', width: 30 },
+  { header: 'Option C (Hindi)', key: 'option_c_hi', width: 30 },
+  { header: 'Option D (English)', key: 'option_d_en', width: 30 },
+  { header: 'Option D (Hindi)', key: 'option_d_hi', width: 30 },
+  { header: 'Correct Answer (A/B/C/D)', key: 'correct_answer', width: 16 },
+  { header: 'Exam', key: 'exam', width: 14 },
+  { header: 'Year', key: 'year', width: 9 },
+  { header: 'Shift / Session', key: 'shift', width: 24 },
+  { header: 'Remarks', key: 'remarks', width: 30 },
+];
+
+const SAMPLE_ROWS = [
+  {
+    question_no: 1,
+    subject: 'Child Development and Pedagogy',
+    question_en: 'Which of the following questions promotes critical and creative thinking in children?',
+    question_hi: 'निम्नलिखित में से कौन सा प्रश्न बच्चों में आलोचनात्मक और रचनात्मक सोच को बढ़ावा देता है?',
+    option_a_en: 'Which can be the best way to save water and why?',
+    option_a_hi: 'पानी बचाने का सबसे अच्छा तरीका कौन सा हो सकता है और क्यों?',
+    option_b_en: 'Where does water come from in your city?',
+    option_b_hi: 'आपके शहर में पानी कहाँ से आता है?',
+    option_c_en: 'How many states and how many capitals are there in your country?',
+    option_c_hi: 'आपके देश में कितने राज्य और कितनी राजधानियाँ हैं?',
+    option_d_en: 'What is the name of your country and its geographical location on the map?',
+    option_d_hi: 'आपके देश का नाम क्या है और मानचित्र पर उसकी भौगोलिक स्थिति क्या है?',
+    correct_answer: 'A',
+    exam: 'CTET',
+    year: 2023,
+    shift: 'Paper 2 (Aug 2023)',
+    remarks: '',
+  },
+  {
+    question_no: 2,
+    subject: 'Child Development and Pedagogy',
+    question_en: 'What is the role of evidence in critical thinking?',
+    question_hi: 'आलोचनात्मक चिंतन में साक्ष्य की क्या भूमिका है?',
+    option_a_en: 'Evidence should be evaluated in a logical and systematic way.',
+    option_a_hi: 'साक्ष्यों का मूल्यांकन तार्किक और व्यवस्थित तरीके से किया जाना चाहिए।',
+    option_b_en: 'Evidence should be accepted without analysis.',
+    option_b_hi: 'साक्ष्य को बिना विश्लेषण के स्वीकार किया जाना चाहिए।',
+    option_c_en: 'Evidence is irrelevant to critical thinking.',
+    option_c_hi: 'आलोचनात्मक चिंतन के लिए साक्ष्य अप्रासंगिक है।',
+    option_d_en: 'Evidence should be ignored in favour of personal opinion.',
+    option_d_hi: 'व्यक्तिगत राय के पक्ष में साक्ष्यों को नजरअंदाज किया जाना चाहिए।',
+    correct_answer: 'A',
+    exam: 'CTET',
+    year: 2023,
+    shift: 'Paper 2 (Aug 2023)',
+    remarks: '',
+  },
+  {
+    question_no: 3,
+    subject: 'Child Development and Pedagogy',
+    question_en: 'What does inclusive education entail?',
+    question_hi: 'समावेशी शिक्षा में क्या-क्या शामिल है?',
+    option_a_en: 'Standard curriculum for all learners',
+    option_a_hi: 'सभी शिक्षार्थियों के लिए मानक पाठ्यक्रम',
+    option_b_en: 'Segregation and categorisation of students on the basis of their abilities',
+    option_b_hi: 'छात्रों को उनकी क्षमताओं के आधार पर अलग करना और वर्गीकृत करना',
+    option_c_en: 'Provisioning of only vocational education to learners with special needs',
+    option_c_hi: 'विशेष आवश्यकताओं वाले शिक्षार्थियों को केवल व्यावसायिक शिक्षा प्रदान करना',
+    option_d_en: 'Flexibility in the curriculum as a result of recognition of individual differences',
+    option_d_hi: 'व्यक्तिगत भिन्नताओं की पहचान के परिणामस्वरूप पाठ्यक्रम में लचीलापन',
+    correct_answer: 'D',
+    exam: 'CTET',
+    year: 2023,
+    shift: 'Paper 2 (Aug 2023)',
+    remarks: '',
+  },
+];
+
+const INSTRUCTIONS = [
+  ['Question No.', 'Required. Positive whole number. Must be unique per Subject within one exam paper.', '1, 2, 3...'],
+  ['Subject', 'Required. Subject / section name.', 'Child Development and Pedagogy'],
+  ['Question (English)', 'Question text in English. Required if Hindi is blank.', ''],
+  ['Question (Hindi)', 'Question text in Hindi. Required if English is blank.', ''],
+  ['Option A–D (English / Hindi)', 'All four options are required, in at least one language each.', ''],
+  ['Correct Answer (A/B/C/D)', 'Required. Exactly A, B, C or D.', 'A'],
+  ['Exam', 'Required (or type a default Exam in the upload form). Exam name.', 'CTET'],
+  ['Year', 'Optional. 4-digit year.', '2023'],
+  ['Shift / Session', 'Optional. Paper / shift. Exam + Year + Shift together identify one paper.', 'Paper 2 (Aug 2023)'],
+  ['Remarks', 'Optional. Any note about the question; stored with it.', ''],
+  ['Multiple papers', 'One file may contain several exams / years / shifts — each becomes its own exam paper.', ''],
+];
+
 async function generateTemplate(outputPath) {
-  const targetPath = outputPath || path.join(__dirname, '../fixtures/CGTET2016_Minimal_Question_Upload.xlsx');
-  const targetDir = path.dirname(targetPath);
-  if (!fs.existsSync(targetDir)) {
-    fs.mkdirSync(targetDir, { recursive: true });
-  }
+  const targetPath = outputPath || DEFAULT_PATH;
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'CG School Education / VSK Question Bank System';
-  workbook.lastModifiedBy = 'Admin';
+  workbook.creator = 'Shiksha Pariksha Question Bank';
   workbook.created = new Date();
   workbook.modified = new Date();
 
   // ─── Sheet 1: Questions ──────────────────────────────────────────
-  const wsQuestions = workbook.addWorksheet('Questions', {
-    views: [{ state: 'frozen', ySplit: 1 }]
-  });
+  const ws = workbook.addWorksheet('Questions', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = COLUMNS;
 
-  // User-friendly column headers with generous widths
-  wsQuestions.columns = [
-    { header: 'Question No.', key: 'question_no', width: 16 },
-    { header: 'Subject', key: 'subject', width: 34 },
-    { header: 'Question (English)', key: 'question_en', width: 52 },
-    { header: 'Question (Hindi)', key: 'question_hi', width: 52 },
-    { header: 'Option A (English)', key: 'option_a_en', width: 34 },
-    { header: 'Option A (Hindi)', key: 'option_a_hi', width: 34 },
-    { header: 'Option B (English)', key: 'option_b_en', width: 34 },
-    { header: 'Option B (Hindi)', key: 'option_b_hi', width: 34 },
-    { header: 'Option C (English)', key: 'option_c_en', width: 34 },
-    { header: 'Option C (Hindi)', key: 'option_c_hi', width: 34 },
-    { header: 'Option D (English)', key: 'option_d_en', width: 34 },
-    { header: 'Option D (Hindi)', key: 'option_d_hi', width: 34 },
-    { header: 'Correct Answer (A/B/C/D)', key: 'correct_answer', width: 28 }
-  ];
-
-  // Header style: dark navy slate with white bold text
-  const headerRow = wsQuestions.getRow(1);
+  const headerRow = ws.getRow(1);
   headerRow.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-  headerRow.fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: 'FF1E293B' }
-  };
-  headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3A5F' } };
+  headerRow.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
   headerRow.height = 32;
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
 
-  // Add the sample questions provided by the user
-  const sampleRows = [
-    {
-      question_no: 1,
-      subject: 'Child Development and Pedagogy',
-      question_en: 'What will be your effort for quality based inclusive education for all?',
-      question_hi: 'सभी बच्चों को गुणवत्तापूर्ण समावेशी शिक्षा प्रदान करने के लिये आपका प्रयास होगा :',
-      option_a_en: 'Child-centered relevant and justified process of learning in social context.',
-      option_a_hi: 'बाल-केन्द्रित सामाजिक रूप से प्रासंगिक और न्यायोचित सीखने की प्रक्रिया प्रदान करना।',
-      option_b_en: 'Sensitivity towards all the needs of the children.',
-      option_b_hi: 'बच्चों की सभी आवश्यकताओं की पूर्ति करना।',
-      option_c_en: 'Improvement in self-qualification and teaching methodology.',
-      option_c_hi: 'स्वयं की शैक्षणिक योग्यता व शिक्षण-पद्धति को बेहतर करना।',
-      option_d_en: 'School should be complete with all the high technique instruments.',
-      option_d_hi: 'शाला को उच्च तकनीकी संबंधी उपकरण युक्त बनाना।',
-      correct_answer: 'A'
-    },
-    {
-      question_no: 2,
-      subject: 'Child Development and Pedagogy',
-      question_en: 'Which schools of quality education for rural children were opened by Central Government?',
-      question_hi: 'ग्रामीण बच्चों को अच्छी शिक्षा उपलब्ध कराने हेतु केन्द्रीय सरकार द्वारा किन विद्यालयों को खोला गया?',
-      option_a_en: 'Model Schools',
-      option_a_hi: 'मॉडल स्कूल',
-      option_b_en: 'Sainik Schools',
-      option_b_hi: 'सैनिक स्कूल',
-      option_c_en: 'Navodaya Vidyalaya',
-      option_c_hi: 'नवोदय विद्यालय',
-      option_d_en: 'Kendriya Vidyalaya',
-      option_d_hi: 'केन्द्रीय विद्यालय',
-      correct_answer: 'C'
-    },
-    {
-      question_no: 3,
-      subject: 'Environmental Studies',
-      question_en: 'Which gas is responsible for the Greenhouse Effect?',
-      question_hi: 'ग्रीनहाउस प्रभाव के लिए कौन सी गैस उत्तरदायी है?',
-      option_a_en: 'Oxygen',
-      option_a_hi: 'ऑक्सीजन',
-      option_b_en: 'Carbon Dioxide',
-      option_b_hi: 'कार्बन डाइऑक्साइड',
-      option_c_en: 'Nitrogen',
-      option_c_hi: 'नाइट्रोजन',
-      option_d_en: 'Argon',
-      option_d_hi: 'आर्गन',
-      correct_answer: 'B'
-    }
-  ];
+  const answerCol = COLUMNS.findIndex((c) => c.key === 'correct_answer') + 1;
 
-  sampleRows.forEach((rowObj) => {
-    const row = wsQuestions.addRow(rowObj);
-    row.height = 38;
-    row.alignment = { vertical: 'middle', wrapText: true };
-    // Center align Question No and Correct Answer
-    row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
-    row.getCell(13).alignment = { vertical: 'middle', horizontal: 'center' };
-    row.getCell(13).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F766E' } };
-
-    // Clean subtle cell borders
-    for (let c = 1; c <= 13; c++) {
+  SAMPLE_ROWS.forEach((rowObj) => {
+    const row = ws.addRow(rowObj);
+    row.alignment = { vertical: 'top', wrapText: true };
+    row.getCell(1).alignment = { vertical: 'top', horizontal: 'center' };
+    row.getCell(answerCol).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F766E' } };
+    for (let c = 1; c <= COLUMNS.length; c++) {
       row.getCell(c).border = {
         top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
-        right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
       };
     }
   });
 
+  // Dropdown for Correct Answer on the first 5000 rows
+  for (let r = 2; r <= 5001; r++) {
+    ws.getCell(r, answerCol).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['"A,B,C,D"'],
+    };
+  }
+
   // ─── Sheet 2: Start_Here ─────────────────────────────────────────
-  const wsStartHere = workbook.addWorksheet('Start_Here');
-  wsStartHere.columns = [
-    { header: 'Column Name', key: 'column_name', width: 28 },
-    { header: 'Requirement & Description', key: 'desc', width: 65 },
-    { header: 'Example / Format', key: 'example', width: 35 }
+  const help = workbook.addWorksheet('Start_Here');
+  help.columns = [
+    { header: 'Column', key: 'c', width: 30 },
+    { header: 'Rule', key: 'r', width: 80 },
+    { header: 'Example', key: 'e', width: 32 },
   ];
-
-  const startHeader = wsStartHere.getRow(1);
-  startHeader.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-  startHeader.fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: 'FF0F766E' }
-  };
-  startHeader.alignment = { vertical: 'middle', horizontal: 'center' };
-  startHeader.height = 28;
-
-  const startInstructions = [
-    { column_name: 'Question No.', desc: 'Serial question number. Must be a positive integer.', example: '1, 2, 3...' },
-    { column_name: 'Subject', desc: 'Subject / Topic name for grouping questions.', example: 'Mathematics, Science, CDP' },
-    { column_name: 'Question (English)', desc: 'Question text in English (required if Hindi is blank).', example: 'What is 5 + 7?' },
-    { column_name: 'Question (Hindi)', desc: 'Question text in Hindi (required if English is blank).', example: '5 + 7 क्या है?' },
-    { column_name: 'Option A (English)', desc: 'First multiple-choice answer option in English.', example: '12' },
-    { column_name: 'Option A (Hindi)', desc: 'First multiple-choice answer option in Hindi.', example: '१२' },
-    { column_name: 'Option B (English)', desc: 'Second multiple-choice answer option in English.', example: '10' },
-    { column_name: 'Option B (Hindi)', desc: 'Second multiple-choice answer option in Hindi.', example: '१०' },
-    { column_name: 'Option C (English)', desc: 'Third multiple-choice answer option in English.', example: '14' },
-    { column_name: 'Option C (Hindi)', desc: 'Third multiple-choice answer option in Hindi.', example: '१४' },
-    { column_name: 'Option D (English)', desc: 'Fourth multiple-choice answer option in English.', example: '15' },
-    { column_name: 'Option D (Hindi)', desc: 'Fourth multiple-choice answer option in Hindi.', example: '१५' },
-    { column_name: 'Correct Answer (A/B/C/D)', desc: 'Must be exactly A, B, C, or D (case-insensitive).', example: 'A (or B, C, D)' },
-    { column_name: 'Bilingual Support', desc: 'Questions and options can be in English, Hindi, or both.', example: 'Both languages supported' },
-    { column_name: 'Metadata Sheet', desc: 'Exam Name and Year can be specified in the "Upload_Metadata" sheet.', example: 'CGTET, 2016' }
-  ];
-
-  startInstructions.forEach((item) => {
-    const row = wsStartHere.addRow(item);
-    row.height = 24;
+  const helpHeader = help.getRow(1);
+  helpHeader.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+  helpHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+  helpHeader.height = 26;
+  INSTRUCTIONS.forEach(([c, r, e]) => {
+    const row = help.addRow({ c, r, e });
     row.alignment = { vertical: 'middle', wrapText: true };
-    row.getCell(1).font = { name: 'Calibri', size: 10.5, bold: true };
+    row.getCell(1).font = { bold: true };
   });
 
-  // ─── Sheet 3: Upload_Metadata ────────────────────────────────────
-  const wsMetadata = workbook.addWorksheet('Upload_Metadata');
-  wsMetadata.columns = [
-    { header: 'Property Name', key: 'property', width: 28 },
-    { header: 'Property Value', key: 'value', width: 45 }
-  ];
-
-  const metaHeader = wsMetadata.getRow(1);
-  metaHeader.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-  metaHeader.fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: 'FF4338CA' }
-  };
-  metaHeader.alignment = { vertical: 'middle', horizontal: 'center' };
-  metaHeader.height = 28;
-
-  wsMetadata.addRows([
-    { property: 'Exam Name', value: 'CGTET' },
-    { property: 'Exam Year', value: 2016 },
-    { property: 'Language', value: 'English/Hindi' },
-    { property: 'Source File', value: 'CGTET2016_Minimal_Question_Upload.xlsx' }
-  ]);
-
   await workbook.xlsx.writeFile(targetPath);
-  console.log(`Excel template generated successfully at: ${targetPath}`);
+  console.log(`Excel template generated at: ${targetPath}`);
   return targetPath;
 }
 
 if (require.main === module) {
   generateTemplate()
-    .then((p) => {
-      console.log('Template generation completed.');
-      process.exit(0);
-    })
+    .then(() => process.exit(0))
     .catch((err) => {
       console.error('Failed to generate template:', err);
       process.exit(1);

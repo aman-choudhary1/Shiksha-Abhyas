@@ -15,11 +15,11 @@ router.get('/question-imports/template', async (req, res, next) => {
   try {
     const fs = require('fs');
     const { generateTemplate } = require('../../scripts/generate_template');
-    const templatePath = path.join(__dirname, '../../fixtures/CGTET2016_Minimal_Question_Upload.xlsx');
+    const templatePath = path.join(__dirname, '../../fixtures/Question_Upload_Template.xlsx');
     if (!fs.existsSync(templatePath)) {
       await generateTemplate(templatePath);
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="CGTET2016_Minimal_Question_Upload.xlsx"');
+    res.setHeader('Content-Disposition', 'attachment; filename="Question_Upload_Template.xlsx"');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     return res.sendFile(templatePath);
   } catch (err) { next(err); }
@@ -51,7 +51,66 @@ router.get('/stats', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ── DASHBOARD ANALYTICS (charts) ─────────────────────────────
+router.get('/dashboard', async (req, res, next) => {
+  try {
+    const [subjects, years, language, activity, attempts, bands, recent] = await Promise.all([
+      db.query(`SELECT s.name, COUNT(q.id)::int AS count
+                  FROM questions q JOIN subjects s ON s.id = q.subject_id
+                 GROUP BY s.name ORDER BY count DESC, s.name`),
+      db.query(`SELECT e.year, COUNT(q.id)::int AS count, COUNT(DISTINCT e.id)::int AS papers
+                  FROM questions q JOIN exams e ON e.id = q.exam_id
+                 GROUP BY e.year ORDER BY e.year NULLS FIRST`),
+      db.query(`SELECT
+                  COUNT(*) FILTER (WHERE COALESCE(question_text_en,'') <> '' AND COALESCE(question_text_hi,'') <> '')::int AS bilingual,
+                  COUNT(*) FILTER (WHERE COALESCE(question_text_en,'') <> '' AND COALESCE(question_text_hi,'') =  '')::int AS english_only,
+                  COUNT(*) FILTER (WHERE COALESCE(question_text_en,'') =  '' AND COALESCE(question_text_hi,'') <> '')::int AS hindi_only
+                  FROM questions`),
+      db.query(`SELECT to_char(d.day, 'YYYY-MM-DD') AS day, COUNT(ta.id)::int AS count
+                  FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, interval '1 day') AS d(day)
+             LEFT JOIN test_attempts ta
+                    ON ta.submitted_at >= d.day AND ta.submitted_at < d.day + interval '1 day'
+                   AND ta.status <> 'in_progress'
+                 GROUP BY d.day ORDER BY d.day`),
+      db.query(`SELECT COUNT(*)::int AS total,
+                       COUNT(DISTINCT user_id)::int AS learners,
+                       ROUND(AVG(percentage), 1)::float AS avg_percentage
+                  FROM test_attempts WHERE status <> 'in_progress'`),
+      db.query(`SELECT LEAST(GREATEST(FLOOR(percentage / 20), 0), 4)::int AS band, COUNT(*)::int AS count
+                  FROM test_attempts WHERE status <> 'in_progress' AND percentage IS NOT NULL
+                 GROUP BY band`),
+      db.query(`SELECT ta.id, u.full_name, pt.title, ta.percentage::float AS percentage, ta.submitted_at
+                  FROM test_attempts ta
+                  JOIN users u           ON u.id = ta.user_id
+                  JOIN practice_tests pt ON pt.id = ta.test_id
+                 WHERE ta.status <> 'in_progress'
+                 ORDER BY ta.submitted_at DESC NULLS LAST LIMIT 5`),
+    ]);
+
+    const labels = ['0–19%', '20–39%', '40–59%', '60–79%', '80–100%'];
+    return ApiResponse.success(res, {
+      subjects: subjects.rows,
+      years: years.rows,
+      language: language.rows[0],
+      activity: activity.rows,
+      attempts: attempts.rows[0],
+      scoreBands: labels.map((label, i) => ({ label, count: bands.rows.find((b) => b.band === i)?.count || 0 })),
+      recentAttempts: recent.rows,
+    }, 'Dashboard fetched');
+  } catch (err) { next(err); }
+});
+
 // ── EXCEL QUESTION IMPORT (ported from demo) ──────────────────
+
+// Problems with the uploaded file are explained to the admin in every environment
+function sendImportError(res, next, err) {
+  if (!err.statusCode || err.statusCode >= 500) return next(err);
+  return res.status(err.statusCode).json({
+    success: false,
+    message: err.message,
+    errors: err.report || err.errors || null,
+  });
+}
 
 router.post('/question-imports/validate', (req, res, next) => {
   uploadExcel(req, res, async (err) => {
@@ -62,7 +121,7 @@ router.post('/question-imports/validate', (req, res, next) => {
         req.file.buffer, req.file.originalname, req.body
       );
       return ApiResponse.success(res, result, 'Validation complete');
-    } catch (e) { next(e); }
+    } catch (e) { sendImportError(res, next, e); }
   });
 });
 
@@ -71,13 +130,13 @@ router.post('/question-imports', (req, res, next) => {
     if (err) return ApiResponse.error(res, err.message, 400);
     if (!req.file) return ApiResponse.error(res, 'No Excel file uploaded', 400);
     try {
-      const { mode, duplicate_policy, confirm_replace, exam_name, year, language } = req.body;
+      const { mode, duplicate_policy, confirm_replace, exam_name, year, shift, language } = req.body;
       const result = await QuestionImportService.importQuestions(
         req.file.buffer, req.file.originalname,
-        { mode, duplicate_policy, confirm_replace: confirm_replace === 'true', exam_name, year, language }
+        { mode, duplicate_policy, confirm_replace: confirm_replace === 'true', exam_name, year, shift, language }
       );
       return ApiResponse.created(res, result, 'Questions imported successfully');
-    } catch (e) { next(e); }
+    } catch (e) { sendImportError(res, next, e); }
   });
 });
 
@@ -85,12 +144,34 @@ router.get('/question-imports/history', async (req, res, next) => {
   try {
     const r = await db.query(
       `SELECT ij.id, ij.file_name, ij.status, ij.total_rows, ij.imported_rows,
-              ij.failed_rows, ij.created_at, e.name AS exam_name, e.year
+              ij.failed_rows, ij.created_at, e.year, e.shift,
+              COALESCE(
+                e.name,
+                (SELECT string_agg(x->>'label', ', ')
+                   FROM jsonb_array_elements(
+                          CASE WHEN jsonb_typeof(ij.error_details->'exams') = 'array'
+                               THEN ij.error_details->'exams' ELSE '[]'::jsonb END) x)
+              ) AS exam_name
          FROM import_jobs ij
     LEFT JOIN exams e ON e.id = ij.exam_id
         ORDER BY ij.created_at DESC LIMIT 50`
     );
     return ApiResponse.success(res, r.rows, 'Import history fetched');
+  } catch (err) { next(err); }
+});
+
+router.get('/question-imports/:id', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return ApiResponse.error(res, 'Invalid import id', 400);
+    const r = await db.query(
+      `SELECT id, file_name, status, total_rows, imported_rows, failed_rows, created_at,
+              error_details->'report' AS report
+         FROM import_jobs WHERE id = $1`,
+      [id]
+    );
+    if (!r.rowCount) return ApiResponse.notFound(res, 'Import not found');
+    return ApiResponse.success(res, r.rows[0], 'Import details fetched');
   } catch (err) { next(err); }
 });
 
@@ -182,26 +263,32 @@ router.delete('/tests/:id', async (req, res, next) => {
 // ── QUESTIONS BROWSER (for test builder) ─────────────────────
 router.get('/questions', async (req, res, next) => {
   try {
-    const { subject_id, exam_id, search, page = 1, limit = 20 } = req.query;
-    const offset = (parseInt(page) - 1) * parseInt(limit);
+    const { subject_id, exam_id, search } = req.query;
+    const page  = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 500);
+    const offset = (page - 1) * limit;
     const conditions = [];
     const params = [];
 
     if (subject_id) { params.push(subject_id); conditions.push(`q.subject_id = $${params.length}`); }
     if (exam_id)    { params.push(exam_id);    conditions.push(`q.exam_id = $${params.length}`); }
-    if (search)     { params.push(`%${search}%`); conditions.push(`q.question_text_en ILIKE $${params.length}`); }
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(`(q.question_text_en ILIKE $${params.length} OR q.question_text_hi ILIKE $${params.length})`);
+    }
 
-    params.push(parseInt(limit), offset);
+    params.push(limit, offset);
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const r = await db.query(
       `SELECT q.id, q.question_number, q.question_text_en, q.question_text_hi,
-              s.name AS subject_name, e.name AS exam_name, e.year
+              q.subject_id, s.name AS subject_name,
+              q.exam_id, e.name AS exam_name, e.year, e.shift
          FROM questions q
     LEFT JOIN subjects s ON s.id = q.subject_id
     LEFT JOIN exams e    ON e.id = q.exam_id
         ${where}
-        ORDER BY q.id DESC
+        ORDER BY e.year DESC NULLS LAST, e.name, e.shift NULLS FIRST, q.question_number, q.id
         LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params
     );
@@ -212,10 +299,168 @@ router.get('/questions', async (req, res, next) => {
     );
 
     return ApiResponse.success(res, {
-      questions: r.rows,
-      pagination: { page: parseInt(page), limit: parseInt(limit), total: parseInt(countRes.rows[0].count) },
+      // ids as numbers so they match ids returned by /questions/pick
+      questions: r.rows.map((row) => ({
+        ...row,
+        id: Number(row.id),
+        exam_id: row.exam_id && Number(row.exam_id),
+        subject_id: row.subject_id && Number(row.subject_id),
+      })),
+      pagination: { page, limit, total: parseInt(countRes.rows[0].count, 10) },
     }, 'Questions fetched');
   } catch (err) { next(err); }
+});
+
+// ── QUICK BUILD: pick question IDs in bulk ────────────────────
+// Body: { exam_id?, subject_id?, count? (blank = all), order: 'number' | 'random', exclude_ids?: [] }
+router.post('/questions/pick', async (req, res, next) => {
+  try {
+    const { exam_id, subject_id, order = 'number' } = req.body;
+    const excludeIds = Array.isArray(req.body.exclude_ids)
+      ? req.body.exclude_ids.map((x) => parseInt(x, 10)).filter((x) => x > 0)
+      : [];
+    let count = null;
+    if (req.body.count !== undefined && req.body.count !== null && req.body.count !== '') {
+      count = parseInt(req.body.count, 10);
+      if (isNaN(count) || count < 1 || count > 1000) {
+        return ApiResponse.error(res, 'count must be a number between 1 and 1000 (or blank for all)', 400);
+      }
+    }
+    if (!exam_id && !subject_id) {
+      return ApiResponse.error(res, 'Select an exam paper or a subject', 400);
+    }
+
+    const params = [];
+    const conditions = [];
+    if (exam_id)    { params.push(exam_id);    conditions.push(`q.exam_id = $${params.length}`); }
+    if (subject_id) { params.push(subject_id); conditions.push(`q.subject_id = $${params.length}`); }
+    if (excludeIds.length) { params.push(excludeIds); conditions.push(`q.id <> ALL($${params.length}::bigint[])`); }
+    const where = `WHERE ${conditions.join(' AND ')}`;
+
+    const availableRes = await db.query(`SELECT COUNT(*)::int AS n FROM questions q ${where}`, params);
+    const available = availableRes.rows[0].n;
+
+    const orderBy = order === 'random'
+      ? 'random()'
+      : 'q.exam_id, q.question_number, q.id';
+    let limitSql = '';
+    if (count) { params.push(count); limitSql = `LIMIT $${params.length}`; }
+
+    const r = await db.query(
+      `SELECT q.id FROM questions q ${where} ORDER BY ${orderBy} ${limitSql}`,
+      params
+    );
+
+    return ApiResponse.success(res, {
+      ids: r.rows.map((row) => Number(row.id)),
+      requested: count,
+      available,
+    }, `Picked ${r.rowCount} question(s)`);
+  } catch (err) { next(err); }
+});
+
+// ── EXAM PAPERS (for filters / quick build) ───────────────────
+router.get('/exams', async (req, res, next) => {
+  try {
+    const r = await db.query(
+      `SELECT e.id, e.name, e.year, e.shift, COUNT(q.id)::int AS question_count
+         FROM exams e
+    LEFT JOIN questions q ON q.exam_id = e.id
+        GROUP BY e.id
+       HAVING COUNT(q.id) > 0
+        ORDER BY e.year DESC NULLS LAST, e.name, e.shift NULLS FIRST`
+    );
+    const exams = r.rows.map((e) => ({
+      ...e,
+      label: [e.name, e.year, e.shift].filter(Boolean).join(' · '),
+    }));
+    return ApiResponse.success(res, exams, 'Exams fetched');
+  } catch (err) { next(err); }
+});
+
+// ── QUESTION BANK: papers overview + paper-wise delete ───────
+router.get('/question-bank', async (req, res, next) => {
+  try {
+    const r = await db.query(
+      `SELECT e.id, e.name, e.year, e.shift, e.created_at,
+              COUNT(q.id)::int                    AS question_count,
+              COUNT(DISTINCT q.subject_id)::int   AS subject_count,
+              (SELECT COUNT(DISTINCT tq.test_id)::int
+                 FROM test_questions tq
+                 JOIN questions q2 ON q2.id = tq.question_id
+                WHERE q2.exam_id = e.id)          AS test_count
+         FROM exams e
+    LEFT JOIN questions q ON q.exam_id = e.id
+        GROUP BY e.id
+        ORDER BY e.year DESC NULLS LAST, e.name, e.shift NULLS FIRST`
+    );
+    const papers = r.rows.map((e) => ({
+      ...e,
+      id: Number(e.id),
+      label: [e.name, e.year, e.shift].filter(Boolean).join(' · '),
+    }));
+    return ApiResponse.success(res, papers, 'Question bank fetched');
+  } catch (err) { next(err); }
+});
+
+router.delete('/exams/:id', async (req, res, next) => {
+  const examId = parseInt(req.params.id, 10);
+  if (!examId) return ApiResponse.error(res, 'Invalid paper id', 400);
+
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+
+    const exam = await client.query('SELECT id, name, year, shift FROM exams WHERE id = $1 FOR UPDATE', [examId]);
+    if (!exam.rowCount) {
+      await client.query('ROLLBACK');
+      return ApiResponse.notFound(res, 'Paper not found');
+    }
+
+    // Never break existing tests / student results
+    const used = await client.query(
+      `SELECT DISTINCT pt.id, pt.title
+         FROM practice_tests pt
+         JOIN test_questions tq ON tq.test_id = pt.id
+         JOIN questions q       ON q.id = tq.question_id
+        WHERE q.exam_id = $1
+        ORDER BY pt.title`,
+      [examId]
+    );
+    if (used.rowCount) {
+      await client.query('ROLLBACK');
+      const names = used.rows.map((t) => `"${t.title}"`).join(', ');
+      return ApiResponse.error(
+        res,
+        `This paper is used in ${used.rowCount} practice test(s): ${names}. Delete those tests first.`,
+        409
+      );
+    }
+
+    const del = await client.query('DELETE FROM questions WHERE exam_id = $1', [examId]);
+    await client.query('DELETE FROM exams WHERE id = $1', [examId]);
+
+    // Remove subjects that nothing refers to any more
+    await client.query(
+      `DELETE FROM subjects s
+        WHERE NOT EXISTS (SELECT 1 FROM questions q        WHERE q.subject_id = s.id)
+          AND NOT EXISTS (SELECT 1 FROM study_materials m  WHERE m.subject_id = s.id)
+          AND NOT EXISTS (SELECT 1 FROM practice_tests pt  WHERE pt.subject_id = s.id)`
+    );
+
+    await client.query('COMMIT');
+    const e = exam.rows[0];
+    return ApiResponse.success(
+      res,
+      { id: examId, deleted_questions: del.rowCount },
+      `Deleted ${[e.name, e.year, e.shift].filter(Boolean).join(' · ')} (${del.rowCount} questions)`
+    );
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // ── STUDY MATERIALS ───────────────────────────────────────────
@@ -323,7 +568,21 @@ router.patch('/users/:id/toggle', async (req, res, next) => {
 // ── SUBJECTS ──────────────────────────────────────────────────
 router.get('/subjects', async (req, res, next) => {
   try {
-    const r = await db.query('SELECT id, name FROM subjects ORDER BY name');
+    const { exam_id } = req.query;
+    const r = exam_id
+      ? await db.query(
+          `SELECT s.id, s.name, COUNT(q.id)::int AS question_count
+             FROM subjects s
+             JOIN questions q ON q.subject_id = s.id AND q.exam_id = $1
+            GROUP BY s.id ORDER BY s.name`,
+          [exam_id]
+        )
+      : await db.query(
+          `SELECT s.id, s.name, COUNT(q.id)::int AS question_count
+             FROM subjects s
+        LEFT JOIN questions q ON q.subject_id = s.id
+            GROUP BY s.id ORDER BY s.name`
+        );
     return ApiResponse.success(res, r.rows, 'Subjects fetched');
   } catch (err) { next(err); }
 });

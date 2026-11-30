@@ -85,14 +85,20 @@ class AttemptService {
       [attemptId, attempt.test_id]
     );
 
-    return { attempt, questions: questionsRes.rows };
+    const elapsedRes = await db.query(
+      `SELECT GREATEST(FLOOR(EXTRACT(EPOCH FROM (NOW() - started_at))), 0)::int AS elapsed
+         FROM test_attempts WHERE id = $1`,
+      [attemptId]
+    );
+
+    return { attempt, elapsedSec: elapsedRes.rows[0].elapsed, questions: questionsRes.rows };
   }
 
   /**
    * Save/update a single answer during the attempt
    */
   static async saveAnswer(attemptId, userId, questionId, selectedKey, timeSpentSec) {
-    await this._verifyAttemptOwnership(attemptId, userId);
+    await this._verifyActiveAttempt(attemptId, userId);
 
     // Verify the question belongs to this attempt's test and get correct answer
     const qRes = await db.query(
@@ -104,7 +110,12 @@ class AttemptService {
       [selectedKey, questionId, attemptId]
     );
 
-    const isCorrect = qRes.rows[0]?.is_correct ?? false;
+    if (!qRes.rowCount) {
+      const err = new Error('Question or option does not belong to this test');
+      err.statusCode = 400;
+      throw err;
+    }
+    const isCorrect = qRes.rows[0].is_correct;
 
     await db.query(
       `INSERT INTO attempt_answers (attempt_id, question_id, selected_key, is_correct, time_spent_sec)
@@ -117,7 +128,19 @@ class AttemptService {
       [attemptId, questionId, selectedKey, isCorrect, timeSpentSec || null]
     );
 
-    return { saved: true, isCorrect };
+    return { saved: true };
+  }
+
+  /**
+   * Remove the answer for a question (the learner cleared their choice)
+   */
+  static async clearAnswer(attemptId, userId, questionId) {
+    await this._verifyActiveAttempt(attemptId, userId);
+    await db.query(
+      'DELETE FROM attempt_answers WHERE attempt_id = $1 AND question_id = $2',
+      [attemptId, questionId]
+    );
+    return { cleared: true };
   }
 
   /**
@@ -165,11 +188,12 @@ class AttemptService {
          aa.selected_key,
          aa.is_correct,
          (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct = true LIMIT 1) AS correct_key
-       FROM attempt_answers aa
-       JOIN questions q ON q.id = aa.question_id
-      WHERE aa.attempt_id = $1
-      ORDER BY q.question_number`,
-      [attemptId]
+       FROM test_questions tq
+       JOIN questions q ON q.id = tq.question_id
+  LEFT JOIN attempt_answers aa ON aa.question_id = q.id AND aa.attempt_id = $1
+      WHERE tq.test_id = $2
+      ORDER BY tq.display_order NULLS LAST, q.question_number`,
+      [attemptId, attempt.test_id]
     );
 
     return {
@@ -216,6 +240,29 @@ class AttemptService {
         pages: Math.ceil(parseInt(countRes.rows[0].count, 10) / limit),
       },
     };
+  }
+
+  static async _verifyActiveAttempt(attemptId, userId) {
+    const attempt = await this._verifyAttemptOwnership(attemptId, userId);
+    if (attempt.status !== 'in_progress') {
+      const err = new Error('Attempt already submitted');
+      err.statusCode = 409;
+      throw err;
+    }
+    // Enforce the time limit on the server (with a short grace period for slow networks)
+    const late = await db.query(
+      `SELECT NOW() > ta.started_at + make_interval(mins => COALESCE(pt.duration_mins, 30), secs => 60) AS over
+         FROM test_attempts ta
+         JOIN practice_tests pt ON pt.id = ta.test_id
+        WHERE ta.id = $1`,
+      [attemptId]
+    );
+    if (late.rows[0]?.over) {
+      const err = new Error('Time is over for this test');
+      err.statusCode = 403;
+      throw err;
+    }
+    return attempt;
   }
 
   static async _verifyAttemptOwnership(attemptId, userId) {

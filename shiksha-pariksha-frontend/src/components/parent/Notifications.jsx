@@ -1,96 +1,92 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, AlertCircle, Check } from 'lucide-react';
+import { Bell, AlertCircle, Check, CheckCheck } from 'lucide-react';
 import api from '../../services/api';
+import { PageHeader, EmptyState, SkeletonList } from '../ui/Layout';
+import { formatDate } from '../../utils/format';
+import { useToast } from '../ui/Feedback';
 
 export default function Notifications() {
+  const toast = useToast();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api.get('/parent/notifications')
       .then((res) => setNotices(res.data.data || []))
-      .catch(() => {})
+      .catch(() => toast.error('Failed to load notices'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [toast]);
 
-  const handleMarkRead = async (id) => {
+  const markRead = async (id) => {
+    setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
     try {
       await api.post(`/parent/notifications/${id}/read`);
-      setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
     } catch {
-      // optimistic
+      /* optimistic — will re-sync on next load */
     }
+  };
+
+  const unread = notices.filter((n) => !n.read_at);
+
+  const markAllRead = async () => {
+    await Promise.all(unread.map((n) => markRead(n.id)));
+    toast.success('All notices marked as read');
   };
 
   return (
     <div className="fade-up">
-      <div className="page-header mb-6">
-        <h2 className="page-title">Announcements &amp; Notices</h2>
-        <p className="text-muted">Important circulars, board exam schedules, and academic updates</p>
-      </div>
+      <PageHeader
+        title="Notices"
+        subtitle="Announcements, exam schedules and updates from the school."
+        actions={
+          unread.length > 0 && (
+            <button type="button" className="btn btn-secondary" onClick={markAllRead}>
+              <CheckCheck size={15} /> Mark all read ({unread.length})
+            </button>
+          )
+        }
+      />
 
-      {loading && <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}><div className="spinner" /></div>}
-
-      {!loading && notices.length === 0 && (
-        <div className="coming-soon glass-card" style={{ minHeight: '30vh' }}>
-          <div className="cs-icon-wrap"><Bell size={28} /></div>
-          <h3>No announcements</h3>
-          <p>You&apos;re all caught up! When new circulars are posted, they will appear here.</p>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-        {notices.map((n) => {
-          const isUnread = !n.read_at;
-          return (
-            <div
-              key={n.id}
-              className="glass-card"
-              style={{
-                padding: '22px 24px',
-                borderLeft: n.is_important
-                  ? '4px solid var(--clr-danger)'
-                  : isUnread
-                    ? '4px solid var(--clr-primary)'
-                    : '1px solid var(--clr-border)',
-                background: isUnread ? '#FFFFFF' : '#F8FAFC',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {n.is_important && (
-                    <span className="badge badge-danger">
-                      <AlertCircle size={11} /> Urgent Alert
-                    </span>
-                  )}
-                  {isUnread && <span className="badge badge-primary">New</span>}
-                </div>
-                <span style={{ fontSize: '0.8rem', color: 'var(--clr-text-dim)' }}>
-                  {new Date(n.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </span>
-              </div>
-
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.12rem', fontWeight: 700, color: 'var(--clr-text)', marginBottom: '8px' }}>
-                {n.title}
-              </h3>
-              <p style={{ fontSize: '0.92rem', color: 'var(--clr-text-muted)', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
-                {n.body}
-              </p>
-
-              {isUnread && (
-                <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => handleMarkRead(n.id)}
+      <div className="card">
+        {loading ? (
+          <div className="card-body"><SkeletonList rows={4} height={60} /></div>
+        ) : notices.length === 0 ? (
+          <EmptyState icon={Bell} title="You're all caught up" message="New notices from the school will appear here." />
+        ) : (
+          <div className="list">
+            {notices.map((n) => {
+              const isUnread = !n.read_at;
+              return (
+                <div
+                  key={n.id}
+                  className="list-row"
+                  style={{ alignItems: 'flex-start', padding: '14px 18px', background: isUnread ? '#FBFBFF' : undefined }}
+                >
+                  <div
+                    className="list-icon"
+                    style={n.is_important ? { background: 'var(--clr-danger-soft)', color: 'var(--clr-danger)' } : undefined}
                   >
-                    <Check size={14} /> Mark as Read
-                  </button>
+                    {n.is_important ? <AlertCircle size={15} /> : <Bell size={15} />}
+                  </div>
+                  <div className="list-main">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="list-title" style={{ fontWeight: isUnread ? 700 : 600 }}>{n.title}</span>
+                      {n.is_important && <span className="badge badge-danger">Urgent</span>}
+                      {isUnread && <span className="badge badge-primary badge-dot">New</span>}
+                    </div>
+                    <p className="text-sm text-muted" style={{ marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.6 }}>{n.body}</p>
+                    <div className="list-sub" style={{ marginTop: 6 }}>{formatDate(n.created_at, true)}</div>
+                  </div>
+                  {isUnread && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => markRead(n.id)}>
+                      <Check size={13} /> Mark read
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,163 +1,183 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Plus,
-  Search,
-  X,
-  Trash2,
-  ClipboardList,
-  Clock,
-  Globe,
-  EyeOff,
-} from 'lucide-react';
+import { Plus, Trash2, ClipboardList, Clock, Globe, EyeOff } from 'lucide-react';
 import api from '../../services/api';
+import { PageHeader, EmptyState, SkeletonList, SearchInput } from '../ui/Layout';
+import { formatDate } from '../../utils/format';
+import { useToast, useConfirm } from '../ui/Feedback';
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'published', label: 'Published' },
+  { id: 'draft', label: 'Drafts' },
+];
 
 export default function ManageTests() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [busyId, setBusyId] = useState(null);
 
   const loadTests = useCallback(() => {
-    api.get('/admin/tests')
+    return api.get('/admin/tests')
       .then((r) => setTests(r.data.data || []))
-      .catch((err) => setError(err.response?.data?.message || 'Failed to fetch tests'))
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load tests'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     loadTests();
   }, [loadTests]);
 
-  const handleTogglePublish = async (testId, currentStatus) => {
+  const handleTogglePublish = async (t) => {
+    setBusyId(t.id);
     try {
-      await api.put(`/admin/tests/${testId}/publish`, { publish: !currentStatus });
-      loadTests();
+      await api.put(`/admin/tests/${t.id}/publish`, { publish: !t.is_published });
+      toast.success(t.is_published ? `"${t.title}" moved to drafts` : `"${t.title}" is now live for ${t.target_role === 'both' ? 'students & teachers' : `${t.target_role}s`}`);
+      await loadTests();
     } catch (err) {
-      alert(err.response?.data?.message || 'Update failed');
+      toast.error(err.response?.data?.message || 'Update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleDelete = async (testId) => {
-    if (!window.confirm('Are you sure you want to delete this test? All student attempts will be removed.')) return;
+  const handleDelete = async (t) => {
+    const ok = await confirm({
+      title: 'Delete this test?',
+      message: `"${t.title}" and all attempts made on it will be permanently removed. Questions stay in the bank.`,
+      confirmLabel: 'Delete test',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyId(t.id);
     try {
-      await api.delete(`/admin/tests/${testId}`);
-      loadTests();
+      await api.delete(`/admin/tests/${t.id}`);
+      toast.success('Test deleted');
+      await loadTests();
     } catch (err) {
-      alert(err.response?.data?.message || 'Delete failed');
+      toast.error(err.response?.data?.message || 'Delete failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const filtered = tests.filter(
-    (t) =>
-      t.title?.toLowerCase().includes(search.toLowerCase()) ||
-      t.subject_name?.toLowerCase().includes(search.toLowerCase())
-  );
+  const q = search.toLowerCase();
+  const filtered = tests.filter((t) => {
+    if (filter === 'published' && !t.is_published) return false;
+    if (filter === 'draft' && t.is_published) return false;
+    return t.title?.toLowerCase().includes(q) || t.subject_name?.toLowerCase().includes(q);
+  });
+
+  const counts = {
+    all: tests.length,
+    published: tests.filter((t) => t.is_published).length,
+    draft: tests.filter((t) => !t.is_published).length,
+  };
 
   return (
     <div className="fade-up">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-title">Manage Practice Tests</h2>
-          <p className="text-muted">Create, publish, and assign tests for teachers and students</p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <div className="search-box" style={{ maxWidth: 250 }}>
-            <Search size={15} className="search-box-icon" />
-            <input
-              type="text"
-              className="input-field"
-              placeholder="Search tests..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button type="button" className="search-clear-btn" onClick={() => setSearch('')} aria-label="Clear search">
-                <X size={14} />
-              </button>
-            )}
-          </div>
+      <PageHeader
+        title="Practice Tests"
+        subtitle="Create, publish and manage mock tests for students and teachers."
+        actions={
           <button type="button" className="btn btn-primary" onClick={() => navigate('/admin/tests/create')}>
-            <Plus size={16} /> Create New Test
+            <Plus size={15} /> New Test
           </button>
+        }
+      />
+
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div className="filter-chips" style={{ marginBottom: 0 }}>
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`filter-chip ${filter === f.id ? 'active' : ''}`}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label} <span className="text-dim" style={{ fontWeight: 500 }}>{counts[f.id]}</span>
+            </button>
+          ))}
         </div>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search tests…" />
       </div>
 
-      {error && <div className="form-error mb-4">⚠️ {error}</div>}
-
-      {loading && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}>
-          <div className="spinner" />
-        </div>
-      )}
-
-      {!loading && filtered.length === 0 && (
-        <div className="coming-soon glass-card" style={{ minHeight: '32vh' }}>
-          <div className="cs-icon-wrap"><ClipboardList size={28} /></div>
-          <h3>{tests.length === 0 ? 'No practice tests yet' : 'No matching tests'}</h3>
-          <p>
-            {tests.length === 0
-              ? 'Click "Create New Test" above to assemble a test from imported questions.'
-              : 'Try a different search term.'}
-          </p>
-        </div>
-      )}
-
-      {!loading && filtered.length > 0 && (
-        <div className="data-table-wrap">
+      <div className="data-table-wrap">
+        {loading ? (
+          <div style={{ padding: 16 }}><SkeletonList rows={5} /></div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={ClipboardList}
+            title={tests.length === 0 ? 'No practice tests yet' : 'No matching tests'}
+            message={
+              tests.length === 0
+                ? 'Turn an imported exam paper into a mock test in one click.'
+                : 'Try a different search or filter.'
+            }
+            action={
+              tests.length === 0 && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/admin/tests/create')}>
+                  <Plus size={14} /> Create first test
+                </button>
+              )
+            }
+          />
+        ) : (
           <table className="data-table">
             <thead>
               <tr>
-                <th>Title</th>
-                <th>Subject</th>
-                <th>Target Role</th>
+                <th>Test</th>
+                <th>Audience</th>
                 <th>Questions</th>
                 <th>Duration</th>
                 <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+                <th className="cell-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((t) => (
                 <tr key={t.id}>
-                  <td>
-                    <div style={{ fontWeight: 700, color: 'var(--clr-text)' }}>{t.title}</div>
-                    {t.class_level && (
-                      <span style={{ fontSize: '0.76rem', color: 'var(--clr-text-dim)' }}>Class {t.class_level}</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="badge badge-primary">{t.subject_name || 'General'}</span>
-                  </td>
-                  <td style={{ textTransform: 'capitalize', color: 'var(--clr-text-muted)', fontWeight: 500 }}>
-                    {t.target_role || 'both'}
-                  </td>
-                  <td style={{ fontWeight: 700 }}>{t.question_count || 0}</td>
-                  <td style={{ color: 'var(--clr-text-dim)' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <Clock size={14} /> {t.duration_mins} mins
+                  <td style={{ maxWidth: 380 }}>
+                    <div className="cell-title truncate" title={t.title}>{t.title}</div>
+                    <span className="cell-sub">
+                      {t.subject_name || 'Mixed subjects'} · Created {formatDate(t.created_at)}
                     </span>
                   </td>
                   <td>
-                    <span className={`badge ${t.is_published ? 'badge-success' : 'badge-muted'}`}>
+                    <span className="badge badge-muted" style={{ textTransform: 'capitalize' }}>
+                      {t.target_role === 'both' ? 'Students & teachers' : `${t.target_role}s`}
+                    </span>
+                  </td>
+                  <td className="fw-600">{t.question_count || 0}</td>
+                  <td className="cell-muted">
+                    <span className="flex items-center gap-1"><Clock size={13} /> {t.duration_mins} min</span>
+                  </td>
+                  <td>
+                    <span className={`badge badge-dot ${t.is_published ? 'badge-success' : 'badge-muted'}`}>
                       {t.is_published ? 'Published' : 'Draft'}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                  <td className="cell-right">
+                    <div className="cell-actions">
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleTogglePublish(t.id, t.is_published)}
+                        className={`btn btn-sm ${t.is_published ? 'btn-secondary' : 'btn-primary'}`}
+                        onClick={() => handleTogglePublish(t)}
+                        disabled={busyId === t.id}
                       >
                         {t.is_published ? <EyeOff size={13} /> : <Globe size={13} />}
-                        <span>{t.is_published ? 'Unpublish' : 'Publish'}</span>
+                        {t.is_published ? 'Unpublish' : 'Publish'}
                       </button>
                       <button
                         type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => handleDelete(t.id)}
+                        className="btn btn-danger btn-sm btn-icon"
+                        onClick={() => handleDelete(t)}
+                        disabled={busyId === t.id}
                         title="Delete test"
                         aria-label={`Delete ${t.title}`}
                       >
@@ -169,8 +189,8 @@ export default function ManageTests() {
               ))}
             </tbody>
           </table>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

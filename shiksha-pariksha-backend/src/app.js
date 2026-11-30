@@ -91,11 +91,11 @@ app.get(['/api/question-imports/template', '/api/admin/question-imports/template
   try {
     const fs = require('fs');
     const { generateTemplate } = require('../scripts/generate_template');
-    const templatePath = path.join(__dirname, '../fixtures/CGTET2016_Minimal_Question_Upload.xlsx');
+    const templatePath = path.join(__dirname, '../fixtures/Question_Upload_Template.xlsx');
     if (!fs.existsSync(templatePath)) {
       await generateTemplate(templatePath);
     }
-    res.setHeader('Content-Disposition', 'attachment; filename="CGTET2016_Minimal_Question_Upload.xlsx"');
+    res.setHeader('Content-Disposition', 'attachment; filename="Question_Upload_Template.xlsx"');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     return res.sendFile(templatePath);
   } catch (err) { next(err); }

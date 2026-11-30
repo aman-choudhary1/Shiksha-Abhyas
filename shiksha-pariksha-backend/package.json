@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "migrate": "node migrations/run_migrations.js",
     "seed": "node scripts/seed_demo_users.js",
-    "template": "node scripts/generate_template.js"
+    "template": "node scripts/generate_template.js",
+    "reset:questions": "node scripts/reset_question_bank.js"
   },
   "keywords": [
     "education",

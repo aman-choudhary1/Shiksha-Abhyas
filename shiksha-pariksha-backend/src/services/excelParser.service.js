@@ -108,9 +108,40 @@ const CANONICAL_HEADERS = [
       'answer', 'answer key', 'correct'
     ],
   },
+  {
+    key: 'exam',
+    label: 'Exam',
+    optional: true,
+    aliases: ['exam', 'exam name', 'exam_name', 'examination', 'exam title'],
+  },
+  {
+    key: 'year',
+    label: 'Year',
+    optional: true,
+    aliases: ['year', 'exam year', 'exam_year'],
+  },
+  {
+    key: 'shift',
+    label: 'Shift / Session',
+    optional: true,
+    aliases: ['shift / session', 'shift/session', 'shift', 'session', 'shift_session', 'paper', 'paper / shift'],
+  },
+  {
+    key: 'remarks',
+    label: 'Remarks',
+    optional: true,
+    aliases: ['remarks', 'remark', 'notes', 'note', 'comments'],
+  },
 ];
 
-const REQUIRED_HEADERS = CANONICAL_HEADERS.map((h) => h.key);
+const REQUIRED_HEADERS = CANONICAL_HEADERS.filter((h) => !h.optional).map((h) => h.key);
+
+/** 1 -> A, 27 -> AA */
+function columnLetter(n) {
+  let s = '';
+  for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) s = String.fromCharCode(65 + ((x - 1) % 26)) + s;
+  return s;
+}
 
 /**
  * Resolves any raw header text from an Excel cell into a canonical key.
@@ -149,9 +180,15 @@ function getCellText(cell) {
     return cell.value.richText.map((chunk) => chunk.text || '').join('').trim();
   }
 
-  // Handle formula results
-  if (typeof cell.value === 'object' && cell.value.result !== undefined) {
-    return String(cell.value.result).trim();
+  // Formula (use the computed result), hyperlink, or error cell
+  const v = cell.value;
+  if (typeof v === 'object' && !(v instanceof Date)) {
+    if (v.formula !== undefined || v.sharedFormula !== undefined || v.result !== undefined) {
+      if (v.result === undefined || v.result === null) return '';
+      return String(v.result.error || v.result).trim();
+    }
+    if (v.text !== undefined) return getCellText({ value: v.text });
+    if (v.error !== undefined) return String(v.error);
   }
 
   // Handle standard string / number / boolean
@@ -211,10 +248,12 @@ async function parseExcelBuffer(buffer, originalFileName = 'upload.xlsx') {
     throw error;
   }
 
-  // 1. Verify existence of Questions worksheet
-  const questionsSheet = workbook.getWorksheet('Questions');
+  // 1. Use the "Questions" worksheet if present, otherwise the first worksheet
+  const questionsSheet =
+    workbook.getWorksheet('Questions') ||
+    workbook.worksheets.find((ws) => ws.state !== 'hidden' && ws.name !== 'Upload_Metadata' && ws.name !== 'Start_Here');
   if (!questionsSheet) {
-    const error = new Error('Missing required worksheet "Questions". Ensure your Excel file contains a "Questions" sheet.');
+    const error = new Error('No worksheet with questions found in the Excel file.');
     error.statusCode = 400;
     throw error;
   }
@@ -223,25 +262,40 @@ async function parseExcelBuffer(buffer, originalFileName = 'upload.xlsx') {
   const headerRow = questionsSheet.getRow(1);
   const headerMap = {};
   const foundHeaders = [];
+  const columns = {};        // canonical key -> { letter, header }
+  const ignoredColumns = []; // headers that the import does not use
 
   headerRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
     const rawText = getCellText(cell);
+    if (!rawText) return;
     const canonicalKey = resolveCanonicalHeader(rawText);
-    if (canonicalKey) {
+    if (canonicalKey && !headerMap[canonicalKey]) {
       headerMap[canonicalKey] = colNumber;
+      columns[canonicalKey] = { letter: columnLetter(colNumber), header: rawText };
       foundHeaders.push(canonicalKey);
+    } else {
+      ignoredColumns.push({
+        letter: columnLetter(colNumber),
+        header: rawText,
+        reason: canonicalKey
+          ? `Same meaning as column ${columns[canonicalKey].letter}; only the first one is used`
+          : 'Not needed for import',
+      });
     }
   });
 
-  const missingHeaders = CANONICAL_HEADERS.filter((h) => !headerMap[h.key]);
+  const missingHeaders = CANONICAL_HEADERS.filter((h) => !h.optional && !headerMap[h.key]);
   if (missingHeaders.length > 0) {
     const missingFormatted = missingHeaders.map((h) => `"${h.label}" (${h.key})`).join(', ');
     const error = new Error(`Missing required column headers: ${missingFormatted}`);
     error.statusCode = 400;
     error.errors = {
+      type: 'missing_columns',
+      sheetName: questionsSheet.name,
       missingHeaders: missingHeaders.map((h) => h.key),
       missingDisplayNames: missingHeaders.map((h) => h.label),
       foundHeaders,
+      foundColumns: [...Object.values(columns), ...ignoredColumns.map(({ letter, header }) => ({ letter, header }))],
     };
     throw error;
   }
@@ -256,41 +310,38 @@ async function parseExcelBuffer(buffer, originalFileName = 'upload.xlsx') {
   const parsedRows = [];
   const maxRows = parseInt(process.env.MAX_QUESTION_ROWS || '5000', 10);
 
+  const overflow = { count: 0, firstRow: null }; // rows beyond the size limit
+
   questionsSheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
     if (rowNumber === 1) return; // skip header row
 
-    if (parsedRows.length >= maxRows) {
-      return;
+    const rowData = { excelRowNumber: rowNumber };
+    for (const def of CANONICAL_HEADERS) {
+      const col = headerMap[def.key];
+      rowData[def.key] = col ? getCellText(row.getCell(col)) : '';
     }
-
-    const rowData = {
-      excelRowNumber: rowNumber,
-      question_no: getCellText(row.getCell(headerMap['question_no'])),
-      subject: getCellText(row.getCell(headerMap['subject'])),
-      question_en: getCellText(row.getCell(headerMap['question_en'])),
-      question_hi: getCellText(row.getCell(headerMap['question_hi'])),
-      option_a_en: getCellText(row.getCell(headerMap['option_a_en'])),
-      option_a_hi: getCellText(row.getCell(headerMap['option_a_hi'])),
-      option_b_en: getCellText(row.getCell(headerMap['option_b_en'])),
-      option_b_hi: getCellText(row.getCell(headerMap['option_b_hi'])),
-      option_c_en: getCellText(row.getCell(headerMap['option_c_en'])),
-      option_c_hi: getCellText(row.getCell(headerMap['option_c_hi'])),
-      option_d_en: getCellText(row.getCell(headerMap['option_d_en'])),
-      option_d_hi: getCellText(row.getCell(headerMap['option_d_hi'])),
-      correct_answer: getCellText(row.getCell(headerMap['correct_answer'])).toUpperCase(),
-    };
+    rowData.correct_answer = rowData.correct_answer.toUpperCase();
 
     // Check if the row is completely empty across all columns
     const hasAnyContent = Object.keys(rowData).some((k) => k !== 'excelRowNumber' && rowData[k] !== '');
-    if (hasAnyContent) {
-      parsedRows.push(rowData);
+    if (!hasAnyContent) return;
+    if (parsedRows.length >= maxRows) {
+      overflow.count++;
+      if (!overflow.firstRow) overflow.firstRow = rowNumber;
+      return;
     }
+    parsedRows.push(rowData);
   });
 
   return {
     metadata: sheetMetadata,
     rows: parsedRows,
     totalRowsFound: parsedRows.length,
+    columns,
+    ignoredColumns,
+    overflow,
+    maxRows,
+    sheetName: questionsSheet.name,
     worksheetsFound: workbook.worksheets.map((w) => w.name),
   };
 }

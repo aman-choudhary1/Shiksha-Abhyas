@@ -1,52 +1,129 @@
-import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut, Menu, X } from 'lucide-react';
+import {
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronDown,
+  Bell,
+  GraduationCap,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import '../admin/Portal.css';
+
+const ROLE_ACCENT = {
+  admin: '#4F46E5',
+  teacher: '#059669',
+  student: '#4F46E5',
+  parent: '#D97706',
+};
+
+const SEGMENT_LABELS = {
+  create: 'Create',
+  take: 'Take Test',
+};
+
+function useCurrentSection(navItems, role) {
+  const { pathname } = useLocation();
+  return useMemo(() => {
+    const match = [...navItems]
+      .sort((a, b) => b.to.length - a.to.length)
+      .find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+    const section = match || navItems[0];
+    const rest = pathname.slice(section.to.length).split('/').filter(Boolean);
+    const last = rest[rest.length - 1];
+    const sub = last && SEGMENT_LABELS[last] ? SEGMENT_LABELS[last] : null;
+    return { section, sub, isHome: section.to === `/${role}` && !sub };
+  }, [navItems, pathname, role]);
+}
 
 export default function PortalShell({
   role,
   portalTitle,
   portalSubtitle,
   badgeLabel,
-  brandIcon: BrandIcon,
-  avatarGradient,
   navItems,
+  notificationsTo,
   children,
 }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sp_sidebar_collapsed') === '1');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const { section, sub } = useCurrentSection(navItems, role);
+
+  const accent = ROLE_ACCENT[role] || ROLE_ACCENT.admin;
+  const initials = (user?.name || badgeLabel || 'U')
+    .split(' ')
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  useEffect(() => {
+    localStorage.setItem('sp_sidebar_collapsed', collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  // Close menus when the route changes (state adjusted during render, no effect needed)
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setMobileOpen(false);
+    setMenuOpen(false);
+  }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  // Close user menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    document.title = `${sub || section.label} · ${portalTitle} | Shiksha Abhyas`;
+  }, [section, sub, portalTitle]);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  const sidebarContent = (
+  const renderNav = (isCollapsed) => (
     <>
-      <div className="sidebar-brand">
-        <div className="brand-icon-box" style={{ background: avatarGradient }}>
-          {BrandIcon && <BrandIcon size={20} color="#ffffff" strokeWidth={2.2} />}
+      <div className="sb-brand">
+        <div className="sb-logo" style={{ background: accent }}>
+          <GraduationCap size={18} color="#fff" strokeWidth={2.2} />
         </div>
-        <div>
-          <span className="brand-name">{portalTitle}</span>
-          <span className="brand-sub">{portalSubtitle}</span>
-        </div>
+        {!isCollapsed && (
+          <div className="sb-brand-text">
+            <span className="sb-brand-name">Shiksha Abhyas</span>
+            <span className="sb-brand-sub">{portalTitle} · {portalSubtitle}</span>
+          </div>
+        )}
       </div>
 
-      <div className="sidebar-user">
-        <div className="user-avatar" style={{ background: avatarGradient }}>
-          {user?.name?.charAt(0)?.toUpperCase() || portalTitle.charAt(0)}
-        </div>
-        <div className="user-meta">
-          <p className="user-name" title={user?.name}>{user?.name || badgeLabel}</p>
-          <span className={`badge badge-${role}`}>{badgeLabel}</span>
-        </div>
-      </div>
-
-      <nav className="sidebar-nav" aria-label={`${portalTitle} Navigation`}>
+      <nav className="sb-nav" aria-label={`${portalTitle} navigation`}>
+        {!isCollapsed && <div className="sb-section-label">Menu</div>}
         {navItems.map((n) => {
           const NavIcon = n.icon;
           return (
@@ -54,82 +131,168 @@ export default function PortalShell({
               key={n.to}
               to={n.to}
               end={n.end ?? n.to === `/${role}`}
-              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) => `sb-link ${isActive ? 'active' : ''}`}
+              title={isCollapsed ? n.label : undefined}
             >
-              <span className="nav-icon">
-                <NavIcon size={18} strokeWidth={2.1} />
-              </span>
-              <span>{n.label}</span>
+              <NavIcon size={17} strokeWidth={2} className="sb-link-icon" />
+              {!isCollapsed && <span className="sb-link-label">{n.label}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      <button type="button" className="sidebar-logout" onClick={handleLogout}>
-        <LogOut size={16} strokeWidth={2.1} />
-        <span>Sign Out</span>
-      </button>
+      <div className="sb-footer">
+        <div className={`sb-user ${isCollapsed ? 'is-collapsed' : ''}`}>
+          <div className="avatar" style={{ background: accent }}>{initials}</div>
+          {!isCollapsed && (
+            <div className="sb-user-meta">
+              <span className="sb-user-name truncate" title={user?.name}>{user?.name || badgeLabel}</span>
+              <span className="sb-user-role">{badgeLabel}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            className="sb-icon-btn"
+            onClick={handleLogout}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
+      </div>
     </>
   );
 
   return (
-    <div className={`portal-layout portal-role-${role}`}>
-      {/* Mobile Header Bar */}
-      <header className="portal-mobile-bar">
-        <div className="mobile-bar-brand">
-          <div className="brand-icon-box sm" style={{ background: avatarGradient }}>
-            {BrandIcon && <BrandIcon size={17} color="#ffffff" strokeWidth={2.2} />}
-          </div>
-          <div>
-            <span className="brand-name">{portalTitle}</span>
-            <span className="brand-sub">Shiksha Abhyas</span>
-          </div>
-        </div>
+    <div
+      className={`portal-layout portal-role-${role} ${collapsed ? 'sb-collapsed' : ''}`}
+      style={{ '--role-accent': accent }}
+    >
+      {/* Desktop sidebar */}
+      <aside className="sb desktop-only" aria-label="Sidebar">
+        {renderNav(collapsed)}
         <button
           type="button"
-          className="mobile-menu-btn"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="sb-collapse-btn"
+          onClick={() => setCollapsed((v) => !v)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          {collapsed ? <ChevronsRight size={14} /> : <ChevronsLeft size={14} />}
         </button>
-      </header>
-
-      {/* Desktop Sticky Sidebar */}
-      <aside className={`portal-sidebar sidebar-${role} desktop-only`}>
-        {sidebarContent}
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Mobile drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>
             <motion.div
-              className="mobile-drawer-backdrop"
+              className="drawer-backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside
-              className={`portal-sidebar sidebar-${role} mobile-drawer`}
+              className="sb sb-drawer"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             >
-              {sidebarContent}
+              <button
+                type="button"
+                className="sb-icon-btn sb-drawer-close"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close menu"
+              >
+                <X size={16} />
+              </button>
+              {renderNav(false)}
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
-      {/* Main Content */}
-      <main className="portal-main">
-        <div className="portal-main-inner">{children}</div>
-      </main>
+      <div className="portal-body">
+        {/* Top bar */}
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="sb-icon-btn mobile-only"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={18} />
+            </button>
+            <nav className="crumbs" aria-label="Breadcrumb">
+              <span className="crumb-root">{portalTitle}</span>
+              <ChevronRight size={14} className="crumb-sep" />
+              {sub ? (
+                <>
+                  <NavLink to={section.to} end className="crumb-link">{section.label}</NavLink>
+                  <ChevronRight size={14} className="crumb-sep" />
+                  <span className="crumb-current">{sub}</span>
+                </>
+              ) : (
+                <span className="crumb-current">{section.label}</span>
+              )}
+            </nav>
+          </div>
+
+          <div className="topbar-right">
+            {notificationsTo && (
+              <NavLink to={notificationsTo} className="topbar-icon-btn" aria-label="Notifications" title="Notifications">
+                <Bell size={17} />
+              </NavLink>
+            )}
+
+            <div className="user-menu" ref={menuRef}>
+              <button
+                type="button"
+                className="user-menu-btn"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+              >
+                <div className="avatar avatar-sm" style={{ background: accent }}>{initials}</div>
+                <span className="user-menu-name desktop-only">{user?.name?.split(' ')[0] || badgeLabel}</span>
+                <ChevronDown size={14} className="desktop-only" />
+              </button>
+
+              <AnimatePresence>
+                {menuOpen && (
+                  <motion.div
+                    className="user-menu-pop"
+                    role="menu"
+                    initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    <div className="user-menu-head">
+                      <div className="avatar" style={{ background: accent }}>{initials}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="sb-user-name truncate">{user?.name || badgeLabel}</div>
+                        <div className="text-xs text-dim truncate">{user?.email || user?.phone || badgeLabel}</div>
+                      </div>
+                    </div>
+                    <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={handleLogout}>
+                      <LogOut size={15} /> Sign out
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </header>
+
+        <main className="portal-main" id="main-content">
+          <div className="portal-main-inner">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
-

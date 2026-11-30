@@ -4,12 +4,12 @@ class QuestionRepository {
   /**
    * Inserts a single question record
    */
-  static async insertQuestion(client, { exam_id, subject_id, question_number, question_text_en, question_text_hi }) {
+  static async insertQuestion(client, { exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks }) {
     const runner = client || db;
     const sql = `
-      INSERT INTO questions (exam_id, subject_id, question_number, question_text_en, question_text_hi)
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, exam_id, subject_id, question_number, question_text_en, question_text_hi, created_at
+      INSERT INTO questions (exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks, created_at
     `;
     const res = await runner.query(sql, [
       exam_id,
@@ -17,6 +17,7 @@ class QuestionRepository {
       question_number || null,
       question_text_en || null,
       question_text_hi || null,
+      remarks || null,
     ]);
     return res.rows[0];
   }
@@ -118,11 +119,13 @@ class QuestionRepository {
         q.exam_id,
         e.name as exam_name,
         e.year as exam_year,
+        e.shift as exam_shift,
         q.subject_id,
         s.name as subject_name,
         q.question_number,
         q.question_text_en,
         q.question_text_hi,
+        q.remarks,
         q.created_at
       FROM questions q
       JOIN exams e ON q.exam_id = e.id
@@ -185,11 +188,13 @@ class QuestionRepository {
         q.exam_id,
         e.name as exam_name,
         e.year as exam_year,
+        e.shift as exam_shift,
         q.subject_id,
         s.name as subject_name,
         q.question_number,
         q.question_text_en,
         q.question_text_hi,
+        q.remarks,
         q.created_at,
         q.updated_at
       FROM questions q

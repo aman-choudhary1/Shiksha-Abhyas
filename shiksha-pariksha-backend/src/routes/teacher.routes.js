@@ -29,7 +29,13 @@ router.get('/tests', async (req, res, next) => {
               ta.score, ta.percentage
          FROM practice_tests pt
     LEFT JOIN subjects s ON s.id = pt.subject_id
-    LEFT JOIN test_attempts ta ON ta.test_id = pt.id AND ta.user_id = $1
+    -- one row per test: the running attempt if any, otherwise the latest one
+    LEFT JOIN LATERAL (
+           SELECT id, status, score, percentage FROM test_attempts
+            WHERE test_id = pt.id AND user_id = $1
+            ORDER BY (status = 'in_progress') DESC, started_at DESC
+            LIMIT 1
+         ) ta ON true
         WHERE pt.is_published = true AND pt.target_role IN ('teacher','both')
         ORDER BY pt.created_at DESC
         LIMIT $2 OFFSET $3`,
@@ -70,6 +76,16 @@ router.post('/attempts/:id/answer', async (req, res, next) => {
       parseInt(question_id), selected_key.toUpperCase(), time_spent_sec
     );
     return ApiResponse.success(res, data, 'Answer saved');
+  } catch (err) { next(err); }
+});
+
+// DELETE /api/teacher/attempts/:id/answer/:questionId — clear a choice
+router.delete('/attempts/:id/answer/:questionId', async (req, res, next) => {
+  try {
+    const data = await AttemptService.clearAnswer(
+      parseInt(req.params.id, 10), req.user.id, parseInt(req.params.questionId, 10)
+    );
+    return ApiResponse.success(res, data, 'Answer cleared');
   } catch (err) { next(err); }
 });
 
