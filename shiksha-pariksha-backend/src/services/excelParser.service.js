@@ -17,7 +17,7 @@ const CANONICAL_HEADERS = [
   {
     key: 'subject',
     label: 'Subject',
-    aliases: ['subject', 'subject name', 'subject_name', 'topic', 'subject area'],
+    aliases: ['subject', 'subject name', 'subject_name', 'subject area'],
   },
   {
     key: 'question_en',
@@ -131,6 +131,24 @@ const CANONICAL_HEADERS = [
     label: 'Remarks',
     optional: true,
     aliases: ['remarks', 'remark', 'notes', 'note', 'comments'],
+  },
+  {
+    key: 'topic',
+    label: 'Topic',
+    optional: true,
+    aliases: ['topic', 'topic name', 'chapter', 'chapter name'],
+  },
+  {
+    key: 'explanation_en',
+    label: 'Explanation (English)',
+    optional: true,
+    aliases: ['explanation_en', 'explanation english', 'explanation (en)', 'explanation', 'solution', 'solution (english)'],
+  },
+  {
+    key: 'explanation_hi',
+    label: 'Explanation (Hindi)',
+    optional: true,
+    aliases: ['explanation_hi', 'explanation hindi', 'explanation (hi)', 'solution (hindi)'],
   },
 ];
 

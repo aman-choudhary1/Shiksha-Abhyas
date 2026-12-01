@@ -223,3 +223,72 @@ li.is-wrong .review-tag { color: #B91C1C; }
   .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .option { padding: 18px; }
 }
+
+/* ── Reading tools ───────────────────────────────────────────── */
+.text-size { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #EEF0F6; }
+.text-size button { border: none; background: none; cursor: pointer; padding: 5px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; color: var(--clr-text-muted); }
+.text-size button:hover:not(:disabled) { background: #FFFFFF; color: var(--clr-primary-2); }
+.text-size button:disabled { opacity: 0.35; cursor: default; }
+.reading-bar { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.question-text { font-size: calc(1.1rem * var(--q-scale, 1)); }
+.option-text { font-size: calc(0.95rem * var(--q-scale, 1)); }
+.review-q { font-size: calc(0.93rem * var(--q-scale, 1)); }
+.review-options li { font-size: calc(0.84rem * var(--q-scale, 1)); }
+
+/* ── Subject tabs ────────────────────────────────────────────── */
+.section-tabs { display: flex; flex-shrink: 0; gap: 8px; overflow-x: auto; padding: 10px 20px; background: rgba(255, 255, 255, 0.75); border-bottom: 1px solid var(--clr-border); }
+.section-tabs button { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--clr-border); background: #FFFFFF; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--clr-text-muted); cursor: pointer; }
+.section-tabs button.active { background: var(--clr-primary); border-color: var(--clr-primary); color: #FFFFFF; }
+.section-tabs em { font-style: normal; font-size: 0.7rem; padding: 1px 7px; border-radius: 99px; background: rgba(100, 116, 139, 0.14); }
+.section-tabs button.active em { background: rgba(255, 255, 255, 0.22); }
+.palette-group + .palette-group { margin-top: 14px; }
+.palette-group h4 { font-size: 0.72rem; color: var(--clr-text-dim); margin-bottom: 8px; }
+
+/* ── Options: rule out, practice feedback ────────────────────── */
+.option-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.option-row .option { flex: 1; min-width: 0; }
+.option.is-struck { opacity: 0.5; background: #F8FAFC; }
+.option.is-struck .option-text { text-decoration: line-through; }
+.option-strike { flex-shrink: 0; width: 36px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--clr-border); background: #FFFFFF; color: var(--clr-text-dim); cursor: pointer; }
+.option-strike:hover:not(:disabled), .option-strike.active { border-color: #FCA5A5; background: var(--clr-danger-soft); color: var(--clr-danger); }
+.option-strike:disabled { opacity: 0.25; cursor: default; }
+.option:disabled { cursor: default; }
+.option.is-correct, .option.is-correct:hover { border-color: var(--clr-success); background: var(--clr-success-soft); }
+.option.is-correct .option-key, .option.is-correct .option-check { background: var(--clr-success); border-color: var(--clr-success); color: #FFFFFF; }
+.option.is-wrong, .option.is-wrong:hover { border-color: var(--clr-danger); background: var(--clr-danger-soft); }
+.option.is-wrong .option-key, .option.is-wrong .option-check { background: var(--clr-danger); border-color: var(--clr-danger); color: #FFFFFF; }
+.practice-main { flex: 1; }
+.practice-verdict { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 11px 14px; border-radius: 12px; font-weight: 700; font-size: 0.9rem; }
+.practice-verdict.is-good { background: var(--clr-success-soft); color: #047857; }
+.practice-verdict.is-bad { background: var(--clr-danger-soft); color: #B91C1C; }
+.practice-summary { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; padding: 28px; background: #FFFFFF; border: 1px solid var(--clr-border); border-radius: 18px; box-shadow: var(--shadow-card); }
+.practice-summary h1 { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; }
+.practice-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+.intro-rules li small { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--clr-text-dim); }
+
+/* ── Review, explanation, subject scores ─────────────────────── */
+.review-page { display: flex; flex-direction: column; gap: 16px; }
+.review-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.review-subject { width: auto; max-width: 260px; height: 34px; padding-top: 0; padding-bottom: 0; font-size: 0.8rem; }
+.review-topic { margin-left: auto; font-size: 0.74rem; color: var(--clr-text-dim); text-align: right; }
+.explanation { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #FFFBEB; border: 1px solid #FDE68A; font-size: calc(0.86rem * var(--q-scale, 1)); line-height: 1.6; }
+.explanation-title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.76rem; font-weight: 700; color: #B45309; }
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; padding: 16px; }
+.subject-score > div:first-child { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 0.82rem; }
+.subject-score strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .exam-tools { flex-wrap: wrap; gap: 6px; }
+  .lang-switch button { padding: 5px 7px; font-size: 0.74rem; }
+  .text-size button { padding: 5px 6px; font-size: 0.74rem; }
+  .exam-timer { gap: 6px; padding: 3px 8px 3px 4px; }
+  .exam-timer svg { width: 28px; height: 28px; }
+  .exam-timer strong { font-size: 0.95rem; }
+  .exam-timer div span { display: none; }
+  .question-text { font-size: calc(1rem * var(--q-scale, 1)); }
+  .section-tabs { padding: 8px 12px; }
+  .option-strike { width: 30px; }
+  .review-topic { display: none; }
+  .review-options { grid-template-columns: minmax(0, 1fr); }
+}

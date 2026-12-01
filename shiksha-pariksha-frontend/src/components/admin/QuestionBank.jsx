@@ -6,6 +6,7 @@ import KpiCard from '../common/KpiCard';
 import { PageHeader, EmptyState, SkeletonList, SearchInput } from '../ui/Layout';
 import { useToast, useConfirm } from '../ui/Feedback';
 import { formatDate } from '../../utils/format';
+import TopicsPanel from './TopicsPanel';
 
 export default function QuestionBank() {
   const navigate = useNavigate();
@@ -86,6 +87,8 @@ export default function QuestionBank() {
         />
       </div>
 
+      {!loading && papers.length > 0 && <TopicsPanel />}
+
       <div className="data-table-wrap">
         {loading ? (
           <div style={{ padding: 16 }}><SkeletonList rows={6} /></div>
@@ -161,6 +164,7 @@ export default function QuestionBank() {
           </table>
         )}
       </div>
+
 
       {lockedCount > 0 && (
         <p className="text-xs text-dim" style={{ marginTop: 10 }}>

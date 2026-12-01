@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, TrendingUp, Trophy, RotateCcw, Target, Clock, Play } from 'lucide-react';
+import { CheckCircle2, TrendingUp, Trophy, RotateCcw, Target, Clock, Play, Eye } from 'lucide-react';
 import api from '../../services/api';
 import KpiCard from './KpiCard';
 import { PageHeader, EmptyState, SkeletonList, ProgressBar } from '../ui/Layout';
@@ -100,7 +100,15 @@ export default function MyResults({ role = 'student' }) {
                       <span className="flex items-center gap-1"><Clock size={13} /> {formatDuration(r.time_taken_sec || 0)}</span>
                     </td>
                     <td className="cell-muted">{formatDate(r.submitted_at)}</td>
-                    <td className="cell-right">
+                    <td className="cell-right" style={{ whiteSpace: 'nowrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ marginRight: 8 }}
+                        onClick={() => navigate(`/${role}/results/${r.id}`)}
+                      >
+                        <Eye size={13} /> Review
+                      </button>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"

@@ -22,6 +22,9 @@ const COLUMNS = [
   { header: 'Year', key: 'year', width: 9 },
   { header: 'Shift / Session', key: 'shift', width: 24 },
   { header: 'Remarks', key: 'remarks', width: 30 },
+  { header: 'Topic', key: 'topic', width: 28 },
+  { header: 'Explanation (English)', key: 'explanation_en', width: 48 },
+  { header: 'Explanation (Hindi)', key: 'explanation_hi', width: 48 },
 ];
 
 const SAMPLE_ROWS = [
@@ -95,6 +98,8 @@ const INSTRUCTIONS = [
   ['Year', 'Optional. 4-digit year.', '2023'],
   ['Shift / Session', 'Optional. Paper / shift. Exam + Year + Shift together identify one paper.', 'Paper 2 (Aug 2023)'],
   ['Remarks', 'Optional. Any note about the question; stored with it.', ''],
+  ['Topic', 'Optional. Chapter or topic, used for topic-wise practice. Keep spelling identical.', 'Inclusive Education'],
+  ['Explanation (English / Hindi)', 'Optional. Why the correct answer is right; shown in review and practice.', ''],
   ['Multiple papers', 'One file may contain several exams / years / shifts — each becomes its own exam paper.', ''],
 ];
 

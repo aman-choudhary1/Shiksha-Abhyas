@@ -3,11 +3,11 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Clock, Flag, Keyboard, Languages, Play, RotateCcw, Save, Target } from 'lucide-react';
 
 const RULES = [
-  { icon: Clock, text: 'The timer starts when you press Start and keeps running even if you close the page.' },
-  { icon: Save, text: 'Every answer is saved automatically. The test submits itself when time is over.' },
-  { icon: Flag, text: 'Use "Mark for review" to come back to a question later.' },
-  { icon: Languages, text: 'You can read questions in English, Hindi, or both.' },
-  { icon: Keyboard, text: 'Keyboard: ← → to move, A B C D to answer, M to mark.' },
+  { icon: Clock, text: 'The timer starts when you press Start and keeps running even if you close the page.', hi: 'Start दबाते ही समय शुरू होगा और पेज बंद करने पर भी चलता रहेगा।' },
+  { icon: Save, text: 'Every answer is saved automatically. The test submits itself when time is over.', hi: 'हर उत्तर अपने आप सेव होता है। समय पूरा होने पर टेस्ट अपने आप जमा हो जाएगा।' },
+  { icon: Flag, text: 'Use "Mark for review" to come back to a question later.', hi: 'किसी प्रश्न पर बाद में लौटने के लिए "Mark for review" दबाएँ।' },
+  { icon: Languages, text: 'You can read questions in English, Hindi, or both.', hi: 'प्रश्न अंग्रेज़ी, हिंदी या दोनों में पढ़ें। A− / A+ से अक्षर छोटे-बड़े करें।' },
+  { icon: Keyboard, text: 'Keyboard: ← → to move, A B C D to answer, M to mark.', hi: 'मोबाइल पर बाएँ-दाएँ स्वाइप करें। गलत लगने वाला विकल्प ⊘ से काट सकते हैं।' },
 ];
 
 /* Instructions shown before the clock starts */
@@ -44,7 +44,10 @@ export default function ExamIntro({ test, starting, onStart, onBack }) {
                 transition={{ delay: 0.15 + i * 0.07 }}
               >
                 <span><RuleIcon size={15} /></span>
-                {r.text}
+                <div>
+                  {r.text}
+                  <small className="hindi">{r.hi}</small>
+                </div>
               </motion.li>
             );
           })}

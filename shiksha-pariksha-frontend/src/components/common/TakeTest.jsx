@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
+  Ban,
   ArrowRight,
   Check,
   CloudOff,
@@ -22,13 +22,11 @@ import useAnswerSync from './exam/useAnswerSync';
 import ExamIntro from './exam/ExamIntro';
 import ExamResult from './exam/ExamResult';
 import Bilingual from './exam/QuestionText';
+import Fullscreen from './exam/Fullscreen';
+import { LangSwitch, TextSize } from './exam/ReadingTools';
+import useExamPrefs from './exam/useExamPrefs';
 import './TakeTest.css';
-
-const LANGS = [
-  { id: 'both', label: 'Both' },
-  { id: 'en', label: 'English' },
-  { id: 'hi', label: 'हिंदी' },
-];
+import './ExamTheme.css';
 
 const PALETTE_FILTERS = [
   { id: 'all', label: 'All' },
@@ -51,16 +49,6 @@ const slide = {
   exit: (dir) => ({ opacity: 0, x: dir * -48 }),
 };
 
-/* The exam covers the whole window, so the portal menu cannot distract */
-function Fullscreen({ children }) {
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, []);
-  return createPortal(<div className="exam-root">{children}</div>, document.body);
-}
-
 export default function TakeTest({ role = 'student' }) {
   const { testId } = useParams();
   const navigate = useNavigate();
@@ -78,7 +66,8 @@ export default function TakeTest({ role = 'student' }) {
   const [marked, setMarked] = useState({});
   const [visited, setVisited] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
-  const [lang, setLang] = useState(() => localStorage.getItem('sp_exam_lang') || 'both');
+  const { lang, setLang, scale, setScale } = useExamPrefs();
+  const [struck, setStruck] = useState({}); // options the learner has ruled out
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteFilter, setPaletteFilter] = useState('all');
   const [showSubmit, setShowSubmit] = useState(false);
@@ -93,6 +82,7 @@ export default function TakeTest({ role = 'student' }) {
   const warned = useRef(false);
   const paletteRef = useRef(null);
   const areaRef = useRef(null);
+  const touch = useRef(null);
 
   const { index } = position;
   const current = questions[index];
@@ -131,6 +121,9 @@ export default function TakeTest({ role = 'student' }) {
       // Remaining time follows the server, so refreshing does not reset it
       const remaining = Math.max(0, (meta.duration_mins || 30) * 60 - (qRes.data.data.elapsedSec || 0));
       deadline.current = Date.now() + remaining * 1000;
+      let ruledOut = {};
+      try { ruledOut = JSON.parse(localStorage.getItem(`sp_struck_${id}`)) || {}; } catch { /* ignore */ }
+      setStruck(ruledOut);
       shownAt.current = Date.now();
 
       const firstOpen = list.findIndex((q) => !saved[q.id]);
@@ -169,6 +162,7 @@ export default function TakeTest({ role = 'student' }) {
       }
       const res = await api.post(`/${role}/attempts/${attemptId}/submit`);
       localStorage.removeItem(`sp_marked_${attemptId}`);
+      localStorage.removeItem(`sp_struck_${attemptId}`);
       setResult(res.data.data);
       setShowSubmit(false);
       setPhase('result');
@@ -225,7 +219,9 @@ export default function TakeTest({ role = 'student' }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [phase]);
 
-  useEffect(() => { localStorage.setItem('sp_exam_lang', lang); }, [lang]);
+  useEffect(() => {
+    if (attemptId && phase === 'exam') localStorage.setItem(`sp_struck_${attemptId}`, JSON.stringify(struck));
+  }, [struck, attemptId, phase]);
 
   useEffect(() => {
     if (attemptId && phase === 'exam') localStorage.setItem(`sp_marked_${attemptId}`, JSON.stringify(marked));
@@ -248,6 +244,8 @@ export default function TakeTest({ role = 'student' }) {
   const choose = useCallback((key) => {
     if (!current || submittingRef.current) return;
     if (answers[current.id] === key) return;
+    // Choosing a ruled-out option brings it back
+    setStruck((prev) => (prev[current.id]?.[key] ? { ...prev, [current.id]: { ...prev[current.id], [key]: false } } : prev));
     setAnswers((prev) => ({ ...prev, [current.id]: key }));
     sync.save(current.id, key, Math.round((Date.now() - shownAt.current) / 1000));
   }, [current, answers, sync]);
@@ -265,6 +263,24 @@ export default function TakeTest({ role = 'student' }) {
   const toggleMark = useCallback(() => {
     if (current) setMarked((prev) => ({ ...prev, [current.id]: !prev[current.id] }));
   }, [current]);
+
+  const toggleStrike = (key) => {
+    setStruck((prev) => ({ ...prev, [current.id]: { ...prev[current.id], [key]: !prev[current.id]?.[key] } }));
+  };
+
+  // Swipe left / right on phones to change the question
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e) => {
+    if (!touch.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.current.x;
+    const dy = t.clientY - touch.current.y;
+    touch.current = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) goTo(index + (dx < 0 ? 1 : -1));
+  };
 
   // 6. Keyboard shortcuts
   useEffect(() => {
@@ -324,7 +340,7 @@ export default function TakeTest({ role = 'student' }) {
 
   if (phase === 'result') {
     return (
-      <Fullscreen>
+      <Fullscreen scale={scale}>
         <ExamResult
           result={result}
           test={test}
@@ -332,6 +348,7 @@ export default function TakeTest({ role = 'student' }) {
           lang={lang}
           onTests={backToTests}
           onResults={() => navigate(`/${role}/results`)}
+          onPractice={() => navigate(`/${role}/practice`)}
         />
       </Fullscreen>
     );
@@ -350,8 +367,27 @@ export default function TakeTest({ role = 'student' }) {
     .map((q, i) => ({ q, i }))
     .filter(({ q }) => (paletteFilter === 'open' ? !answers[q.id] : paletteFilter === 'marked' ? marked[q.id] : true));
 
+  // Subjects of this paper, in the order they first appear
+  const subjectOf = (q) => q?.subject_name || 'Other';
+  const sections = [];
+  questions.forEach((q, i) => {
+    let s = sections.find((x) => x.name === subjectOf(q));
+    if (!s) { s = { name: subjectOf(q), first: i, total: 0, answered: 0 }; sections.push(s); }
+    s.total += 1;
+    if (answers[q.id]) s.answered += 1;
+  });
+
+  const openSection = (section) => {
+    const open = questions.findIndex((q) => subjectOf(q) === section.name && !answers[q.id]);
+    goTo(open >= 0 ? open : section.first);
+  };
+
+  const paletteGroups = sections.length > 1
+    ? sections.map((s) => ({ name: s.name, items: paletteItems.filter(({ q }) => subjectOf(q) === s.name) })).filter((g) => g.items.length)
+    : [{ name: '', items: paletteItems }];
+
   return (
-    <Fullscreen>
+    <Fullscreen scale={scale}>
       <header className="exam-header">
         <div className="exam-heading">
           <button type="button" className="exam-icon-btn" onClick={leave} title="Leave test" aria-label="Leave test">
@@ -377,16 +413,8 @@ export default function TakeTest({ role = 'student' }) {
         </div>
 
         <div className="exam-tools">
-          {hasBoth && (
-            <div className="lang-switch" role="group" aria-label="Question language">
-              {LANGS.map((l) => (
-                <button key={l.id} type="button" className={lang === l.id ? 'active' : ''} onClick={() => setLang(l.id)} aria-pressed={lang === l.id}>
-                  {lang === l.id && <motion.span layoutId="lang-pill" className="lang-pill" />}
-                  <span>{l.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {hasBoth && <LangSwitch lang={lang} onChange={setLang} />}
+          <TextSize scale={scale} onChange={setScale} />
 
           <div className={`exam-timer ${timeTone}`} role="timer" aria-label={`Time left ${formatTime(timeLeft)}`}>
             <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -414,7 +442,16 @@ export default function TakeTest({ role = 'student' }) {
 
       <div className="exam-body">
         <main className="exam-main">
-          <div className="exam-scroll" ref={areaRef}>
+          {sections.length > 1 && (
+            <nav className="section-tabs" aria-label="Subjects">
+              {sections.map((s) => (
+                <button key={s.name} type="button" className={s.name === subjectOf(current) ? 'active' : ''} onClick={() => openSection(s)}>
+                  {s.name}<em>{s.answered}/{s.total}</em>
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="exam-scroll" ref={areaRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             {!current ? (
               <div className="question-card"><p className="text-muted">No questions found in this test.</p></div>
             ) : (
@@ -445,13 +482,14 @@ export default function TakeTest({ role = 'student' }) {
                   <div className="options" role="radiogroup" aria-label="Options">
                     {current.options?.map((opt, i) => {
                       const selected = answers[current.id] === opt.key;
+                      const out = !selected && struck[current.id]?.[opt.key];
                       return (
+                        <div className="option-row" key={opt.key}>
                         <motion.button
                           type="button"
                           role="radio"
                           aria-checked={selected}
-                          key={opt.key}
-                          className={`option ${selected ? 'selected' : ''}`}
+                          className={`option ${selected ? 'selected' : ''} ${out ? 'is-struck' : ''}`}
                           onClick={() => choose(opt.key)}
                           initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -468,6 +506,18 @@ export default function TakeTest({ role = 'student' }) {
                             )}
                           </span>
                         </motion.button>
+                        <button
+                          type="button"
+                          className={`option-strike ${out ? 'active' : ''}`}
+                          onClick={() => toggleStrike(opt.key)}
+                          disabled={selected}
+                          aria-pressed={Boolean(out)}
+                          aria-label={out ? `Restore option ${opt.key}` : `Rule out option ${opt.key}`}
+                          title={out ? 'Restore option' : 'Rule out this option'}
+                        >
+                          <Ban size={14} />
+                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -522,23 +572,28 @@ export default function TakeTest({ role = 'student' }) {
             {paletteItems.length === 0 ? (
               <p className="palette-empty">No questions here.</p>
             ) : (
-              <div className="palette-grid">
-                {paletteItems.map(({ q, i }) => {
-                  const state = answers[q.id] ? 'is-answered' : visited[q.id] ? 'is-seen' : '';
-                  return (
-                    <button
-                      type="button"
-                      key={q.id}
-                      className={`pnum ${state} ${marked[q.id] ? 'is-marked' : ''} ${i === index ? 'is-current' : ''}`}
-                      onClick={() => goTo(i)}
-                      aria-label={`Question ${i + 1}${answers[q.id] ? ', answered' : ''}${marked[q.id] ? ', marked' : ''}`}
-                      aria-current={i === index ? 'true' : undefined}
-                    >
-                      {i + 1}
-                    </button>
-                  );
-                })}
-              </div>
+              paletteGroups.map((group) => (
+                <div key={group.name} className="palette-group">
+                  {group.name && <h4>{group.name}</h4>}
+                  <div className="palette-grid">
+                    {group.items.map(({ q, i }) => {
+                      const state = answers[q.id] ? 'is-answered' : visited[q.id] ? 'is-seen' : '';
+                      return (
+                        <button
+                          type="button"
+                          key={q.id}
+                          className={`pnum ${state} ${marked[q.id] ? 'is-marked' : ''} ${i === index ? 'is-current' : ''}`}
+                          onClick={() => goTo(i)}
+                          aria-label={`Question ${i + 1}${answers[q.id] ? ', answered' : ''}${marked[q.id] ? ', marked' : ''}`}
+                          aria-current={i === index ? 'true' : undefined}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
             )}
           </div>
 

@@ -62,6 +62,8 @@ class AttemptService {
          q.question_text_en,
          q.question_text_hi,
          q.question_number,
+         q.topic,
+         s.name AS subject_name,
          tq.marks,
          tq.display_order,
          COALESCE(
@@ -77,9 +79,10 @@ class AttemptService {
        FROM test_questions tq
        JOIN questions q        ON q.id = tq.question_id
        JOIN question_options qo ON qo.question_id = q.id
+  LEFT JOIN subjects s         ON s.id = q.subject_id
   LEFT JOIN attempt_answers aa ON aa.attempt_id = $1 AND aa.question_id = q.id
       WHERE tq.test_id = $2
-      GROUP BY q.id, q.question_text_en, q.question_text_hi, q.question_number,
+      GROUP BY q.id, q.question_text_en, q.question_text_hi, q.question_number, q.topic, s.name,
                tq.marks, tq.display_order, aa.selected_key
       ORDER BY tq.display_order NULLS LAST, q.question_number`,
       [attemptId, attempt.test_id]
@@ -181,20 +184,7 @@ class AttemptService {
     );
 
     // Return result with correct answers
-    const reviewRes = await db.query(
-      `SELECT
-         q.id AS question_id,
-         q.question_text_en,
-         aa.selected_key,
-         aa.is_correct,
-         (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct = true LIMIT 1) AS correct_key
-       FROM test_questions tq
-       JOIN questions q ON q.id = tq.question_id
-  LEFT JOIN attempt_answers aa ON aa.question_id = q.id AND aa.attempt_id = $1
-      WHERE tq.test_id = $2
-      ORDER BY tq.display_order NULLS LAST, q.question_number`,
-      [attemptId, attempt.test_id]
-    );
+    const review = await this._reviewRows(attemptId, attempt.test_id);
 
     return {
       attemptId,
@@ -203,8 +193,61 @@ class AttemptService {
       percentage,
       timeTakenSec: timeTaken,
       answeredCount: parseInt(scoreRes.rows[0]?.answered_count || 0, 10),
-      review: reviewRes.rows,
+      review,
     };
+  }
+
+  /**
+   * Review a finished attempt again: questions, the user's answers, correct answers, explanations
+   */
+  static async getReview(attemptId, userId) {
+    const attempt = await this._verifyAttemptOwnership(attemptId, userId);
+    if (attempt.status === 'in_progress') {
+      const err = new Error('Submit the test to see the review');
+      err.statusCode = 409;
+      throw err;
+    }
+    const test = await db.query('SELECT title FROM practice_tests WHERE id = $1', [attempt.test_id]);
+    return {
+      attempt: {
+        id: attempt.id,
+        test_id: attempt.test_id,
+        title: test.rows[0]?.title,
+        score: attempt.score,
+        total_marks: attempt.total_marks,
+        percentage: attempt.percentage,
+        time_taken_sec: attempt.time_taken_sec,
+        submitted_at: attempt.submitted_at,
+      },
+      review: await this._reviewRows(attemptId, attempt.test_id),
+    };
+  }
+
+  static async _reviewRows(attemptId, testId) {
+    const res = await db.query(
+      `SELECT
+         q.id AS question_id,
+         q.question_text_en,
+         q.question_text_hi,
+         q.topic,
+         q.explanation_en,
+         q.explanation_hi,
+         s.name AS subject_name,
+         aa.selected_key,
+         aa.is_correct,
+         (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct = true LIMIT 1) AS correct_key,
+         (SELECT json_agg(json_build_object('key', o.option_key, 'text_en', o.option_text_en, 'text_hi', o.option_text_hi)
+                          ORDER BY o.option_key)
+            FROM question_options o WHERE o.question_id = q.id) AS options
+       FROM test_questions tq
+       JOIN questions q ON q.id = tq.question_id
+  LEFT JOIN subjects s ON s.id = q.subject_id
+  LEFT JOIN attempt_answers aa ON aa.question_id = q.id AND aa.attempt_id = $1
+      WHERE tq.test_id = $2
+      ORDER BY tq.display_order NULLS LAST, q.question_number`,
+      [attemptId, testId]
+    );
+    return res.rows;
   }
 
   /**

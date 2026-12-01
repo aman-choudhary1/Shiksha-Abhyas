@@ -6,6 +6,7 @@ const db             = require('../config/db');
 
 const router = express.Router();
 router.use(authenticate, authorize('student'));
+router.use(require('./learner.routes'));
 
 // GET /api/student/tests
 router.get('/tests', async (req, res, next) => {

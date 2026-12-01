@@ -4,11 +4,12 @@ class QuestionRepository {
   /**
    * Inserts a single question record
    */
-  static async insertQuestion(client, { exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks }) {
+  static async insertQuestion(client, { exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks, topic, explanation_en, explanation_hi }) {
     const runner = client || db;
     const sql = `
-      INSERT INTO questions (exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO questions (exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks,
+                             topic, explanation_en, explanation_hi)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING id, exam_id, subject_id, question_number, question_text_en, question_text_hi, remarks, created_at
     `;
     const res = await runner.query(sql, [
@@ -18,6 +19,9 @@ class QuestionRepository {
       question_text_en || null,
       question_text_hi || null,
       remarks || null,
+      topic || null,
+      explanation_en || null,
+      explanation_hi || null,
     ]);
     return res.rows[0];
   }

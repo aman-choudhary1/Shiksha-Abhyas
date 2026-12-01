@@ -1,19 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ClipboardList, Clock, MinusCircle, Target, Trophy, X } from 'lucide-react';
+import { BarChart3, Check, ClipboardList, Clock, MinusCircle, RotateCcw, Target, Trophy, X } from 'lucide-react';
 import { ScoreRing } from '../../ui/Charts';
-import { EmptyState } from '../../ui/Layout';
-import Bilingual from './QuestionText';
+import ReviewList from './ReviewList';
+import SubjectBreakdown from './SubjectBreakdown';
+import { statusOf } from './reviewStatus';
 
-const PAGE = 20;
 const CONFETTI_COLORS = ['#4F46E5', '#059669', '#D97706', '#E11D48', '#0284C7', '#A855F7'];
-
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'correct', label: 'Correct' },
-  { id: 'wrong', label: 'Wrong' },
-  { id: 'skipped', label: 'Skipped' },
-];
 
 function Confetti() {
   // Deterministic spread, so rendering stays pure
@@ -49,21 +42,14 @@ const verdict = (pct) => {
   return { title: 'Keep practising', text: 'Go through the answers below. The next attempt will be better.' };
 };
 
-export default function ExamResult({ result, test, questions, lang, onResults, onTests }) {
-  const [filter, setFilter] = useState('wrong');
-  const [limit, setLimit] = useState(PAGE);
-
+export default function ExamResult({ result, test, questions, lang, onResults, onTests, onPractice }) {
+  // The server review has everything; the loaded questions fill any gap
   const rows = useMemo(() => {
-    const byId = new Map((result.review || []).map((r) => [String(r.question_id), r]));
-    return questions.map((q, i) => {
-      const r = byId.get(String(q.id)) || {};
-      const status = !r.selected_key ? 'skipped' : r.is_correct ? 'correct' : 'wrong';
-      return { q, number: i + 1, selected: r.selected_key, correct: r.correct_key, status };
-    });
+    const byId = new Map(questions.map((q) => [String(q.id), q]));
+    return (result.review || []).map((r) => ({ ...byId.get(String(r.question_id)), ...r }));
   }, [result, questions]);
 
-  const count = (id) => (id === 'all' ? rows.length : rows.filter((r) => r.status === id).length);
-  const visible = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
+  const count = (id) => rows.filter((r) => statusOf(r) === id).length;
   const pct = Math.round(Number(result.percentage) || 0);
   const v = verdict(pct);
   const time = result.timeTakenSec || 0;
@@ -94,7 +80,10 @@ export default function ExamResult({ result, test, questions, lang, onResults, o
               </h1>
               <p>{v.text}</p>
               <div className="hero-actions">
-                <button type="button" className="btn btn-hero" onClick={onTests}><ClipboardList size={15} /> More tests</button>
+                {count('wrong') > 0 && (
+                  <button type="button" className="btn btn-hero" onClick={onPractice}><RotateCcw size={15} /> Practise wrong questions</button>
+                )}
+                <button type="button" className="btn btn-hero-ghost" onClick={onTests}><ClipboardList size={15} /> More tests</button>
                 <button type="button" className="btn btn-hero-ghost" onClick={onResults}><BarChart3 size={15} /> All results</button>
               </div>
             </div>
@@ -121,68 +110,8 @@ export default function ExamResult({ result, test, questions, lang, onResults, o
           })}
         </div>
 
-        <section className="card">
-          <header className="card-header review-head">
-            <div>
-              <h2 className="card-title">Answer review</h2>
-              <p className="card-subtitle">See the correct answer for every question</p>
-            </div>
-            <div className="filter-chips" style={{ marginBottom: 0 }}>
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`filter-chip ${filter === f.id ? 'active' : ''}`}
-                  onClick={() => { setFilter(f.id); setLimit(PAGE); }}
-                >
-                  {f.label} <span className="text-dim">{count(f.id)}</span>
-                </button>
-              ))}
-            </div>
-          </header>
-
-          <div className="review-list">
-            {visible.length === 0 ? (
-              <EmptyState compact icon={Check} title="Nothing here" message="No questions in this group." />
-            ) : visible.slice(0, limit).map((r) => (
-              <article key={r.q.id} className={`review-item is-${r.status}`}>
-                <div className="review-meta">
-                  <span className="review-num">Q{r.number}</span>
-                  <span className={`badge ${r.status === 'correct' ? 'badge-success' : r.status === 'wrong' ? 'badge-danger' : 'badge-muted'}`}>
-                    {r.status === 'correct' ? 'Correct' : r.status === 'wrong' ? 'Wrong' : 'Skipped'}
-                  </span>
-                </div>
-                <Bilingual className="review-q" en={r.q.question_text_en} hi={r.q.question_text_hi} lang={lang} />
-                <ul className="review-options">
-                  {r.q.options?.map((o) => {
-                    const isCorrect = o.key === r.correct;
-                    const isMine = o.key === r.selected;
-                    return (
-                      <li key={o.key} className={isCorrect ? 'is-correct' : isMine ? 'is-wrong' : ''}>
-                        <span className="review-key">{o.key}</span>
-                        <Bilingual en={o.text_en} hi={o.text_hi} lang={lang} />
-                        {(isCorrect || isMine) && (
-                          <span className="review-tag">
-                            {isCorrect ? <Check size={13} /> : <X size={13} />}
-                            {isCorrect && isMine ? 'Your answer' : isCorrect ? 'Correct answer' : 'Your answer'}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </article>
-            ))}
-          </div>
-
-          {visible.length > limit && (
-            <div className="review-more">
-              <button type="button" className="btn btn-secondary" onClick={() => setLimit(limit + PAGE)}>
-                Show more ({visible.length - limit} left)
-              </button>
-            </div>
-          )}
-        </section>
+        <SubjectBreakdown rows={rows} />
+        <ReviewList rows={rows} lang={lang} />
       </div>
     </div>
   );

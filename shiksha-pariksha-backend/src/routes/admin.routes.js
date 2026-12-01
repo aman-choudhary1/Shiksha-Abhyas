@@ -7,6 +7,7 @@ const db          = require('../config/db');
 
 // Ported services from demo
 const QuestionImportService = require('../services/questionImport.service');
+const QuestionDetails = require('../services/questionDetails.service');
 
 const router = express.Router();
 
@@ -376,6 +377,35 @@ router.get('/exams', async (req, res, next) => {
     }));
     return ApiResponse.success(res, exams, 'Exams fetched');
   } catch (err) { next(err); }
+});
+
+// ── TOPICS & EXPLANATIONS for questions already in the bank ──
+router.get('/question-details/summary', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await QuestionDetails.getSummary(), 'Summary fetched');
+  } catch (err) { next(err); }
+});
+
+router.get('/question-details/export', async (req, res, next) => {
+  try {
+    const subjectId = parseInt(req.query.subject_id, 10) || null;
+    const workbook = await QuestionDetails.buildWorkbook({ subjectId });
+    res.setHeader('Content-Disposition', 'attachment; filename="Topics_and_Explanations.xlsx"');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    await workbook.xlsx.write(res);
+    return res.end();
+  } catch (err) { next(err); }
+});
+
+router.post('/question-details/import', (req, res, next) => {
+  uploadExcel(req, res, async (err) => {
+    if (err) return ApiResponse.error(res, err.message, 400);
+    if (!req.file) return ApiResponse.error(res, 'No Excel file uploaded', 400);
+    try {
+      const report = await QuestionDetails.applyWorkbook(req.file.buffer);
+      return ApiResponse.success(res, report, 'Topics and explanations updated');
+    } catch (e) { sendImportError(res, next, e); }
+  });
 });
 
 // ── QUESTION BANK: papers overview + paper-wise delete ───────

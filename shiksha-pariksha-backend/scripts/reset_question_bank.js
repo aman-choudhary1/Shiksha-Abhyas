@@ -38,7 +38,7 @@ async function reset() {
     `);
 
     await client.query(`
-      TRUNCATE attempt_answers, test_attempts, test_questions, practice_tests,
+      TRUNCATE practice_answers, attempt_answers, test_attempts, test_questions, practice_tests,
                question_options, questions, import_jobs, exams
       RESTART IDENTITY
     `);

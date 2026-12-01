@@ -351,6 +351,9 @@ class QuestionImportService {
               question_text_en: row.question_en,
               question_text_hi: row.question_hi,
               remarks: row.remarks,
+              topic: row.topic,
+              explanation_en: row.explanation_en,
+              explanation_hi: row.explanation_hi,
             });
             await QuestionRepository.insertQuestionOptions(client, question.id, row.options);
           } catch (dbErr) {
