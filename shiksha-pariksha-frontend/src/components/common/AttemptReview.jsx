@@ -70,7 +70,7 @@ export default function AttemptReview({ role = 'student' }) {
       />
 
       <div className="stats-grid mb-6">
-        <KpiCard icon={Target} label="Score" value={Math.round(Number(attempt.percentage) || 0)} suffix="%" sub={`${attempt.score} of ${attempt.total_marks} marks`} accent="#4F46E5" index={0} />
+        <KpiCard icon={Target} label="Score" value={Math.round(Number(attempt.percentage) || 0)} suffix="%" sub={`${attempt.score} of ${attempt.total_marks} marks`} accent="#5F63EA" index={0} />
         <KpiCard icon={Check} label="Correct" value={count('correct')} sub={`of ${review.length} questions`} accent="#059669" index={1} />
         <KpiCard icon={X} label="Wrong" value={count('wrong')} sub={`${count('skipped')} skipped`} accent="#E11D48" index={2} />
         <KpiCard icon={Clock} label="Minutes taken" value={Math.floor(time / 60)} sub={`${time % 60} more seconds`} accent="#D97706" index={3} />

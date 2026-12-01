@@ -74,7 +74,7 @@ export default function QuestionBank() {
       />
 
       <div className="stats-grid stats-grid-3 mb-6">
-        <KpiCard icon={Layers} label="Exam papers" value={papers.length} sub="In the question bank" accent="#4F46E5" index={0} loading={loading} />
+        <KpiCard icon={Layers} label="Exam papers" value={papers.length} sub="In the question bank" accent="#5F63EA" index={0} loading={loading} />
         <KpiCard icon={FileText} label="Total questions" value={totalQuestions} sub="Across all papers" accent="#059669" index={1} loading={loading} />
         <KpiCard
           icon={Lock}

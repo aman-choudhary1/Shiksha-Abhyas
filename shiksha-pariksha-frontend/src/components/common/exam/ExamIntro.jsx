@@ -1,20 +1,29 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Clock, Flag, Keyboard, Languages, Play, RotateCcw, Save, Target } from 'lucide-react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, Clock, Flag, Keyboard, Languages, Play, PlayCircle, RotateCcw, Save, Target } from 'lucide-react';
+import ExamTour from './ExamTour';
+
+const TOUR_SEEN = 'sp_exam_tour_seen';
 
 const RULES = [
   { icon: Clock, text: 'The timer starts when you press Start and keeps running even if you close the page.', hi: 'Start दबाते ही समय शुरू होगा और पेज बंद करने पर भी चलता रहेगा।' },
   { icon: Save, text: 'Every answer is saved automatically. The test submits itself when time is over.', hi: 'हर उत्तर अपने आप सेव होता है। समय पूरा होने पर टेस्ट अपने आप जमा हो जाएगा।' },
   { icon: Flag, text: 'Use "Mark for review" to come back to a question later.', hi: 'किसी प्रश्न पर बाद में लौटने के लिए "Mark for review" दबाएँ।' },
   { icon: Languages, text: 'You can read questions in English, Hindi, or both.', hi: 'प्रश्न अंग्रेज़ी, हिंदी या दोनों में पढ़ें। A− / A+ से अक्षर छोटे-बड़े करें।' },
-  { icon: Keyboard, text: 'Keyboard: ← → to move, A B C D to answer, M to mark.', hi: 'मोबाइल पर बाएँ-दाएँ स्वाइप करें। गलत लगने वाला विकल्प ⊘ से काट सकते हैं।' },
+  { icon: Keyboard, text: 'Keyboard: ← → to move, A B C D to answer, M to mark.', hi: 'मोबाइल पर बाएँ-दाएँ स्वाइप करें।' },
 ];
 
 /* Instructions shown before the clock starts */
 export default function ExamIntro({ test, starting, onStart, onBack }) {
   const resuming = test?.my_status === 'in_progress';
+  // The guide opens by itself before the very first test on this device
+  const [tour, setTour] = useState(() => !resuming && !localStorage.getItem(TOUR_SEEN));
+  const closeTour = () => { localStorage.setItem(TOUR_SEEN, '1'); setTour(false); };
   return (
     <div className="exam-center">
+      <AnimatePresence>
+        {tour && <ExamTour onClose={closeTour} onFinish={() => { closeTour(); if (!starting) onStart(); }} finishLabel={resuming ? 'Resume test' : 'Start test'} />}
+      </AnimatePresence>
       <motion.div
         className="intro-card"
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -32,6 +41,22 @@ export default function ExamIntro({ test, starting, onStart, onBack }) {
             </div>
           )}
         </div>
+
+        <motion.button
+          type="button"
+          className="intro-guide"
+          onClick={() => setTour(true)}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <span className="intro-guide-icon"><PlayCircle size={24} /></span>
+          <span>
+            <strong>How to take the test · 1-minute guide</strong>
+            <small className="hindi">टेस्ट कैसे दें, देखकर सीखें</small>
+          </span>
+          <span className="intro-guide-go">Watch</span>
+        </motion.button>
 
         <ul className="intro-rules">
           {RULES.map((r, i) => {

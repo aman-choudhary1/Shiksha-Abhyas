@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpenCheck, Play, RotateCcw, Search } from 'lucide-react';
+import { BookOpenCheck, PlayCircle, Play, RotateCcw, Search } from 'lucide-react';
 import api from '../../services/api';
 import PracticeSession from './PracticeSession';
+import ExamTour from './exam/ExamTour';
+import Fullscreen from './exam/Fullscreen';
 import { PageHeader, EmptyState, SkeletonList, ProgressBar, SearchInput } from '../ui/Layout';
 import { useToast } from '../ui/Feedback';
 import './Practice.css';
@@ -16,6 +18,7 @@ export default function Practice({ role = 'student' }) {
   const [search, setSearch] = useState('');
   const [starting, setStarting] = useState('');
   const [session, setSession] = useState(null);
+  const [tour, setTour] = useState(false);
 
   const load = useCallback(() => api.get(`/${role}/practice/overview`)
     .then((res) => setOverview(res.data.data))
@@ -64,11 +67,16 @@ export default function Practice({ role = 'student' }) {
         />
       )}
 
+      {tour && <Fullscreen><ExamTour onClose={() => setTour(false)} finishLabel="Got it" /></Fullscreen>}
+
       <PageHeader
         title="Practice"
         subtitle="No timer. Every answer is checked at once, with an explanation where available."
         actions={
           <div className="practice-size" role="group" aria-label="Questions per round">
+            <button type="button" className="btn btn-secondary btn-sm practice-guide" onClick={() => setTour(true)}>
+              <PlayCircle size={15} /> How it works
+            </button>
             <span>Questions per round</span>
             {SIZES.map((n) => (
               <button key={n} type="button" className={`filter-chip ${size === n ? 'active' : ''}`} onClick={() => setSize(n)} aria-pressed={size === n}>{n}</button>

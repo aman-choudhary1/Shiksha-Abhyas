@@ -40,7 +40,7 @@ export default function MyResults({ role = 'student' }) {
       />
 
       <div className="stats-grid stats-grid-3 mb-6">
-        <KpiCard icon={CheckCircle2} label="Tests completed" value={results.length} sub="Total attempts" accent="#4F46E5" index={0} loading={loading} />
+        <KpiCard icon={CheckCircle2} label="Tests completed" value={results.length} sub="Total attempts" accent="#5F63EA" index={0} loading={loading} />
         <KpiCard
           icon={TrendingUp}
           label="Average accuracy"

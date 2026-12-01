@@ -52,10 +52,10 @@ const ROLES = [
     hindi: 'छात्र',
     Icon: GraduationCap,
     desc: 'Practice tests & check your scores',
-    accent: '#4338CA',
+    accent: '#4B4FD1',
     tint: 'rgba(124, 58, 237, 0.09)',
     borderTint: 'rgba(124, 58, 237, 0.28)',
-    gradient: 'linear-gradient(135deg, #4F46E5, #818CF8)',
+    gradient: 'linear-gradient(135deg, #5F63EA, #818CF8)',
   },
   {
     id: 'parent',

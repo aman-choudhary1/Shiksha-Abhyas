@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
-  Ban,
   ArrowRight,
   Check,
   CloudOff,
@@ -67,7 +66,6 @@ export default function TakeTest({ role = 'student' }) {
   const [visited, setVisited] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
   const { lang, setLang, scale, setScale } = useExamPrefs();
-  const [struck, setStruck] = useState({}); // options the learner has ruled out
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteFilter, setPaletteFilter] = useState('all');
   const [showSubmit, setShowSubmit] = useState(false);
@@ -121,9 +119,6 @@ export default function TakeTest({ role = 'student' }) {
       // Remaining time follows the server, so refreshing does not reset it
       const remaining = Math.max(0, (meta.duration_mins || 30) * 60 - (qRes.data.data.elapsedSec || 0));
       deadline.current = Date.now() + remaining * 1000;
-      let ruledOut = {};
-      try { ruledOut = JSON.parse(localStorage.getItem(`sp_struck_${id}`)) || {}; } catch { /* ignore */ }
-      setStruck(ruledOut);
       shownAt.current = Date.now();
 
       const firstOpen = list.findIndex((q) => !saved[q.id]);
@@ -162,7 +157,6 @@ export default function TakeTest({ role = 'student' }) {
       }
       const res = await api.post(`/${role}/attempts/${attemptId}/submit`);
       localStorage.removeItem(`sp_marked_${attemptId}`);
-      localStorage.removeItem(`sp_struck_${attemptId}`);
       setResult(res.data.data);
       setShowSubmit(false);
       setPhase('result');
@@ -220,10 +214,6 @@ export default function TakeTest({ role = 'student' }) {
   }, [phase]);
 
   useEffect(() => {
-    if (attemptId && phase === 'exam') localStorage.setItem(`sp_struck_${attemptId}`, JSON.stringify(struck));
-  }, [struck, attemptId, phase]);
-
-  useEffect(() => {
     if (attemptId && phase === 'exam') localStorage.setItem(`sp_marked_${attemptId}`, JSON.stringify(marked));
   }, [marked, attemptId, phase]);
 
@@ -244,8 +234,6 @@ export default function TakeTest({ role = 'student' }) {
   const choose = useCallback((key) => {
     if (!current || submittingRef.current) return;
     if (answers[current.id] === key) return;
-    // Choosing a ruled-out option brings it back
-    setStruck((prev) => (prev[current.id]?.[key] ? { ...prev, [current.id]: { ...prev[current.id], [key]: false } } : prev));
     setAnswers((prev) => ({ ...prev, [current.id]: key }));
     sync.save(current.id, key, Math.round((Date.now() - shownAt.current) / 1000));
   }, [current, answers, sync]);
@@ -263,10 +251,6 @@ export default function TakeTest({ role = 'student' }) {
   const toggleMark = useCallback(() => {
     if (current) setMarked((prev) => ({ ...prev, [current.id]: !prev[current.id] }));
   }, [current]);
-
-  const toggleStrike = (key) => {
-    setStruck((prev) => ({ ...prev, [current.id]: { ...prev[current.id], [key]: !prev[current.id]?.[key] } }));
-  };
 
   // Swipe left / right on phones to change the question
   const onTouchStart = (e) => {
@@ -482,14 +466,13 @@ export default function TakeTest({ role = 'student' }) {
                   <div className="options" role="radiogroup" aria-label="Options">
                     {current.options?.map((opt, i) => {
                       const selected = answers[current.id] === opt.key;
-                      const out = !selected && struck[current.id]?.[opt.key];
                       return (
-                        <div className="option-row" key={opt.key}>
                         <motion.button
+                          key={opt.key}
                           type="button"
                           role="radio"
                           aria-checked={selected}
-                          className={`option ${selected ? 'selected' : ''} ${out ? 'is-struck' : ''}`}
+                          className={`option ${selected ? 'selected' : ''}`}
                           onClick={() => choose(opt.key)}
                           initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -506,18 +489,6 @@ export default function TakeTest({ role = 'student' }) {
                             )}
                           </span>
                         </motion.button>
-                        <button
-                          type="button"
-                          className={`option-strike ${out ? 'active' : ''}`}
-                          onClick={() => toggleStrike(opt.key)}
-                          disabled={selected}
-                          aria-pressed={Boolean(out)}
-                          aria-label={out ? `Restore option ${opt.key}` : `Rule out option ${opt.key}`}
-                          title={out ? 'Restore option' : 'Rule out this option'}
-                        >
-                          <Ban size={14} />
-                        </button>
-                        </div>
                       );
                     })}
                   </div>
@@ -527,21 +498,23 @@ export default function TakeTest({ role = 'student' }) {
           </div>
 
           <footer className="exam-footer">
-            <button type="button" className="btn btn-secondary" disabled={index === 0} onClick={() => goTo(index - 1)}>
-              <ArrowLeft size={15} /> <span className="footer-label">Previous</span>
-            </button>
             <button type="button" className="btn btn-ghost" onClick={clearChoice} disabled={!current || !answers[current.id]}>
               <Eraser size={15} /> <span className="footer-label">Clear choice</span>
             </button>
-            {index < total - 1 ? (
-              <button type="button" className="btn btn-primary footer-next" onClick={() => goTo(index + 1)}>
-                {current && answers[current.id] ? 'Save & next' : 'Skip'} <ArrowRight size={15} />
+            <div className="footer-nav">
+              <button type="button" className="btn btn-secondary" disabled={index === 0} onClick={() => goTo(index - 1)}>
+                <ArrowLeft size={15} /> <span className="footer-label">Previous</span>
               </button>
-            ) : (
-              <button type="button" className="btn-finish footer-next" onClick={() => setShowSubmit(true)}>
-                Review & submit <Send size={14} />
-              </button>
-            )}
+              {index < total - 1 ? (
+                <button type="button" className="btn btn-primary footer-next" onClick={() => goTo(index + 1)}>
+                  {current && answers[current.id] ? 'Save & next' : 'Skip'} <ArrowRight size={15} />
+                </button>
+              ) : (
+                <button type="button" className="btn-finish footer-next" onClick={() => setShowSubmit(true)}>
+                  Review & submit <Send size={14} />
+                </button>
+              )}
+            </div>
           </footer>
         </main>
 

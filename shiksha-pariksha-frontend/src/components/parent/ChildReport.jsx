@@ -96,7 +96,7 @@ export default function ChildReport() {
       {c && (
         <div className="card mb-6" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
           <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
-            <div className="avatar" style={{ width: 40, height: 40, background: '#4F46E5', fontSize: '0.9rem' }}>
+            <div className="avatar" style={{ width: 40, height: 40, background: '#5F63EA', fontSize: '0.9rem' }}>
               {c.full_name?.charAt(0) || 'S'}
             </div>
             <div style={{ minWidth: 0 }}>
@@ -134,7 +134,7 @@ export default function ChildReport() {
               index={1}
             />
             <KpiCard icon={Trophy} label="Best score" value={bestAccuracy} suffix="%" accent="#059669" index={2} />
-            <KpiCard icon={Award} label="Total marks earned" value={Number(overall?.total_score_earned || 0)} accent="#4F46E5" index={3} />
+            <KpiCard icon={Award} label="Total marks earned" value={Number(overall?.total_score_earned || 0)} accent="#5F63EA" index={3} />
           </div>
 
           <div className="split-2col">

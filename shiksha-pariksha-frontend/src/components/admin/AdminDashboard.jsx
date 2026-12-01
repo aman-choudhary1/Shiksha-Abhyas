@@ -80,7 +80,7 @@ export default function AdminDashboard() {
 
   const kpis = [
     {
-      icon: HelpCircle, label: 'Questions', value: questions, accent: '#4F46E5',
+      icon: HelpCircle, label: 'Questions', value: questions, accent: '#5F63EA',
       sub: `${papers} paper${papers === 1 ? '' : 's'} · ${subjects.length} subject${subjects.length === 1 ? '' : 's'}`,
       onClick: () => navigate('/admin/questions'),
     },
@@ -102,7 +102,7 @@ export default function AdminDashboard() {
   ];
 
   const actions = [
-    { icon: FileSpreadsheet, title: 'Import questions', sub: 'Upload an Excel sheet', path: '/admin/import', accent: '#4F46E5' },
+    { icon: FileSpreadsheet, title: 'Import questions', sub: 'Upload an Excel sheet', path: '/admin/import', accent: '#5F63EA' },
     { icon: PlusCircle, title: 'Create a test', sub: 'Build from a paper', path: '/admin/tests/create', accent: '#059669' },
     { icon: UploadCloud, title: 'Upload material', sub: 'PDFs & revision notes', path: '/admin/materials', accent: '#D97706' },
     { icon: BellPlus, title: 'Post a notice', sub: 'Announce to portals', path: '/admin/notifications', accent: '#E11D48' },
@@ -112,7 +112,7 @@ export default function AdminDashboard() {
     { icon: BookOpenCheck, label: 'Teachers', value: Number(stats?.users?.teachers ?? 0), accent: '#0891B2' },
     { icon: Users, label: 'Parents', value: Number(stats?.users?.parents ?? 0), accent: '#D97706' },
     { icon: BookOpen, label: 'Study materials', value: stats?.materials ?? 0, accent: '#E11D48' },
-    { icon: Layers, label: 'Exam papers', value: papers, accent: '#4F46E5' },
+    { icon: Layers, label: 'Exam papers', value: papers, accent: '#5F63EA' },
   ];
 
   const steps = [
@@ -238,7 +238,7 @@ export default function AdminDashboard() {
               <div className="chart-empty">Appears after your first import.</div>
             ) : (
               <SegmentBar segments={[
-                { label: 'English + Hindi', value: lang.bilingual, color: '#4F46E5' },
+                { label: 'English + Hindi', value: lang.bilingual, color: '#5F63EA' },
                 { label: 'English only', value: lang.english_only, color: '#0D9488' },
                 { label: 'Hindi only', value: lang.hindi_only, color: '#D97706' },
               ]} />
@@ -353,7 +353,7 @@ export default function AdminDashboard() {
               <div className="list">
                 {charts.recentAttempts.map((a) => (
                   <div key={a.id} className="list-row">
-                    <div className="avatar" style={{ background: '#4F46E5' }}>{a.full_name?.charAt(0) || '?'}</div>
+                    <div className="avatar" style={{ background: '#5F63EA' }}>{a.full_name?.charAt(0) || '?'}</div>
                     <div className="list-main">
                       <div className="list-title truncate">{a.full_name}</div>
                       <div className="list-sub truncate">{a.title} · {timeAgo(a.submitted_at)}</div>

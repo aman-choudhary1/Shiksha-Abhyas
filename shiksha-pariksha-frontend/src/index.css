@@ -13,14 +13,14 @@
   --clr-hover:        #F3F4F8;
   --clr-border:       #E6E8EF;
   --clr-border-strong:#D5D9E2;
-  --clr-border-glow:  rgba(79, 70, 229, 0.35);
+  --clr-border-glow:  rgba(95, 99, 234, 0.35);
 
   /* Brand */
-  --clr-primary:      #4F46E5;
-  --clr-primary-2:    #4338CA;
+  --clr-primary:      #5F63EA;
+  --clr-primary-2:    #4B4FD1;
   --clr-primary-soft: #EEF2FF;
-  --clr-primary-ring: rgba(79, 70, 229, 0.16);
-  --clr-orchid:       #A855F7;
+  --clr-primary-ring: rgba(95, 99, 234, 0.16);
+  --clr-orchid:       #B58CF8;
 
   /* Semantic */
   --clr-secondary:    #E11D48;
@@ -41,9 +41,9 @@
   --clr-text-faint:   #94A3B8;
 
   /* Roles */
-  --clr-admin:        #4F46E5;
+  --clr-admin:        #5F63EA;
   --clr-teacher:      #059669;
-  --clr-student:      #4F46E5;
+  --clr-student:      #5F63EA;
   --clr-parent:       #D97706;
 
   /* Typography */
@@ -63,7 +63,7 @@
   --shadow-card:    0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.04);
   --shadow-hover:   0 4px 12px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
   --shadow-pop:     0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
-  --shadow-primary: 0 1px 2px rgba(79, 70, 229, 0.3);
+  --shadow-primary: 0 1px 2px rgba(95, 99, 234, 0.3);
   --shadow-glow:    0 0 0 4px var(--clr-primary-ring);
 
   /* Layout */
@@ -403,7 +403,7 @@ input[type="radio"] {
 @keyframes spin { to { transform: rotate(360deg); } }
 .spinner {
   width: 28px; height: 28px;
-  border: 2.5px solid rgba(79, 70, 229, 0.15);
+  border: 2.5px solid rgba(95, 99, 234, 0.15);
   border-top-color: var(--clr-primary);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;

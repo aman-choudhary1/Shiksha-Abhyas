@@ -18,7 +18,7 @@ export default function KpiCard({
   suffix = '',
   sub,
   badge,
-  accent = '#4F46E5',
+  accent = '#5F63EA',
   index = 0,
   onClick,
   loading = false,

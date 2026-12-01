@@ -6,7 +6,7 @@ import ReviewList from './ReviewList';
 import SubjectBreakdown from './SubjectBreakdown';
 import { statusOf } from './reviewStatus';
 
-const CONFETTI_COLORS = ['#4F46E5', '#059669', '#D97706', '#E11D48', '#0284C7', '#A855F7'];
+const CONFETTI_COLORS = ['#5F63EA', '#059669', '#D97706', '#E11D48', '#0284C7', '#B58CF8'];
 
 function Confetti() {
   // Deterministic spread, so rendering stays pure

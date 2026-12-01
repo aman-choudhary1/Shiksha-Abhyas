@@ -31,7 +31,7 @@ export default function StudentPortal() {
           element={
             <LearnerDashboard
               role="student"
-              accent="#4F46E5"
+              accent="#5F63EA"
               subtitle="Take timed mock tests, track your accuracy and get exam-ready."
             />
           }

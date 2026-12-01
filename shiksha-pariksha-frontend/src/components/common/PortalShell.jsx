@@ -16,9 +16,9 @@ import { useAuth } from '../../context/AuthContext';
 import '../admin/Portal.css';
 
 const ROLE_ACCENT = {
-  admin: '#4F46E5',
+  admin: '#5F63EA',
   teacher: '#059669',
-  student: '#4F46E5',
+  student: '#5F63EA',
   parent: '#D97706',
 };
 

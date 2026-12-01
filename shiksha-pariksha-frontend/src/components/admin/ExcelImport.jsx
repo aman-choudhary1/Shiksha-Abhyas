@@ -379,7 +379,7 @@ function Results({ report, phase, onAnother, onBank }) {
       </div>
 
       <div className="stats-grid stats-grid-4">
-        <KpiCard icon={Rows3} label="Rows in file" value={s.totalRows} sub={`Sheet: ${report.sheetName}`} accent="#4F46E5" index={0} />
+        <KpiCard icon={Rows3} label="Rows in file" value={s.totalRows} sub={`Sheet: ${report.sheetName}`} accent="#5F63EA" index={0} />
         <KpiCard icon={CheckCircle2} label={done ? 'Imported' : 'Ready to import'} value={done ? s.imported : s.willImport} sub={s.warningRows ? `${s.warningRows} with warnings` : 'Rows'} accent="#059669" index={1} />
         <KpiCard icon={XCircle} label="Errors" value={s.errorRows} sub="Rows to fix in Excel" accent="#DC2626" index={2} />
         <KpiCard

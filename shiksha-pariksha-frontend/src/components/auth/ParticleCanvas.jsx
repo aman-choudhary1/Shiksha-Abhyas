@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 const PALETTE = [
   'rgba(186, 104, 200, 0.55)', // Orchid purple (matches test.svg #818CF8)
-  'rgba(79, 70, 229, 0.5)',   // Electric indigo
+  'rgba(95, 99, 234, 0.5)',   // Electric indigo
   'rgba(124, 58, 237, 0.42)',  // Violet
   'rgba(100, 116, 139, 0.35)', // Cool slate
 ];

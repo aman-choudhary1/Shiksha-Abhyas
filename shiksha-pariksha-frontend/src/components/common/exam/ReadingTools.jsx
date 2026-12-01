@@ -3,9 +3,9 @@ import { motion } from 'framer-motion';
 import { TEXT_SCALES } from './useExamPrefs';
 
 const LANGS = [
-  { id: 'both', label: 'Both' },
-  { id: 'en', label: 'English' },
   { id: 'hi', label: 'हिंदी' },
+  { id: 'en', label: 'English' },
+  { id: 'both', label: 'Both' },
 ];
 
 export function LangSwitch({ lang, onChange }) {

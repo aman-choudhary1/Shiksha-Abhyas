@@ -85,7 +85,7 @@ function ParentDashboard() {
           label="Study materials"
           value={materials.length}
           sub="Files available"
-          accent="#4F46E5"
+          accent="#5F63EA"
           index={1}
           loading={loading}
           onClick={() => navigate('/parent/materials')}
@@ -121,7 +121,7 @@ function ParentDashboard() {
             <div className="list">
               {children.map((c) => (
                 <div key={c.id} className="list-row is-clickable" onClick={() => navigate('/parent/report')}>
-                  <div className="avatar" style={{ background: '#4F46E5' }}>{c.full_name?.charAt(0) || 'S'}</div>
+                  <div className="avatar" style={{ background: '#5F63EA' }}>{c.full_name?.charAt(0) || 'S'}</div>
                   <div className="list-main">
                     <div className="list-title">{c.full_name}</div>
                     <div className="list-sub truncate">

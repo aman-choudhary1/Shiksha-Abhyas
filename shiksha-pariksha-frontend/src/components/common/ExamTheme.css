@@ -72,8 +72,6 @@
 .exam-root .option.is-correct .option-key { background: var(--clr-success); color: #FFFFFF; }
 .exam-root .option.is-wrong { border-color: var(--clr-danger); background: var(--clr-danger-soft); }
 .exam-root .option.is-wrong .option-key { background: var(--clr-danger); color: #FFFFFF; }
-.exam-root .option.is-struck { background: #F8FAFC; }
-.exam-root .option-strike { width: 42px; border-color: var(--exam-line); }
 .exam-root .practice-verdict { font-size: 1.08rem; padding: 14px 18px; }
 
 .exam-root .exam-footer { padding: 14px 24px; border-color: var(--exam-line); }
@@ -105,24 +103,10 @@
 .exam-modal-backdrop .submit-actions .btn, .exam-modal-backdrop .submit-actions .btn-finish { min-height: 46px; font-size: 1rem; }
 
 /* ── Result hero ─────────────────────────────────────────────── */
-.exam-root .result-hero .hero { background: linear-gradient(135deg, #E3ECFF, #EEE8FF); border: 1px solid #D6DCF8; box-shadow: var(--shadow-card); color: var(--exam-ink); }
-.exam-root .result-hero.is-good .hero { background: linear-gradient(135deg, #DCFCE7, #E0F7F4); border-color: #BBF0D3; }
-.exam-root .result-hero .hero::before, .exam-root .result-hero .hero::after { background: rgba(255, 255, 255, 0.55); }
-.exam-root .result-hero .hero h1 { color: #1E1B4B; font-size: 1.9rem; }
-.exam-root .result-hero .hero p { color: #334155; font-size: 1.08rem; }
-.exam-root .result-hero .hero .hero-date { color: #475569; font-size: 0.86rem; }
-.exam-root .result-hero .hero .btn-hero { background: var(--clr-primary); border-color: var(--clr-primary); color: #FFFFFF; }
-.exam-root .result-hero .hero .btn-hero-ghost { background: #FFFFFF; border-color: #C7D2FE; color: var(--clr-primary-2); }
-.exam-root .result-hero .hero .hero-stat { background: #FFFFFF; border-color: var(--exam-line); }
-.exam-root .result-hero .hero .hero-stat span { color: #475569; }
-.exam-root .result-hero .hero .ring-track { stroke: rgba(79, 70, 229, 0.14); }
-.exam-root .result-hero .hero .ring-fill { stroke: var(--clr-primary); }
-.exam-root .result-hero.is-good .hero .ring-fill { stroke: #059669; }
-.exam-root .result-hero .hero .ring-copy { color: #1E1B4B; }
-.exam-root .result-hero .hero .ring-copy span { color: #475569; }
-.exam-root .result-hero .hero :focus-visible { outline-color: var(--clr-primary); }
+.exam-root .result-hero .hero h1 { font-size: 1.9rem; }
+.exam-root .result-hero .hero p { font-size: 1.08rem; }
+.exam-root .result-hero .hero .hero-date { font-size: 0.86rem; }
 .exam-root .result-hero .hero .btn { min-height: 44px; padding-left: 18px; padding-right: 18px; font-size: 0.98rem; }
-.exam-root .result-hero .hero .ring-copy span { font-size: 0.86rem; }
 .exam-root .rstat strong { font-size: 1.6rem; }
 .exam-root .rstat > span:last-child { font-size: 0.9rem; }
 
@@ -163,7 +147,6 @@
   .exam-root .option-key { width: 36px; height: 36px; font-size: 0.98rem; }
   .exam-root .option .option-text { font-size: calc(1.07rem * var(--q-scale, 1)); }
   .exam-root .option-check { width: 22px; height: 22px; }
-  .exam-root .option-strike { width: 32px; }
   .exam-root .exam-footer { padding: 10px 12px; }
   .exam-root .exam-footer .btn { padding-left: 14px; padding-right: 14px; }
   :is(.exam-root, .review-page) .review-item { padding: 15px; }
@@ -171,3 +154,24 @@
   :is(.exam-root, .review-page) .review-options li { font-size: calc(0.98rem * var(--q-scale, 1)); }
   .exam-root .review-topic, .review-page .review-topic { display: none; }
 }
+
+/* ── Guide button on the instructions screen ─────────────────── */
+.intro-guide { display: flex; align-items: center; gap: 14px; width: calc(100% - 56px); margin: 22px 28px 0; padding: 14px 16px; text-align: left; font: inherit; color: var(--clr-text); border: 1.5px dashed #A5B4FC; border-radius: 16px; background: linear-gradient(120deg, #F1F4FF, #F6F1FF); cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.intro-guide:hover { transform: translateY(-2px); border-style: solid; border-color: var(--clr-primary); box-shadow: 0 10px 24px rgba(95, 99, 234, 0.16); }
+.intro-guide > span:nth-child(2) { flex: 1; min-width: 0; }
+.intro-guide strong { display: block; font-size: 1.04rem; color: #1E1B4B; }
+.intro-guide small { font-size: 0.95rem; color: var(--clr-text-muted); }
+.intro-guide-icon { width: 46px; height: 46px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--clr-primary); color: #FFFFFF; animation: guidePulse 2s ease-out infinite; }
+@keyframes guidePulse { 0% { box-shadow: 0 0 0 0 rgba(95, 99, 234, 0.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(95, 99, 234, 0); } }
+.intro-guide-go { padding: 7px 14px; border-radius: 99px; background: #FFFFFF; border: 1px solid #C7D2FE; font-weight: 700; font-size: 0.9rem; color: var(--clr-primary-2); }
+@media (min-width: 981px) {
+  .exam-root .intro-card:not(.exam-message) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .exam-root .intro-card:not(.exam-message) > * { grid-column: 2; }
+  .exam-root .intro-card:not(.exam-message) > .intro-head { grid-column: 1; grid-row: 1 / -1; }
+  .exam-root .intro-card:not(.exam-message) .intro-guide { width: auto; align-self: start; margin: 40px 48px 0; }
+}
+@media (max-width: 700px) {
+  .intro-guide { width: calc(100% - 36px); margin: 16px 18px 0; }
+  .intro-guide-go { display: none; }
+}
+.practice-guide { margin-right: 10px; }

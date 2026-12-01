@@ -23,7 +23,7 @@ import { timeAgo } from '../../utils/format';
 /**
  * Dashboard shared by the Student and Teacher portals.
  */
-export default function LearnerDashboard({ role, accent = '#4F46E5', subtitle }) {
+export default function LearnerDashboard({ role, accent = '#5F63EA', subtitle }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [tests, setTests] = useState([]);
