@@ -387,8 +387,8 @@ export default function LoginPage() {
                     </button>
                   </form>
 
-                  {/* Demo credentials hint (development only) */}
-                  {import.meta.env.DEV && (
+                  {/* Demo credentials hint: always in development, elsewhere only when switched on */}
+                  {(import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGIN === 'true') && (
                     <div className="demo-hint">
                       <div className="demo-hint-text">
                         <span>Demo:</span> <code>{demoEmail}</code> / <code>{demoPassword}</code>
