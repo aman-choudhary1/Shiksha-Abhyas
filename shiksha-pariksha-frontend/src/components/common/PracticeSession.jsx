@@ -8,6 +8,7 @@ import Explanation from './exam/Explanation';
 import ReviewList from './exam/ReviewList';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
 import useExamPrefs from './exam/useExamPrefs';
+import ReportQuestion from './exam/ReportQuestion';
 import { ScoreRing } from '../ui/Charts';
 import { useToast } from '../ui/Feedback';
 
@@ -57,6 +58,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
     if (finished) return undefined;
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('.report-card')) return;
       const k = e.key.toLowerCase();
       const mapped = { 1: 'A', 2: 'B', 3: 'C', 4: 'D', a: 'A', b: 'B', c: 'C', d: 'D' }[k];
       if (mapped) choose(mapped);
@@ -120,6 +122,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
             <div className="question-meta">
               <span className="q-number">Question {index + 1}<em> / {total}</em></span>
               <span className="review-topic">{[q.subject_name, q.topic].filter(Boolean).join(' · ')}</span>
+              <ReportQuestion question={q} context="practice" />
             </div>
             <h2 className="question-text">
               <Bilingual en={q.question_text_en} hi={q.question_text_hi} lang={lang} />

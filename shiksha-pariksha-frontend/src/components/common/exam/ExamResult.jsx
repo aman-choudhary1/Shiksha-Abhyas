@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ClipboardList, Clock, MinusCircle, RotateCcw, Target, Trophy, X } from 'lucide-react';
+import { BarChart3, Check, ClipboardList, Clock, FileDown, Loader2, MinusCircle, RotateCcw, Target, Trophy, X } from 'lucide-react';
+import useResultDownload from './useResultDownload';
 import { ScoreRing } from '../../ui/Charts';
 import ReviewList from './ReviewList';
 import SubjectBreakdown from './SubjectBreakdown';
@@ -42,7 +43,8 @@ const verdict = (pct) => {
   return { title: 'Keep practising', text: 'Go through the answers below. The next attempt will be better.' };
 };
 
-export default function ExamResult({ result, test, questions, lang, onResults, onTests, onPractice }) {
+export default function ExamResult({ result, test, questions, lang, role, onResults, onTests, onPractice }) {
+  const { download, busyId } = useResultDownload(role);
   // The server review has everything; the loaded questions fill any gap
   const rows = useMemo(() => {
     const byId = new Map(questions.map((q) => [String(q.id), q]));
@@ -83,6 +85,9 @@ export default function ExamResult({ result, test, questions, lang, onResults, o
                 {count('wrong') > 0 && (
                   <button type="button" className="btn btn-hero" onClick={onPractice}><RotateCcw size={15} /> Practise wrong questions</button>
                 )}
+                <button type="button" className="btn btn-hero-ghost" onClick={() => download(result.attemptId)} disabled={Boolean(busyId)}>
+                  {busyId ? <Loader2 size={15} className="spin-icon" /> : <FileDown size={15} />} Download result PDF
+                </button>
                 <button type="button" className="btn btn-hero-ghost" onClick={onTests}><ClipboardList size={15} /> More tests</button>
                 <button type="button" className="btn btn-hero-ghost" onClick={onResults}><BarChart3 size={15} /> All results</button>
               </div>
@@ -111,7 +116,7 @@ export default function ExamResult({ result, test, questions, lang, onResults, o
         </div>
 
         <SubjectBreakdown rows={rows} />
-        <ReviewList rows={rows} lang={lang} />
+        <ReviewList rows={rows} lang={lang} attemptId={result.attemptId} />
       </div>
     </div>
   );

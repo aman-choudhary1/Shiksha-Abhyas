@@ -285,3 +285,11 @@ li.is-wrong .review-tag { color: #B91C1C; }
   .review-topic { display: none; }
   .review-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Report button inside the review list */
+.review-meta { flex-wrap: wrap; }
+.review-meta .btn-report { margin-left: auto; }
+.review-meta .review-topic + .btn-report { margin-left: 0; }
+@media (max-width: 700px) {
+  .review-meta .review-topic + .btn-report { margin-left: auto; }
+}

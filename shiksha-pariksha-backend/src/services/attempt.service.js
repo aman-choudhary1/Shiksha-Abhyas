@@ -207,19 +207,74 @@ class AttemptService {
       err.statusCode = 409;
       throw err;
     }
-    const test = await db.query('SELECT title FROM practice_tests WHERE id = $1', [attempt.test_id]);
+    const [test, review, comparison] = await Promise.all([
+      db.query(
+        `SELECT pt.title, pt.duration_mins, s.name AS subject_name
+           FROM practice_tests pt LEFT JOIN subjects s ON s.id = pt.subject_id
+          WHERE pt.id = $1`,
+        [attempt.test_id]
+      ),
+      this._reviewRows(attemptId, attempt.test_id),
+      this._comparison(attempt),
+    ]);
     return {
       attempt: {
         id: attempt.id,
         test_id: attempt.test_id,
         title: test.rows[0]?.title,
+        subject_name: test.rows[0]?.subject_name,
+        duration_mins: test.rows[0]?.duration_mins,
         score: attempt.score,
         total_marks: attempt.total_marks,
         percentage: attempt.percentage,
         time_taken_sec: attempt.time_taken_sec,
+        started_at: attempt.started_at,
         submitted_at: attempt.submitted_at,
+        status: attempt.status,
       },
-      review: await this._reviewRows(attemptId, attempt.test_id),
+      comparison,
+      review,
+    };
+  }
+
+  /**
+   * How this attempt compares: rank among everyone's best score on the test,
+   * the average and top score, and the learner's previous attempt.
+   */
+  static async _comparison(attempt) {
+    const res = await db.query(
+      `WITH best AS (
+         SELECT DISTINCT ON (user_id) user_id, percentage
+           FROM test_attempts
+          WHERE test_id = $1 AND status IN ('submitted','timed_out') AND user_id <> $2
+          ORDER BY user_id, percentage DESC
+       )
+       SELECT
+         (SELECT COUNT(*)::int FROM best) + 1                                   AS takers,
+         (SELECT COUNT(*)::int FROM best WHERE percentage > $3) + 1             AS rank,
+         (SELECT COUNT(*)::int FROM best WHERE percentage < $3)                 AS below,
+         (SELECT ROUND(AVG(percentage), 1) FROM (SELECT percentage FROM best UNION ALL SELECT $3::numeric) a) AS average,
+         (SELECT GREATEST(MAX(percentage), $3::numeric) FROM best)              AS top,
+         (SELECT COUNT(*)::int FROM test_attempts
+           WHERE test_id = $1 AND user_id = $2 AND status IN ('submitted','timed_out')
+             AND id <= $4)                                              AS attempt_no,
+         (SELECT percentage FROM test_attempts
+           WHERE test_id = $1 AND user_id = $2 AND status IN ('submitted','timed_out')
+             AND id < $4
+           ORDER BY id DESC LIMIT 1)                                    AS previous_percentage`,
+      [attempt.test_id, attempt.user_id, attempt.percentage || 0, attempt.id]
+    );
+    const r = res.rows[0];
+    const others = r.takers - 1;
+    return {
+      takers: r.takers,
+      rank: r.rank,
+      // Share of other learners who scored lower
+      percentile: others > 0 ? Math.round((r.below / others) * 100) : null,
+      average: r.average === null ? null : Number(r.average),
+      top: r.top === null ? null : Number(r.top),
+      attempt_no: r.attempt_no,
+      previous_percentage: r.previous_percentage === null ? null : Number(r.previous_percentage),
     };
   }
 
@@ -254,13 +309,22 @@ class AttemptService {
    * Get result history for a user
    */
   static async getUserResults(userId, page = 1, limit = 10) {
+    page = Math.max(page || 1, 1);
+    limit = Math.min(Math.max(limit || 10, 1), 200);
     const offset = (page - 1) * limit;
     const res = await db.query(
       `SELECT
          ta.id, ta.test_id, ta.score, ta.total_marks, ta.percentage,
          ta.time_taken_sec, ta.submitted_at, ta.status,
          pt.title, pt.duration_mins,
-         s.name AS subject_name
+         s.name AS subject_name,
+         (SELECT COUNT(*)::int FROM test_questions tq WHERE tq.test_id = ta.test_id) AS question_count,
+         (SELECT COUNT(*)::int FROM attempt_answers aa WHERE aa.attempt_id = ta.id AND aa.is_correct) AS correct_count,
+         (SELECT COUNT(*)::int FROM attempt_answers aa
+           WHERE aa.attempt_id = ta.id AND aa.selected_key IS NOT NULL AND NOT aa.is_correct) AS wrong_count,
+         (SELECT COUNT(*)::int FROM test_attempts p
+           WHERE p.test_id = ta.test_id AND p.user_id = ta.user_id
+             AND p.status IN ('submitted','timed_out') AND p.started_at <= ta.started_at) AS attempt_no
        FROM test_attempts ta
        JOIN practice_tests pt ON pt.id = ta.test_id
   LEFT JOIN subjects s         ON s.id = pt.subject_id

@@ -4,6 +4,7 @@ import { EmptyState } from '../../ui/Layout';
 import Bilingual from './QuestionText';
 import Explanation from './Explanation';
 import { statusOf } from './reviewStatus';
+import ReportQuestion, { ReportStatus, useMyReports } from './ReportQuestion';
 import '../TakeTest.css';
 
 const PAGE = 20;
@@ -21,7 +22,8 @@ const NAMES = { correct: 'Correct', wrong: 'Wrong', skipped: 'Skipped' };
  * rows: [{ question_id, question_text_en, question_text_hi, options, selected_key, correct_key,
  *          is_correct, subject_name, topic, explanation_en, explanation_hi }]
  */
-export default function ReviewList({ rows, lang, title = 'Answer review' }) {
+export default function ReviewList({ rows, lang, title = 'Answer review', attemptId }) {
+  const reports = useMyReports();
   const [filter, setFilter] = useState(() => (rows.some((r) => statusOf(r) === 'wrong') ? 'wrong' : 'all'));
   const [subject, setSubject] = useState('');
   const [limit, setLimit] = useState(PAGE);
@@ -65,6 +67,7 @@ export default function ReviewList({ rows, lang, title = 'Answer review' }) {
               <span className="review-num">Q{r.number}</span>
               <span className={`badge ${BADGE[r.status]}`}>{NAMES[r.status]}</span>
               {(r.topic || r.subject_name) && <span className="review-topic">{[r.subject_name, r.topic].filter(Boolean).join(' · ')}</span>}
+              <ReportQuestion question={{ id: r.question_id, options: r.options }} attemptId={attemptId} compact />
             </div>
             <Bilingual className="review-q" en={r.question_text_en} hi={r.question_text_hi} lang={lang} />
             <ul className="review-options">
@@ -86,6 +89,7 @@ export default function ReviewList({ rows, lang, title = 'Answer review' }) {
               })}
             </ul>
             <Explanation en={r.explanation_en} hi={r.explanation_hi} lang={lang} />
+            <ReportStatus report={reports.get(r.question_id)} />
           </article>
         ))}
       </div>

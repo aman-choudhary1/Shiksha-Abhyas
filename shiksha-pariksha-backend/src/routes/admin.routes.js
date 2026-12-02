@@ -8,6 +8,7 @@ const db          = require('../config/db');
 // Ported services from demo
 const QuestionImportService = require('../services/questionImport.service');
 const QuestionDetails = require('../services/questionDetails.service');
+const ReportService = require('../services/report.service');
 
 const router = express.Router();
 
@@ -258,6 +259,28 @@ router.delete('/tests/:id', async (req, res, next) => {
   try {
     await db.query('DELETE FROM practice_tests WHERE id = $1', [req.params.id]);
     return ApiResponse.success(res, null, 'Test deleted');
+  } catch (err) { next(err); }
+});
+
+// ── QUESTION REPORTS (mistakes reported by learners) ────────
+router.get('/question-reports/summary', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await ReportService.summary(), 'Report summary fetched');
+  } catch (err) { next(err); }
+});
+
+// GET /question-reports?status=open|fixed|rejected|all&search=&page=
+router.get('/question-reports', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await ReportService.listForAdmin(req.query), 'Reports fetched');
+  } catch (err) { next(err); }
+});
+
+// POST /question-reports/:questionId/resolve { action: fix|reject, note?, correct_key?, question/option/explanation text? }
+router.post('/question-reports/:questionId/resolve', async (req, res, next) => {
+  try {
+    const data = await ReportService.resolve(parseInt(req.params.questionId, 10) || 0, req.user.id, req.body);
+    return ApiResponse.success(res, data, data.status === 'fixed' ? 'Question updated' : 'Reports closed');
   } catch (err) { next(err); }
 });
 

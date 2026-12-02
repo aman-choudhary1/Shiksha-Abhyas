@@ -136,6 +136,7 @@ export default function PortalShell({
             >
               <NavIcon size={17} strokeWidth={2} className="sb-link-icon" />
               {!isCollapsed && <span className="sb-link-label">{n.label}</span>}
+              {n.badge > 0 && <span className="sb-badge" aria-label={`${n.badge} new`}>{n.badge > 99 ? '99+' : n.badge}</span>}
             </NavLink>
           );
         })}

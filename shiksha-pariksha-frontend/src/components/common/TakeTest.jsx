@@ -24,6 +24,7 @@ import Bilingual from './exam/QuestionText';
 import Fullscreen from './exam/Fullscreen';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
 import useExamPrefs from './exam/useExamPrefs';
+import ReportQuestion from './exam/ReportQuestion';
 import './TakeTest.css';
 import './ExamTheme.css';
 
@@ -272,7 +273,7 @@ export default function TakeTest({ role = 'student' }) {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-      if (document.querySelector('[role="alertdialog"]')) return;
+      if (document.querySelector('[role="alertdialog"], .report-card')) return;
       const k = e.key.toLowerCase();
       if (k === 'arrowleft') goTo(index - 1);
       else if (k === 'arrowright') goTo(index + 1);
@@ -328,6 +329,7 @@ export default function TakeTest({ role = 'student' }) {
         <ExamResult
           result={result}
           test={test}
+          role={role}
           questions={questions}
           lang={lang}
           onTests={backToTests}
@@ -457,6 +459,7 @@ export default function TakeTest({ role = 'student' }) {
                       <Flag size={14} fill={isMarked ? 'currentColor' : 'none'} />
                       <span>{isMarked ? 'Marked' : 'Mark for review'}</span>
                     </button>
+                    <ReportQuestion question={current} attemptId={attemptId} context="exam" />
                   </div>
 
                   <h2 className="question-text">
