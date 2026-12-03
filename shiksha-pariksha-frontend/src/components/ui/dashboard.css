@@ -173,15 +173,92 @@
   pointer-events: none;
 }
 
+.kpi {
+  --mx: 50%;
+  --my: 0%;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 .kpi:hover {
-  transform: translateY(-4px);
+  transform: perspective(800px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x)) translateY(-5px);
   border-color: color-mix(in srgb, var(--kpi-accent) 40%, var(--clr-border));
   box-shadow: 0 20px 36px -16px color-mix(in srgb, var(--kpi-accent) 45%, transparent);
 }
 .kpi:hover::after { transform: scale(1.5); }
 .kpi:hover::before { animation: sheen 0.8s ease; }
 .kpi.is-clickable { cursor: pointer; }
-.kpi.is-clickable:active { transform: translateY(-1px); }
+.kpi.is-clickable:active { transform: perspective(800px) translateY(-1px) scale(0.985); }
+
+/* rotating colour ring around the card on hover */
+@keyframes kpiSpin { to { --grad-angle: 495deg; } }
+.kpi-border {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(from var(--grad-angle),
+    var(--kpi-accent), transparent 22%, color-mix(in srgb, var(--kpi-accent) 45%, #F0ABFC) 45%, transparent 68%, var(--kpi-accent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  animation: kpiSpin 3.2s linear infinite;
+  animation-play-state: paused;
+}
+.kpi:hover .kpi-border { opacity: 1; animation-play-state: running; }
+
+/* soft light that follows the pointer */
+.kpi-spot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(220px circle at var(--mx) var(--my), color-mix(in srgb, var(--kpi-accent) 16%, transparent), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.kpi:hover .kpi-spot { opacity: 1; }
+
+/* slow moving waves along the bottom edge */
+@keyframes kpiWaveA { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+@keyframes kpiWaveB { from { transform: translateX(6%); } to { transform: translateX(-6%); } }
+.kpi-wave {
+  position: absolute;
+  z-index: -1;
+  left: -10%;
+  bottom: -1px;
+  width: 120%;
+  height: 34px;
+  pointer-events: none;
+  transition: height 0.4s var(--ease-out);
+}
+.kpi-wave path { transform-box: fill-box; }
+.kpi-wave-a { fill: color-mix(in srgb, var(--kpi-accent) 13%, transparent); animation: kpiWaveA 6s ease-in-out infinite alternate; }
+.kpi-wave-b { fill: color-mix(in srgb, var(--kpi-accent) 9%, transparent); animation: kpiWaveB 8s ease-in-out infinite alternate; }
+.kpi:hover .kpi-wave { height: 44px; }
+
+/* icon: soft pulsing halo */
+@keyframes kpiPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kpi-accent) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--kpi-accent) 0%, transparent); }
+}
+.kpi-icon { position: relative; }
+.kpi-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: kpiPulse 2.8s ease-out infinite;
+  animation-delay: inherit;
+}
+.kpi-value { position: relative; transform: translateZ(18px); }
+.kpi-top { transform: translateZ(12px); }
 
 .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--clr-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
