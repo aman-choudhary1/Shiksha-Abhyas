@@ -149,12 +149,13 @@ button.pnum:hover { transform: translateY(-2px); border-color: #A5B4FC; }
 .result-wrap { width: 100%; display: flex; flex-direction: column; gap: 16px; }
 .result-hero .hero { margin-bottom: 0; }
 .result-hero h1 { display: flex; align-items: center; gap: 10px; }
-.result-hero.is-good .hero { --hero-ink: #064E3B; --hero-accent: #047857; --hero-accent-2: #065F46; --hero-line: #BFEBD3; background: linear-gradient(120deg, #DCFCE7, #E0F7F4); }
+.result-hero.is-good .hero { --hero-accent: #047857; --hero-accent-2: #065F46; background-image: linear-gradient(120deg, #059669 0%, #10B981 35%, #0EA5E9 75%, #6366F1 100%); box-shadow: 0 22px 48px -22px rgba(5, 150, 105, 0.65); }
 .result-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.rstat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; text-align: center; background: #FFFFFF; border: 1px solid var(--clr-border); border-radius: 16px; box-shadow: var(--shadow-card); }
+.rstat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; text-align: center; background: #FFFFFF; border: 1px solid var(--clr-border); border-radius: 18px; box-shadow: var(--shadow-card); transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease; }
+.rstat:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
 .rstat strong { font-family: var(--font-heading); font-size: 1.3rem; line-height: 1.2; }
 .rstat > span:last-child { font-size: 0.74rem; color: var(--clr-text-dim); }
-.rstat-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.rstat-icon { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; }
 .rstat.is-primary .rstat-icon { background: var(--clr-primary-soft); color: var(--clr-primary); }
 .rstat.is-good .rstat-icon { background: var(--clr-success-soft); color: var(--clr-success); }
 .rstat.is-bad .rstat-icon { background: var(--clr-danger-soft); color: var(--clr-danger); }

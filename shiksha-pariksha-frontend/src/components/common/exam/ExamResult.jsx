@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { BarChart3, Check, ClipboardList, Clock, FileDown, Loader2, MinusCircle, RotateCcw, Target, Trophy, X } from 'lucide-react';
 import useResultDownload from './useResultDownload';
 import { ScoreRing } from '../../ui/Charts';
+import { HeroDeco } from '../../ui/Hero';
 import ReviewList from './ReviewList';
 import SubjectBreakdown from './SubjectBreakdown';
 import { statusOf } from './reviewStatus';
@@ -75,6 +76,7 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="hero">
+            <HeroDeco />
             <div className="hero-copy">
               <div className="hero-date">Test submitted · {test?.title}</div>
               <h1>

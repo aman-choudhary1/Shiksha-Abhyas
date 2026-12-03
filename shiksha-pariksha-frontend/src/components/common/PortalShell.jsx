@@ -15,11 +15,35 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import '../admin/Portal.css';
 
-const ROLE_ACCENT = {
-  admin: '#5F63EA',
-  teacher: '#059669',
-  student: '#5F63EA',
-  parent: '#D97706',
+const ROLE_THEME = {
+  admin: {
+    accent: '#6366F1',
+    grad: 'linear-gradient(135deg, #818CF8, #C084FC)',
+    sb: 'linear-gradient(165deg, #1E1B4B 0%, #312E81 46%, #581C87 100%)',
+    glow1: 'rgba(129, 140, 248, 0.55)',
+    glow2: 'rgba(232, 121, 249, 0.42)',
+  },
+  student: {
+    accent: '#6366F1',
+    grad: 'linear-gradient(135deg, #38BDF8, #818CF8)',
+    sb: 'linear-gradient(165deg, #0C1E4A 0%, #1E3A8A 44%, #4C1D95 100%)',
+    glow1: 'rgba(56, 189, 248, 0.5)',
+    glow2: 'rgba(167, 139, 250, 0.5)',
+  },
+  teacher: {
+    accent: '#059669',
+    grad: 'linear-gradient(135deg, #34D399, #22D3EE)',
+    sb: 'linear-gradient(165deg, #022C22 0%, #065F46 46%, #155E75 100%)',
+    glow1: 'rgba(52, 211, 153, 0.5)',
+    glow2: 'rgba(34, 211, 238, 0.42)',
+  },
+  parent: {
+    accent: '#EA580C',
+    grad: 'linear-gradient(135deg, #FBBF24, #F472B6)',
+    sb: 'linear-gradient(165deg, #431407 0%, #9A3412 46%, #9D174D 100%)',
+    glow1: 'rgba(251, 191, 36, 0.48)',
+    glow2: 'rgba(244, 114, 182, 0.45)',
+  },
 };
 
 const SEGMENT_LABELS = {
@@ -59,7 +83,8 @@ export default function PortalShell({
   const menuRef = useRef(null);
   const { section, sub } = useCurrentSection(navItems, role);
 
-  const accent = ROLE_ACCENT[role] || ROLE_ACCENT.admin;
+  const theme = ROLE_THEME[role] || ROLE_THEME.admin;
+  const accent = theme.accent;
   const initials = (user?.name || badgeLabel || 'U')
     .split(' ')
     .map((p) => p[0])
@@ -108,11 +133,12 @@ export default function PortalShell({
     navigate('/login');
   };
 
-  const renderNav = (isCollapsed) => (
+  const renderNav = (isCollapsed, variant) => (
     <>
+      <div className="sb-glow" aria-hidden="true" />
       <div className="sb-brand">
-        <div className="sb-logo" style={{ background: accent }}>
-          <GraduationCap size={18} color="#fff" strokeWidth={2.2} />
+        <div className="sb-logo">
+          <GraduationCap size={20} color="#fff" strokeWidth={2.2} />
         </div>
         {!isCollapsed && (
           <div className="sb-brand-text">
@@ -124,7 +150,7 @@ export default function PortalShell({
 
       <nav className="sb-nav" aria-label={`${portalTitle} navigation`}>
         {!isCollapsed && <div className="sb-section-label">Menu</div>}
-        {navItems.map((n) => {
+        {navItems.map((n, i) => {
           const NavIcon = n.icon;
           return (
             <NavLink
@@ -133,10 +159,22 @@ export default function PortalShell({
               end={n.end ?? n.to === `/${role}`}
               className={({ isActive }) => `sb-link ${isActive ? 'active' : ''}`}
               title={isCollapsed ? n.label : undefined}
+              style={{ animationDelay: `${60 + i * 45}ms` }}
             >
-              <NavIcon size={17} strokeWidth={2} className="sb-link-icon" />
-              {!isCollapsed && <span className="sb-link-label">{n.label}</span>}
-              {n.badge > 0 && <span className="sb-badge" aria-label={`${n.badge} new`}>{n.badge > 99 ? '99+' : n.badge}</span>}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId={`sb-pill-${variant}`}
+                      className="sb-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <NavIcon size={18} strokeWidth={2} className="sb-link-icon" />
+                  {!isCollapsed && <span className="sb-link-label">{n.label}</span>}
+                  {n.badge > 0 && <span className="sb-badge" aria-label={`${n.badge} new`}>{n.badge > 99 ? '99+' : n.badge}</span>}
+                </>
+              )}
             </NavLink>
           );
         })}
@@ -144,7 +182,7 @@ export default function PortalShell({
 
       <div className="sb-footer">
         <div className={`sb-user ${isCollapsed ? 'is-collapsed' : ''}`}>
-          <div className="avatar" style={{ background: accent }}>{initials}</div>
+          <div className="avatar">{initials}</div>
           {!isCollapsed && (
             <div className="sb-user-meta">
               <span className="sb-user-name truncate" title={user?.name}>{user?.name || badgeLabel}</span>
@@ -168,11 +206,17 @@ export default function PortalShell({
   return (
     <div
       className={`portal-layout portal-role-${role} ${collapsed ? 'sb-collapsed' : ''}`}
-      style={{ '--role-accent': accent }}
+      style={{
+        '--role-accent': accent,
+        '--role-grad': theme.grad,
+        '--sb-bg': theme.sb,
+        '--sb-glow-1': theme.glow1,
+        '--sb-glow-2': theme.glow2,
+      }}
     >
       {/* Desktop sidebar */}
       <aside className="sb desktop-only" aria-label="Sidebar">
-        {renderNav(collapsed)}
+        {renderNav(collapsed, 'desk')}
         <button
           type="button"
           className="sb-collapse-btn"
@@ -210,7 +254,7 @@ export default function PortalShell({
               >
                 <X size={16} />
               </button>
-              {renderNav(false)}
+              {renderNav(false, 'drawer')}
             </motion.aside>
           </>
         )}
@@ -258,7 +302,7 @@ export default function PortalShell({
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
               >
-                <div className="avatar avatar-sm" style={{ background: accent }}>{initials}</div>
+                <div className="avatar avatar-sm">{initials}</div>
                 <span className="user-menu-name desktop-only">{user?.name?.split(' ')[0] || badgeLabel}</span>
                 <ChevronDown size={14} className="desktop-only" />
               </button>
@@ -274,7 +318,7 @@ export default function PortalShell({
                     transition={{ duration: 0.12 }}
                   >
                     <div className="user-menu-head">
-                      <div className="avatar" style={{ background: accent }}>{initials}</div>
+                      <div className="avatar">{initials}</div>
                       <div style={{ minWidth: 0 }}>
                         <div className="sb-user-name truncate">{user?.name || badgeLabel}</div>
                         <div className="text-xs text-dim truncate">{user?.email || user?.phone || badgeLabel}</div>
@@ -291,7 +335,15 @@ export default function PortalShell({
         </header>
 
         <main className="portal-main" id="main-content">
-          <div className="portal-main-inner">{children}</div>
+          <motion.div
+            key={section.to}
+            className="portal-main-inner"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {children}
+          </motion.div>
         </main>
       </div>
     </div>

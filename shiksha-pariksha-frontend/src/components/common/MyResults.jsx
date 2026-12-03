@@ -117,7 +117,7 @@ export default function MyResults({ role = 'student' }) {
         )}
       />
 
-      <div className="stats-grid mb-6">
+      <div className="stats-grid stats-grid-4 mb-6">
         <KpiCard icon={CheckCircle2} label="Tests completed" value={results.length} sub="Total attempts" accent="#5F63EA" index={0} loading={loading} />
         <KpiCard
           icon={Target}

@@ -22,7 +22,7 @@
   padding: 28px 24px;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #f8f9fd 0%, #f3f0fa 50%, #f7f8fc 100%);
+  background: linear-gradient(135deg, #EEF0FF 0%, #F5EDFF 40%, #FFEFF7 70%, #EAF6FF 100%);
   color: var(--lm-text);
 }
 
@@ -66,7 +66,7 @@
 .blob-1 {
   width: 520px;
   height: 520px;
-  background: radial-gradient(circle, rgba(186, 104, 200, 0.2), transparent 70%);
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.42), transparent 70%);
   top: -170px;
   left: -120px;
   animation: float-blob 20s ease-in-out infinite;
@@ -75,7 +75,7 @@
 .blob-2 {
   width: 480px;
   height: 480px;
-  background: radial-gradient(circle, rgba(95, 99, 234, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.34), transparent 70%);
   bottom: -160px;
   right: -100px;
   animation: float-blob 24s ease-in-out infinite reverse;
@@ -84,7 +84,7 @@
 .blob-3 {
   width: 340px;
   height: 340px;
-  background: radial-gradient(circle, rgba(255, 168, 167, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.26), transparent 70%);
   top: 42%;
   left: 44%;
   animation: float-blob 28s ease-in-out infinite 4s;
@@ -142,11 +142,15 @@
 }
 
 .showcase-title span {
-  background: linear-gradient(135deg, #5F63EA 0%, #818CF8 100%);
+  background: linear-gradient(100deg, #4F46E5 0%, #8B5CF6 30%, #D946EF 55%, #F97316 80%, #4F46E5 100%);
+  background-size: 220% 100%;
+  animation: titleFlow 7s linear infinite;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+@keyframes titleFlow { to { background-position: 220% 0; } }
 
 .showcase-subtitle {
   margin-top: 10px;
@@ -204,17 +208,21 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--lm-border);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 6px 18px -8px rgba(99, 102, 241, 0.3);
   color: var(--lm-text-secondary);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 600;
   backdrop-filter: blur(8px);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
 }
+.highlight-pill:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -8px rgba(99, 102, 241, 0.4); }
 
 .highlight-pill svg {
-  color: #4B4FD1;
+  color: #6366F1;
   flex-shrink: 0;
 }
+.highlight-pill:nth-child(2) svg { color: #DB2777; }
+.highlight-pill:nth-child(3) svg { color: #059669; }
 
 /* ── Right Auth Panel Column ──────────────────────────────────── */
 .login-panel-col {
@@ -226,6 +234,8 @@
 }
 
 .login-panel {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 470px;
   background: var(--lm-surface);
@@ -234,8 +244,22 @@
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: var(--lm-shadow-card);
   border-radius: 26px;
-  padding: 34px 32px;
+  padding: 38px 32px 34px;
   outline: 1px solid var(--lm-border);
+  box-shadow: 0 30px 70px -24px rgba(79, 70, 229, 0.35), 0 4px 16px rgba(99, 102, 241, 0.06);
+}
+
+/* rainbow strip on top of the sign-in card */
+.login-panel::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #6366F1, #A855F7, #EC4899, #F59E0B, #10B981, #0EA5E9, #6366F1);
+  background-size: 300% 100%;
+  animation: titleFlow 10s linear infinite;
 }
 
 /* Brand Header */
@@ -252,14 +276,17 @@
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  background: linear-gradient(135deg, #5F63EA 0%, #818CF8 100%);
+  background: linear-gradient(135deg, #6366F1 0%, #A855F7 60%, #EC4899 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(95, 99, 234, 0.28);
+  box-shadow: 0 12px 24px -8px rgba(168, 85, 247, 0.6);
+  animation: brandBob 4s ease-in-out infinite;
   flex-shrink: 0;
 }
+
+@keyframes brandBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-5deg); } }
 
 .brand-title {
   font-family: var(--font-heading);
@@ -311,16 +338,17 @@
   border-radius: 18px;
   background: var(--lm-surface-solid);
   border: 1.5px solid var(--lm-border);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+  transition: border-color 0.25s ease, box-shadow 0.3s ease, background-color 0.25s ease, transform 0.3s var(--ease-out);
 }
 
 .role-card:hover {
+  transform: translateY(-4px);
   border-color: var(--role-border-tint);
-  background: linear-gradient(180deg, #ffffff 0%, var(--role-tint) 100%);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+  background: linear-gradient(160deg, #ffffff 0%, var(--role-tint) 100%);
+  box-shadow: 0 18px 34px -14px color-mix(in srgb, var(--role-accent) 55%, transparent);
 }
 
 .role-card:focus-visible {
@@ -342,12 +370,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
-  transition: transform 0.25s var(--ease-out);
+  box-shadow: 0 10px 18px -6px color-mix(in srgb, var(--role-accent) 60%, transparent);
+  transition: transform 0.4s var(--ease-spring);
 }
 
 .role-card:hover .role-icon-wrap {
-  transform: scale(1.06) rotate(-3deg);
+  transform: scale(1.12) rotate(-8deg);
 }
 
 .role-arrow {
@@ -498,8 +526,8 @@
 
 .login-page input:focus {
   background: #ffffff;
-  border-color: #4B4FD1;
-  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12);
+  border-color: #8B5CF6;
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.16);
 }
 
 .login-page .input-wrap:focus-within .input-icon {

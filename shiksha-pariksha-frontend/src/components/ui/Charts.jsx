@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import './dashboard.css';
 
 /* Small, dependency-free charts. Every value is readable as text, not only by colour. */
@@ -116,12 +116,21 @@ export function ScoreRing({ value = 0, size = 108, label }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const r = 44;
   const c = 2 * Math.PI * r;
+  const gid = `rg${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <div className="ring" style={{ width: size, height: size }} role="img" aria-label={`${label || 'Score'} ${v}%`}>
       <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="50%" stopColor="#8B5CF6" />
+            <stop offset="100%" stopColor="#EC4899" />
+          </linearGradient>
+        </defs>
         <circle cx="50" cy="50" r={r} className="ring-track" />
         <circle
           cx="50" cy="50" r={r}
+          stroke={`url(#${gid})`}
           className="ring-fill"
           strokeDasharray={c}
           strokeDashoffset={c - (v / 100) * c}
