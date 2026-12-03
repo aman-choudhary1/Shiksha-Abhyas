@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import './dashboard.css';
 
 function greeting() {
@@ -30,9 +30,9 @@ export default function Hero({ name, subtitle, actions, aside }) {
     <section className="hero">
       <HeroDeco />
       <div className="hero-copy">
-        <div className="hero-date"><Sparkles size={12} /> {today}</div>
+        <div className="hero-date"><CalendarDays size={12} /> {today}</div>
         <h1>
-          {greeting()}{firstName ? `, ${firstName}` : ''} <span className="hero-wave" aria-hidden="true">👋</span>
+          {greeting()}{firstName ? `, ${firstName}` : ''}
         </h1>
         {subtitle && <p>{subtitle}</p>}
         {actions && <div className="hero-actions">{actions}</div>}
