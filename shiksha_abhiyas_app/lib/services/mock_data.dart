@@ -25,9 +25,15 @@ class MockData {
       role: UserRole.parent,
       email: 'parent@shiksha.local',
     ),
+    UserRole.parentPlus: AppUser(
+      name: 'Meena Kumar',
+      role: UserRole.parentPlus,
+      email: 'parentplus@shiksha.local',
+    ),
   };
 
-  static String demoPassword(UserRole r) => '${r.label}@123';
+  static String demoPassword(UserRole r) =>
+      '${r.label.replaceAll(' ', '')}@123';
 
   /// Profile fields (GET /api/student/profile and the users table).
   static Map<String, String> profile(UserRole r) {
@@ -44,6 +50,8 @@ class MockData {
         };
       case UserRole.parent:
         return {'Email': u.email, 'Phone': '9000000004'};
+      case UserRole.parentPlus:
+        return {'Email': u.email, 'Phone': '9000000006'};
       case UserRole.teacher:
         return {'Email': u.email, 'Phone': '9000000002'};
     }

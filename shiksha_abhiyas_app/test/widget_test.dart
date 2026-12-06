@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shiksha_abhiyas_app/screens/modules/parent_plus/plus_api.dart';
+import 'package:shiksha_abhiyas_app/screens/modules/parent_plus/result_pdf.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/tests/take_test_screen.dart';
 import 'package:shiksha_abhiyas_app/services/api_service.dart';
 import 'package:shiksha_abhiyas_app/services/local_database.dart';
@@ -94,6 +97,44 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
     },
   );
+
+  test('result card PDF builds with the subjects in it', () async {
+    final bytes = await buildResultPdf(
+      school: 'Shiksha Abhyas Model School',
+      student: 'Rahul Kumar',
+      classLabel: 'Class 10',
+      admissionNo: 'SA1001',
+      exam: ExamMarks(
+        classLevel: 10,
+        name: 'Half Yearly',
+        date: DateTime(2026, 11, 14),
+        obtained: 130,
+        max: 160,
+        percentage: 81.25,
+        subjects: const [
+          SubjectMark('Mathematics', 70, 80, 'A2'),
+          SubjectMark('Science', 60, 80, 'B1'),
+        ],
+      ),
+    );
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    expect(bytes.length, greaterThan(1500));
+    expect(
+      resultFileName(
+        'Rahul Kumar',
+        ExamMarks(
+          classLevel: 10,
+          name: 'Half Yearly',
+          date: null,
+          obtained: 1,
+          max: 1,
+          percentage: 100,
+          subjects: const [],
+        ),
+      ),
+      'Result-Rahul-Half-Yearly-Class-10.pdf',
+    );
+  });
 
   test(
     'student tests: one card per test, latest attempt, in-progress wins',
@@ -412,6 +453,289 @@ void main() {
     expect(server.count('POST /api/student/attempts/start'), 2);
     expect(find.text('0 of 2 answered'), findsOneWidget);
   });
+
+  // ── Parent Plus ───────────────────────────────────────────────────────
+  testWidgets('parent plus: separate login option on the login screen', (
+    tester,
+  ) async {
+    await openApp(tester);
+    expect(find.text('Parent Plus'), findsOneWidget);
+    await tester.tap(find.text('Parent Plus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in as Parent Plus'), findsOneWidget);
+    // Going back to a normal role works.
+    await tester.tap(find.text('Teacher'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in as Teacher'), findsOneWidget);
+  });
+
+  testWidgets('parent plus: home, attendance, diary, chat and profile', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    final dio = ApiService().dio;
+    final original = dio.httpClientAdapter;
+    dio.httpClientAdapter = server;
+    addTearDown(() => dio.httpClientAdapter = original);
+
+    await openApp(tester, as: UserRole.parentPlus);
+
+    // Home: greeting, attendance hero, diary and the feature tiles.
+    expect(find.text('Meena'), findsOneWidget);
+    expect(find.text("Rahul's attendance"), findsOneWidget);
+    expect(find.text('9 of 10 days present'), findsOneWidget);
+    expect(find.text('Rahul is in school today'), findsOneWidget);
+    expect(find.text('5-day streak'), findsOneWidget);
+    // The diary has its own tab and tile; it is not repeated on Home.
+    expect(find.text('Exercise 4.2, questions 1 to 8'), findsNothing);
+    expect(server.count('GET /api/parent/children'), greaterThanOrEqualTo(1));
+    expect(server.count('GET /api/parent-plus/children/3/overview'), 1);
+
+    // Attendance screen.
+    await tester.tap(find.text("Rahul's attendance"));
+    await tester.pumpAndSettle();
+    expect(find.text('Overall attendance'), findsOneWidget);
+    expect(find.text('9/10 days'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    // Small helpers: open a home tile (scrolling it clear of the nav bar), go back.
+    Future<void> openTile(String name) async {
+      await tester.scrollUntilVisible(
+        find.text(name),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text(name));
+      await tester.pumpAndSettle();
+      // Lift it above the floating nav bar if it is hidden behind it.
+      if (tester.getCenter(find.text(name)).dy > 690) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> back() async {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
+
+    // The sections follow the school app: same names and order.
+    // Walk down the page: each section heading appears, in this order.    final list = find.byType(Scrollable).first;    for (final section in [      'Academic Overview',      'Student Services',      'Parent Services',      'Other Services',    ]) {      await tester.scrollUntilVisible(find.text(section), 200, scrollable: list);      expect(find.text(section), findsOneWidget);    }    await tester.drag(list, const Offset(0, 3000)); // back to the top    await tester.pumpAndSettle();
+
+    // School calendar from the attendance card.
+    await tester.tap(find.text('View School Calendar'));
+    await tester.pumpAndSettle();
+    expect(find.text('School calendar'), findsOneWidget);
+    expect(find.text('Parent-Teacher Meeting'), findsWidgets);
+    await back();
+
+    // Academic Performance: pick a class, open a result, download button.
+    await openTile('Academic Performance');
+    expect(find.text('Class 10'), findsOneWidget);
+    expect(find.text('Half Yearly'), findsOneWidget);
+    expect(find.text('Annual Exam'), findsNothing);
+    await tester.tap(find.text('Class 10'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class 9').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Annual Exam'), findsOneWidget);
+    expect(find.text('Half Yearly'), findsNothing);
+    await tester.tap(find.text('Class 9'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class 10').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Half Yearly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Download result'), findsOneWidget);
+    await back();
+    await back();
+
+    await openTile('Syllabus');
+    // Summary, subject cards, term filter and the unit timeline.
+    expect(find.text('Class 10'), findsOneWidget);
+    expect(find.text('Subjects'), findsOneWidget);
+    expect(find.text('Science'), findsOneWidget);
+    expect(find.text('Real Numbers'), findsOneWidget);
+    expect(
+      find.textContaining('division lemma'),
+      findsOneWidget,
+    ); // first unit is open
+    expect(
+      find.text('Zeroes of a polynomial'),
+      findsNothing,
+    ); // the others are closed
+    await tester.tap(find.text('Polynomials'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zeroes of a polynomial'), findsOneWidget);
+    await tester.tap(find.text('Term 1').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Polynomials'), findsNothing); // filtered by term
+    await tester.tap(find.text('Science'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chemical Reactions'), findsOneWidget);
+    await back();
+
+    await openTile('Learning Feedback');
+    expect(find.text('Going well'), findsOneWidget);
+    expect(find.text('Next step'), findsOneWidget);
+    await back();
+
+    await openTile('Co-Curricular Activities');
+    expect(find.text('Inter-school Football'), findsOneWidget);
+    await back();
+
+    await openTile('Gallery');
+    expect(find.text('Annual Sports Day'), findsOneWidget);
+    await back();
+
+    // Apply Leave needs dates: the form says so instead of calling the API.
+    await openTile('Apply Leave');
+    await tester.tap(find.text('Apply for leave').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send application'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose the leave dates.'), findsOneWidget);
+    expect(server.count('POST /api/parent-plus/leaves'), 0);
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
+    await back();
+    // Diary tab.
+    await tab(tester, 'Diary');
+    expect(find.text('Exercise 4.2, questions 1 to 8'), findsOneWidget);
+    expect(find.text('Student Diary'), findsOneWidget);
+    expect(find.text('Indiscipline Activity'), findsOneWidget);
+    expect(find.text('Low Attendance'), findsOneWidget);
+    expect(find.text('Remarks'), findsNothing);
+    await tester.tap(find.text('Homework').first);
+    await tester.pumpAndSettle();
+    expect(server.count('GET /api/parent-plus/children/3/diary'), 2);
+
+    // Chat tab: open the request, read both sides, reply.
+    await tab(tester, 'Chat');
+    expect(find.text('Fee receipt for last quarter'), findsOneWidget);
+    await tester.tap(find.text('Fee receipt for last quarter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sure, it is on its way.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Thank you');
+    await tester.tap(find.byIcon(LucideIcons.send));
+    await tester.pumpAndSettle();
+    expect(server.count('POST /api/parent-plus/requests/1/messages'), 1);
+    expect((server.lastMessageBody as Map)['message'], 'Thank you');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    // Raise a new request.
+    await tester.tap(find.text('Raise a request'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send request'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please add a short subject.'), findsOneWidget);
+    expect(server.count('POST /api/parent-plus/requests'), 0);
+    await tester.enterText(find.byType(TextField).at(0), 'Bus timing');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'What time is pickup?',
+    );
+    await tester.tap(find.text('Send request'));
+    await tester.pumpAndSettle();
+    expect(server.count('POST /api/parent-plus/requests'), 1);
+    final sent = server.lastRequestBody as Map;
+    expect(sent['student_id'], 3);
+    expect(sent['subject'], 'Bus timing');
+
+    // Profile tab.
+    await tab(tester, 'Profile');
+    expect(find.text('Meena Kumar'), findsOneWidget);
+    expect(find.text('Rahul Kumar'), findsOneWidget);
+    await tester.tap(find.text('Attender'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mahesh Kumar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    // Add child: a heads-up dialog first, then the Add Child page.    await tester.scrollUntilVisible(      find.text('Add child'),      200,      scrollable: find.byType(Scrollable).first,    );    await tester.ensureVisible(find.text('Add child'));    await tester.pumpAndSettle();    await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));    await tester.pumpAndSettle();    await tester.tap(find.text('Add child'));    await tester.pumpAndSettle();    expect(find.text('Before you add another child'), findsOneWidget);    await tester.tap(find.text('Cancel'));    await tester.pumpAndSettle();    expect(find.text('Add Child'), findsNothing);    await tester.tap(find.text('Add child'));    await tester.pumpAndSettle();    await tester.tap(find.text('Add another child'));    await tester.pumpAndSettle();    expect(find.text('Add Child'), findsOneWidget);    expect(find.textContaining('Both must match the school'), findsOneWidget);    expect(find.textContaining('student ID is on your'), findsOneWidget);    await tester.tap(find.text('Add child'));    await tester.pumpAndSettle();    expect(find.text('Enter the student ID.'), findsOneWidget);
+  });
+
+  // ── Responsive: small phone, big text, tablet ───────────────────────────
+  // A RenderFlex overflow throws in tests, so walking the screens at these
+  // sizes proves nothing is cut off.
+  for (final cfg in [
+    ('small phone 320x640', const Size(320, 640), 1.0),
+    ('large text on a phone', const Size(360, 780), 1.6),
+    ('tablet 900x1280', const Size(900, 1280), 1.0),
+  ]) {
+    testWidgets('responsive: ${cfg.$1}', (tester) async {
+      final server = _FakeServer();
+      final dio = ApiService().dio;
+      final original = dio.httpClientAdapter;
+      dio.httpClientAdapter = server;
+      addTearDown(() => dio.httpClientAdapter = original);
+
+      tester.view.physicalSize = cfg.$2 * 2;
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = cfg.$3;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      addTearDown(tester.view.reset);
+
+      Future<void> start(UserRole? role) async {
+        final db = LocalDatabase();
+        await db.clear();
+        if (role != null) await db.saveLogin('test', MockData.users[role]!);
+        await tester.pumpWidget(
+          const SizedBox(),
+        ); // drop the previous app state
+        await tester.pumpWidget(const ShikshaApp());
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> scrollThrough() async {
+        final list = find.byType(Scrollable).first;
+        for (var i = 0; i < 6; i++) {
+          await tester.drag(list, const Offset(0, -500));
+          await tester.pumpAndSettle();
+        }
+        await tester.drag(list, const Offset(0, 4000));
+        await tester.pumpAndSettle();
+      }
+
+      // Login, including the Parent Plus choice.
+      await start(null);
+      expect(find.text('Welcome Back!'), findsOneWidget);
+      await tester.tap(find.text('Parent Plus'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in as Parent Plus'), findsOneWidget);
+
+      // Parent Plus: every tab and a few screens.
+      await start(UserRole.parentPlus);
+      await scrollThrough();
+      await tester.tap(find.text("Rahul's attendance"));
+      await tester.pumpAndSettle();
+      await scrollThrough();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      for (final name in ['Diary', 'Chat', 'Profile']) {
+        await tab(tester, name);
+        await scrollThrough();
+      }
+
+      // Student, teacher and parent portals.
+      for (final role in [
+        UserRole.student,
+        UserRole.teacher,
+        UserRole.parent,
+      ]) {
+        await start(role);
+        await scrollThrough();
+      }
+      // The exam screen, intro to question, at this size.      await start(UserRole.student);      await tab(tester, 'Tests');      await tester.tap(find.text('Start Practice Test'));      await tester.pumpAndSettle();      await tester.tap(find.text('Start test'));      await tester.pump(const Duration(milliseconds: 700));      await tester.pump(const Duration(milliseconds: 700));      expect(find.byTooltip('Report mistake'), findsOneWidget);      await tester.tap(find.byTooltip('Report mistake'));      for (var i = 0; i < 4; i++) {        await tester.pump(const Duration(milliseconds: 300));      }      expect(find.text('Report a mistake'), findsOneWidget);
+    });
+  }
 }
 
 /// Pretends to be the backend for the exam flow.
@@ -419,6 +743,15 @@ class _FakeServer implements HttpClientAdapter {
   final calls = <String>[];
   Object? lastAnswerBody;
   Object? lastReportBody;
+  Object? lastRequestBody;
+  Object? lastMessageBody;
+
+  /// 'YYYY-MM-DD' for today plus [offset] days.
+  static String _day(int offset) {
+    final d = DateTime.now().add(Duration(days: offset));
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
   bool failQuestionsOnce = false;
 
   int count(String call) => calls.where((c) => c == call).length;
@@ -618,6 +951,299 @@ class _FakeServer implements HttpClientAdapter {
         ];
       case 'POST /api/parent/notifications/1/read':
         body = {};
+      // Parent Plus portal.
+      case 'GET /api/parent-plus/children/3/overview':
+        body = {
+          'child': {'id': '3', 'full_name': 'Rahul Kumar'},
+          'attendance': {
+            'overall': {
+              'working_days': 10,
+              'present_days': 9,
+              'percentage': 90,
+              'counts': {'present': 9, 'absent': 1},
+            },
+            'today': 'present',
+            'streak': 5,
+          },
+          'diary': [
+            {
+              'id': '1',
+              'category': 'homework',
+              'subject': 'Mathematics',
+              'title': 'Exercise 4.2, questions 1 to 8',
+              'body': 'Solve in the notebook.',
+              'entry_date': _day(0),
+              'personal': false,
+            },
+          ],
+          'upcoming': [
+            {
+              'date': _day(3),
+              'title': 'Parent-Teacher Meeting',
+              'kind': 'meeting',
+            },
+          ],
+          'open_requests': 1,
+          'pending_leaves': 0,
+          'latest_exam': {'name': 'Half Yearly', 'percentage': 84.75},
+        };
+      case 'GET /api/parent-plus/children/3/attendance':
+        final now = DateTime.now();
+        final summary = {
+          'working_days': 10,
+          'present_days': 9,
+          'percentage': 90,
+          'counts': {'present': 9, 'absent': 1},
+        };
+        body = {
+          'month': '${now.year}-${now.month.toString().padLeft(2, '0')}',
+          'first_month': '${now.year}-${now.month.toString().padLeft(2, '0')}',
+          'overall': summary,
+          'summary': summary,
+          'days': [
+            {'date': _day(0), 'status': 'present', 'remark': null},
+          ],
+          'holidays': [],
+        };
+      case 'GET /api/parent-plus/children/3/syllabus':
+        body = {
+          'class_level': 10,
+          'subjects': [
+            {
+              'subject': 'Mathematics',
+              'units': [
+                {
+                  'unit_no': 1,
+                  'title': 'Real Numbers',
+                  'topics': ['Euclid division lemma', 'Irrational numbers'],
+                  'term': 'Term 1',
+                },
+                {
+                  'unit_no': 2,
+                  'title': 'Polynomials',
+                  'topics': ['Zeroes of a polynomial'],
+                  'term': 'Term 2',
+                },
+              ],
+            },
+            {
+              'subject': 'Science',
+              'units': [
+                {
+                  'unit_no': 1,
+                  'title': 'Chemical Reactions',
+                  'topics': ['Types of reactions'],
+                  'term': 'Term 1',
+                },
+              ],
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/feedback':
+        body = {
+          'feedback': [
+            {
+              'id': '1',
+              'subject': 'Science',
+              'teacher_name': 'Anil Verma',
+              'rating': 4,
+              'strengths': 'Asks thoughtful questions.',
+              'next_steps': 'Practise labelled diagrams.',
+              'term': 'Term 1',
+              'feedback_date': _day(-14),
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/co-curricular':
+        body = {
+          'activities': [
+            {
+              'id': '1',
+              'name': 'Inter-school Football',
+              'category': 'sports',
+              'role_or_level': 'Team member',
+              'description': 'District tournament.',
+              'activity_date': _day(-35),
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/gallery':
+        body = {
+          'photos': [
+            {
+              'id': '1',
+              'title': 'Annual Sports Day',
+              'caption': 'Races and relays.',
+              'image_url': 'https://picsum.photos/seed/sports/600/420',
+              'event_date': _day(-12),
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/calendar':
+        body = {
+          'month': 'x',
+          'events': [
+            {
+              'date': _day(0),
+              'title': 'Parent-Teacher Meeting',
+              'kind': 'meeting',
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/diary':
+        body = {
+          'entries': [
+            {
+              'id': '1',
+              'category': 'homework',
+              'subject': 'Mathematics',
+              'title': 'Exercise 4.2, questions 1 to 8',
+              'body': 'Solve in the notebook.',
+              'entry_date': _day(0),
+              'personal': false,
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/marks':
+        body = {
+          'exams': [
+            {
+              'class_level': 10,
+              'exam_name': 'Half Yearly',
+              'exam_date': _day(-20),
+              'total_obtained': 339,
+              'total_max': 400,
+              'percentage': 84.75,
+              'subjects': [
+                {
+                  'subject': 'Mathematics',
+                  'marks_obtained': 70,
+                  'max_marks': 80,
+                  'grade': 'A2',
+                },
+                {
+                  'subject': 'Science',
+                  'marks_obtained': 60,
+                  'max_marks': 80,
+                  'grade': 'B1',
+                },
+              ],
+            },
+            {
+              'class_level': 9,
+              'exam_name': 'Annual Exam',
+              'exam_date': _day(-200),
+              'total_obtained': 430,
+              'total_max': 500,
+              'percentage': 86,
+              'subjects': [
+                {
+                  'subject': 'English',
+                  'marks_obtained': 88,
+                  'max_marks': 100,
+                  'grade': 'A2',
+                },
+              ],
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/profile':
+        body = {
+          'student': {
+            'id': '3',
+            'full_name': 'Rahul Kumar',
+            'class_level': 10,
+            'section': 'A',
+            'admission_no': 'SA1001',
+            'dob': '2012-05-03',
+            'gender': 'Male',
+            'blood_group': 'B+',
+            'permanent_address': 'House 12, Raipur',
+            'class_teacher_name': 'Priya Sharma',
+            'class_teacher_phone': '9000000002',
+          },
+          'school': {
+            'id': 1,
+            'name': 'Shiksha Abhyas Model School',
+            'phone': '0771-2000000',
+          },
+        };
+      case 'GET /api/parent-plus/children/3/achievements':
+        body = {
+          'achievements': [
+            {
+              'id': '1',
+              'title': 'Science Quiz: Runner-up',
+              'description': 'Second place.',
+              'category': 'academic',
+              'awarded_on': _day(-30),
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/children/3/authorized-persons':
+        body = {
+          'persons': [
+            {
+              'id': '1',
+              'name': 'Mahesh Kumar',
+              'relation': 'Father',
+              'phone': '9000000011',
+              'address': null,
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/requests':
+        body = {
+          'requests': [
+            {
+              'id': '1',
+              'category': 'fee',
+              'subject': 'Fee receipt for last quarter',
+              'status': 'active',
+              'student_user_id': '3',
+              'student_name': 'Rahul Kumar',
+              'created_at': DateTime.now().toUtc().toIso8601String(),
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+              'last_message': 'Could you share the receipt?',
+              'last_sender': 'parent',
+            },
+          ],
+        };
+      case 'GET /api/parent-plus/requests/1':
+        body = {
+          'request': {
+            'id': '1',
+            'category': 'fee',
+            'subject': 'Fee receipt for last quarter',
+            'status': 'active',
+            'student_user_id': '3',
+            'student_name': 'Rahul Kumar',
+            'created_at': DateTime.now().toUtc().toIso8601String(),
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          },
+          'messages': [
+            {
+              'id': '1',
+              'sender': 'parent',
+              'message': 'Could you share the receipt?',
+              'created_at': DateTime.now().toUtc().toIso8601String(),
+            },
+            {
+              'id': '2',
+              'sender': 'school',
+              'message': 'Sure, it is on its way.',
+              'created_at': DateTime.now().toUtc().toIso8601String(),
+            },
+          ],
+        };
+      case 'POST /api/parent-plus/requests':
+        lastRequestBody = options.data;
+        body = {'id': '2'};
+      case 'POST /api/parent-plus/requests/1/messages':
+        lastMessageBody = options.data;
+        body = {};
+      case 'GET /api/parent-plus/leaves':
+        body = {'leaves': []};
       default:
         status = 404;
         body = {};

@@ -95,6 +95,7 @@ class _PortalShellState extends State<PortalShell> {
           ),
         ];
       case UserRole.parent:
+      case UserRole.parentPlus: // Parent Plus has its own shell (PlusShell)
         return [
           _Tab(
             'Home',

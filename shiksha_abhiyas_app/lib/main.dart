@@ -39,7 +39,33 @@ class ShikshaApp extends StatelessWidget {
         navigatorKey: Routes.navigatorKey,
         initialRoute: Routes.initialRoute,
         onGenerateRoute: Routes.generateRoute,
+        builder: _responsive,
       ),
     );
   }
+}
+
+/// Keeps every screen comfortable on any device:
+///  * on wide screens (tablets, landscape) content stays in a centred column,
+///  * very large or very small system text is limited so layouts never break.
+Widget _responsive(BuildContext context, Widget? child) {
+  final mq = MediaQuery.of(context);
+  const maxWidth = 720.0;
+  final width = mq.size.width < maxWidth ? mq.size.width : maxWidth;
+  return MediaQuery(
+    data: mq.copyWith(
+      size: Size(width, mq.size.height),
+      textScaler: mq.textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.2),
+    ),
+    child: ColoredBox(
+      color: AppColors.bg,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxWidth),
+          child: SizedBox.expand(child: child),
+        ),
+      ),
+    ),
+  );
 }

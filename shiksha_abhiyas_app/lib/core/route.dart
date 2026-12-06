@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/models.dart';
+
 import '../screens/modules/auth/login_screen.dart';
 import '../screens/modules/dashboard/portal_shell.dart';
+import '../screens/modules/parent_plus/plus_shell.dart';
 import '../screens/modules/splash_screen/splash_screen.dart';
 import '../services/local_database.dart';
 
@@ -28,7 +31,11 @@ class Routes {
       case home:
         final user = LocalDatabase().user;
         return materialPageRoute(
-          route: user == null ? const LoginScreen() : PortalShell(user: user),
+          route: user == null
+              ? const LoginScreen()
+              : user.role == UserRole.parentPlus
+              ? PlusShell(user: user)
+              : PortalShell(user: user),
         );
 
       default:

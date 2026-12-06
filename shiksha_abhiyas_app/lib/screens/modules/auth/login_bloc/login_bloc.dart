@@ -56,7 +56,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       if (response['success'] == true) {
         final data = response['data'];
         final role = UserRole.values
-            .where((r) => r.name == data['user']['role'])
+            .where((r) => r.apiName == data['user']['role'])
             .firstOrNull;
         if (role == null) {
           emit(LoginErrorState('This account can only sign in on the web.'));

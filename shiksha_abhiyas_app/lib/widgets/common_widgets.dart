@@ -1448,7 +1448,13 @@ class StatCard extends StatelessWidget {
                       child: Icon(icon, size: 19, color: Colors.white),
                     ),
                     const Spacer(),
-                    if (badge != null) AppBadge(badge!, color: color),
+                    if (badge != null)
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppBadge(badge!, color: color),
+                        ),
+                      ),
                   ],
                 ),
                 const Spacer(),

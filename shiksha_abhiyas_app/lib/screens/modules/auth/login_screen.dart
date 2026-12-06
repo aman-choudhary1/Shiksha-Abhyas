@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:shiksha_abhiyas_app/core/route.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
+import 'package:shiksha_abhiyas_app/services/mock_data.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 
@@ -62,8 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Dev convenience: the demo accounts seeded by the backend.
   void _fillDemo() {
     setState(() {
-      _identifier.text = '${_role.name}@shiksha.local';
-      _password.text = '${_role.label}@123';
+      _identifier.text = '${_role.name.toLowerCase()}@shiksha.local';
+      _password.text = MockData.demoPassword(_role);
       _fieldError = null;
     });
     context.read<LoginBloc>().add(ResetLoginEvent());
@@ -444,6 +445,11 @@ class _Sheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _RoleSelector(selected: role, onChanged: onRole),
+          const SizedBox(height: 10),
+          _PlusEntry(
+            selected: role == UserRole.parentPlus,
+            onTap: () => onRole(UserRole.parentPlus),
+          ),
           const SizedBox(height: 16),
           const Text('Email or mobile number', style: AppText.label),
           const SizedBox(height: 6),
@@ -647,7 +653,10 @@ class _RoleSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final index = _roles.indexOf(selected);
+    final chosen = _roles.contains(
+      selected,
+    ); // false while Parent Plus is chosen
+    final index = chosen ? _roles.indexOf(selected) : 0;
     final last = _roles.length - 1;
     return Container(
       height: 48,
@@ -663,20 +672,24 @@ class _RoleSelector extends StatelessWidget {
             duration: const Duration(milliseconds: 280),
             curve: Curves.easeOutCubic,
             alignment: Alignment(-1 + 2 * index / last, 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / _roles.length,
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: chosen ? 1 : 0,
+              child: FractionallySizedBox(
+                widthFactor: 1 / _roles.length,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -714,6 +727,101 @@ class _RoleSelector extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Parent Plus entry ─────────────────────────────────────────────────────
+
+/// A separate sign-in for guardians, shown under the role selector.
+class _PlusEntry extends StatelessWidget {
+  const _PlusEntry({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Parent Plus portal',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.primaryGradient : null,
+            color: selected ? null : AppColors.tint(AppColors.primary, 0.07),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? Colors.transparent : AppColors.border,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : AppColors.tint(AppColors.primary, 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  LucideIcons.sparkles,
+                  size: 18,
+                  color: selected ? Colors.white : AppColors.primaryDeep,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Parent Plus',
+                      style: TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : AppColors.ink,
+                      ),
+                    ),
+                    Text(
+                      'Attendance, diary, calendar & school chat',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: selected
+                            ? Colors.white.withValues(alpha: 0.9)
+                            : AppColors.textDim,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                selected ? LucideIcons.circleCheck : LucideIcons.chevronRight,
+                size: 20,
+                color: selected ? Colors.white : AppColors.textDim,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -14,8 +14,9 @@ class ApiConfig {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return isAndroid
-        ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
+        // ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
         // ? 'http://10.62.1.112:4000/$apiVersion'
+        ? 'http://192.168.1.7:4000/$apiVersion'
         : 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }
 
@@ -53,6 +54,33 @@ class ApiConfig {
       "/parent/materials/$id/download";
   static const parentNotifications = "/parent/notifications";
   static String parentNoticeRead(int id) => "/parent/notifications/$id/read";
+
+  // Parent Plus portal (role parent_plus). Children, report, materials and
+  // notices reuse the parent endpoints above.
+  static const _plus = "/parent-plus";
+  static String plusOverview(int c) => "$_plus/children/$c/overview";
+  static String plusAttendance(int c, String month) =>
+      "$_plus/children/$c/attendance?month=$month";
+  static String plusCalendar(String month) => "$_plus/calendar?month=$month";
+  static String plusDiary(int c, String? category) =>
+      "$_plus/children/$c/diary${category == null ? '' : '?category=$category'}";
+  static String plusMarks(int c) => "$_plus/children/$c/marks";
+  static String plusProfile(int c) => "$_plus/children/$c/profile";
+  static String plusAchievements(int c) => "$_plus/children/$c/achievements";
+  static String plusPersons(int c) => "$_plus/children/$c/authorized-persons";
+  static String plusPerson(int c, int id) =>
+      "$_plus/children/$c/authorized-persons/$id";
+  static const plusLinkChild = "$_plus/children/link";
+  static String plusSyllabus(int c) => "$_plus/children/$c/syllabus";
+  static String plusFeedback(int c) => "$_plus/children/$c/feedback";
+  static String plusActivities(int c) => "$_plus/children/$c/co-curricular";
+  static String plusGallery(int c) => "$_plus/children/$c/gallery";
+  static String plusRequests(String? status) =>
+      "$_plus/requests${status == null ? '' : '?status=$status'}";
+  static String plusRequest(int id) => "$_plus/requests/$id";
+  static String plusRequestMessages(int id) => "$_plus/requests/$id/messages";
+  static String plusRequestClose(int id) => "$_plus/requests/$id/close";
+  static const plusLeaves = "$_plus/leaves";
 
   /// Server root (no /api), where uploaded files such as study materials live.
   static String get serverOrigin => Uri.parse(baseUrl).origin;

@@ -28,6 +28,16 @@ enum UserRole {
     AppColors.parent,
     LucideIcons.users,
     [Color(0xFFF59E0B), Color(0xFFF97316)],
+  ),
+
+  /// Separate login for guardians: attendance, diary, calendar, school chat.
+  parentPlus(
+    'Parent Plus',
+    'पेरेंट प्लस',
+    'Attendance, diary, calendar & school chat',
+    AppColors.primary,
+    LucideIcons.sparkles,
+    [AppColors.primary, AppColors.primaryEnd],
   );
 
   const UserRole(
@@ -51,6 +61,9 @@ enum UserRole {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// The role name the backend uses (`users.role`).
+  String get apiName => this == parentPlus ? 'parent_plus' : name;
 
   /// Whether this role takes practice tests (student & teacher share the same flow).
   bool get takesTests => this == UserRole.student || this == UserRole.teacher;
