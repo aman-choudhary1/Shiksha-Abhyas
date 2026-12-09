@@ -17,6 +17,8 @@ const adminRoutes    = require('./routes/admin.routes');
 const teacherRoutes  = require('./routes/teacher.routes');
 const studentRoutes  = require('./routes/student.routes');
 const parentRoutes   = require('./routes/parent.routes');
+const studentPlusRoutes      = require('./routes/studentPlus.routes');
+const studentPlusAdminRoutes = require('./routes/studentPlusAdmin.routes');
 
 const app = express();
 // Number of reverse proxies in front of the API, so rate limits see the real client IP
@@ -104,10 +106,12 @@ app.get(['/api/question-imports/template', '/api/admin/question-imports/template
 
 // ── Routes ────────────────────────────────────────────────────
 app.use('/api/auth',    authRoutes);
+app.use('/api/admin/student-plus', studentPlusAdminRoutes);
 app.use('/api/admin',   adminRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/parent',  parentRoutes);
+app.use('/api/student-plus', studentPlusRoutes);
 
 // ── 404 & Error ───────────────────────────────────────────────
 app.use(notFoundHandler);
