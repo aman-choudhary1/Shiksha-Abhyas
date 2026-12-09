@@ -9,7 +9,7 @@ const bcrypt   = require('bcryptjs');
 require('dotenv').config();
 const db = require('../src/config/db');
 
-const ROLES = ['admin', 'teacher', 'student', 'parent', 'parent_plus'];
+const ROLES = ['admin', 'teacher', 'student', 'parent', 'student_plus'];
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 let hidden = false;

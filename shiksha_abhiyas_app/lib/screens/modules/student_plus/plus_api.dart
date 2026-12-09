@@ -7,7 +7,7 @@ import 'package:shiksha_abhiyas_app/services/api_service.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 
 // ─────────────────────────────────────────────────────────────────────────
-// Models for the Parent Plus portal (GET/POST /api/parent-plus/...).
+// Models for the Student Plus portal (GET/POST /api/student-plus/...).
 // ─────────────────────────────────────────────────────────────────────────
 
 double _n(Object? v) => double.tryParse('$v') ?? 0;
@@ -801,9 +801,6 @@ class PlusApi {
     'phone': phone,
     'address': address,
   });
-
-  static Future<void> removePerson(int child, int id) =>
-      _api.delete(ApiConfig.plusPerson(child, id));
 
   static Future<void> linkChild(String admissionNo, DateTime dob) => _api.post(
     ApiConfig.plusLinkChild,

@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:shiksha_abhiyas_app/screens/modules/parent_plus/plus_api.dart';
-import 'package:shiksha_abhiyas_app/screens/modules/parent_plus/result_pdf.dart';
+import 'package:shiksha_abhiyas_app/screens/modules/student_plus/plus_api.dart';
+import 'package:shiksha_abhiyas_app/screens/modules/student_plus/result_pdf.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/tests/take_test_screen.dart';
 import 'package:shiksha_abhiyas_app/services/api_service.dart';
 import 'package:shiksha_abhiyas_app/services/local_database.dart';
@@ -454,22 +454,22 @@ void main() {
     expect(find.text('0 of 2 answered'), findsOneWidget);
   });
 
-  // ── Parent Plus ───────────────────────────────────────────────────────
-  testWidgets('parent plus: separate login option on the login screen', (
+  // ── Student Plus ───────────────────────────────────────────────────────
+  testWidgets('student plus: separate login option on the login screen', (
     tester,
   ) async {
     await openApp(tester);
-    expect(find.text('Parent Plus'), findsOneWidget);
-    await tester.tap(find.text('Parent Plus'));
+    expect(find.text('Student Plus'), findsOneWidget);
+    await tester.tap(find.text('Student Plus'));
     await tester.pumpAndSettle();
-    expect(find.text('Sign in as Parent Plus'), findsOneWidget);
+    expect(find.text('Sign in as Student Plus'), findsOneWidget);
     // Going back to a normal role works.
     await tester.tap(find.text('Teacher'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in as Teacher'), findsOneWidget);
   });
 
-  testWidgets('parent plus: home, attendance, diary, chat and profile', (
+  testWidgets('student plus: home, attendance, diary, chat and profile', (
     tester,
   ) async {
     final server = _FakeServer();
@@ -478,21 +478,25 @@ void main() {
     dio.httpClientAdapter = server;
     addTearDown(() => dio.httpClientAdapter = original);
 
-    await openApp(tester, as: UserRole.parentPlus);
+    await openApp(tester, as: UserRole.studentPlus);
 
     // Home: greeting, attendance hero, diary and the feature tiles.
-    expect(find.text('Meena'), findsOneWidget);
-    expect(find.text("Rahul's attendance"), findsOneWidget);
-    expect(find.text('9 of 10 days present'), findsOneWidget);
-    expect(find.text('Rahul is in school today'), findsOneWidget);
-    expect(find.text('5-day streak'), findsOneWidget);
+    // The student is on top (name, class, school), not the parent.
+    expect(find.text('Rahul Kumar'), findsOneWidget);
+    expect(find.text('Meena'), findsNothing);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Class 10 [A]'), findsOneWidget);
+    expect(find.text('Attendance Summary'), findsOneWidget);
+    expect(find.text('Total days'), findsOneWidget);
+    expect(find.text('Present'), findsOneWidget);
+    expect(find.textContaining('streak'), findsNothing); // hidden for now
     // The diary has its own tab and tile; it is not repeated on Home.
     expect(find.text('Exercise 4.2, questions 1 to 8'), findsNothing);
     expect(server.count('GET /api/parent/children'), greaterThanOrEqualTo(1));
-    expect(server.count('GET /api/parent-plus/children/3/overview'), 1);
+    expect(server.count('GET /api/student-plus/children/3/overview'), 1);
 
     // Attendance screen.
-    await tester.tap(find.text("Rahul's attendance"));
+    await tester.tap(find.text('View details'));
     await tester.pumpAndSettle();
     expect(find.text('Overall attendance'), findsOneWidget);
     expect(find.text('9/10 days'), findsOneWidget);
@@ -526,7 +530,7 @@ void main() {
     // Walk down the page: each section heading appears, in this order.    final list = find.byType(Scrollable).first;    for (final section in [      'Academic Overview',      'Student Services',      'Parent Services',      'Other Services',    ]) {      await tester.scrollUntilVisible(find.text(section), 200, scrollable: list);      expect(find.text(section), findsOneWidget);    }    await tester.drag(list, const Offset(0, 3000)); // back to the top    await tester.pumpAndSettle();
 
     // School calendar from the attendance card.
-    await tester.tap(find.text('View School Calendar'));
+    await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
     expect(find.text('School calendar'), findsOneWidget);
     expect(find.text('Parent-Teacher Meeting'), findsWidgets);
@@ -599,7 +603,7 @@ void main() {
     await tester.tap(find.text('Send application'));
     await tester.pumpAndSettle();
     expect(find.text('Choose the leave dates.'), findsOneWidget);
-    expect(server.count('POST /api/parent-plus/leaves'), 0);
+    expect(server.count('POST /api/student-plus/leaves'), 0);
     await tester.tapAt(const Offset(10, 10)); // close the sheet
     await tester.pumpAndSettle();
     await back();
@@ -612,7 +616,7 @@ void main() {
     expect(find.text('Remarks'), findsNothing);
     await tester.tap(find.text('Homework').first);
     await tester.pumpAndSettle();
-    expect(server.count('GET /api/parent-plus/children/3/diary'), 2);
+    expect(server.count('GET /api/student-plus/children/3/diary'), 2);
 
     // Chat tab: open the request, read both sides, reply.
     await tab(tester, 'Chat');
@@ -623,7 +627,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Thank you');
     await tester.tap(find.byIcon(LucideIcons.send));
     await tester.pumpAndSettle();
-    expect(server.count('POST /api/parent-plus/requests/1/messages'), 1);
+    expect(server.count('POST /api/student-plus/requests/1/messages'), 1);
     expect((server.lastMessageBody as Map)['message'], 'Thank you');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -634,7 +638,7 @@ void main() {
     await tester.tap(find.text('Send request'));
     await tester.pumpAndSettle();
     expect(find.text('Please add a short subject.'), findsOneWidget);
-    expect(server.count('POST /api/parent-plus/requests'), 0);
+    expect(server.count('POST /api/student-plus/requests'), 0);
     await tester.enterText(find.byType(TextField).at(0), 'Bus timing');
     await tester.enterText(
       find.byType(TextField).at(1),
@@ -642,15 +646,17 @@ void main() {
     );
     await tester.tap(find.text('Send request'));
     await tester.pumpAndSettle();
-    expect(server.count('POST /api/parent-plus/requests'), 1);
+    expect(server.count('POST /api/student-plus/requests'), 1);
     final sent = server.lastRequestBody as Map;
     expect(sent['student_id'], 3);
     expect(sent['subject'], 'Bus timing');
 
     // Profile tab.
     await tab(tester, 'Profile');
-    expect(find.text('Meena Kumar'), findsOneWidget);
+    // It is the student's profile: the child's name on top, the parent only as a note.
+    expect(find.text('Student profile'), findsOneWidget);
     expect(find.text('Rahul Kumar'), findsOneWidget);
+    expect(find.textContaining('Signed in as Meena Kumar'), findsOneWidget);
     await tester.tap(find.text('Attender'));
     await tester.pumpAndSettle();
     expect(find.text('Mahesh Kumar'), findsOneWidget);
@@ -704,17 +710,17 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Login, including the Parent Plus choice.
+      // Login, including the Student Plus choice.
       await start(null);
       expect(find.text('Welcome Back!'), findsOneWidget);
-      await tester.tap(find.text('Parent Plus'));
+      await tester.tap(find.text('Student Plus'));
       await tester.pumpAndSettle();
-      expect(find.text('Sign in as Parent Plus'), findsOneWidget);
+      expect(find.text('Sign in as Student Plus'), findsOneWidget);
 
-      // Parent Plus: every tab and a few screens.
-      await start(UserRole.parentPlus);
+      // Student Plus: every tab and a few screens.
+      await start(UserRole.studentPlus);
       await scrollThrough();
-      await tester.tap(find.text("Rahul's attendance"));
+      await tester.tap(find.text('View details'));
       await tester.pumpAndSettle();
       await scrollThrough();
       await tester.tap(find.byTooltip('Back'));
@@ -951,8 +957,8 @@ class _FakeServer implements HttpClientAdapter {
         ];
       case 'POST /api/parent/notifications/1/read':
         body = {};
-      // Parent Plus portal.
-      case 'GET /api/parent-plus/children/3/overview':
+      // Student Plus portal.
+      case 'GET /api/student-plus/children/3/overview':
         body = {
           'child': {'id': '3', 'full_name': 'Rahul Kumar'},
           'attendance': {
@@ -987,7 +993,7 @@ class _FakeServer implements HttpClientAdapter {
           'pending_leaves': 0,
           'latest_exam': {'name': 'Half Yearly', 'percentage': 84.75},
         };
-      case 'GET /api/parent-plus/children/3/attendance':
+      case 'GET /api/student-plus/children/3/attendance':
         final now = DateTime.now();
         final summary = {
           'working_days': 10,
@@ -1005,7 +1011,7 @@ class _FakeServer implements HttpClientAdapter {
           ],
           'holidays': [],
         };
-      case 'GET /api/parent-plus/children/3/syllabus':
+      case 'GET /api/student-plus/children/3/syllabus':
         body = {
           'class_level': 10,
           'subjects': [
@@ -1039,7 +1045,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/feedback':
+      case 'GET /api/student-plus/children/3/feedback':
         body = {
           'feedback': [
             {
@@ -1054,7 +1060,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/co-curricular':
+      case 'GET /api/student-plus/children/3/co-curricular':
         body = {
           'activities': [
             {
@@ -1067,7 +1073,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/gallery':
+      case 'GET /api/student-plus/children/3/gallery':
         body = {
           'photos': [
             {
@@ -1079,7 +1085,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/calendar':
+      case 'GET /api/student-plus/calendar':
         body = {
           'month': 'x',
           'events': [
@@ -1090,7 +1096,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/diary':
+      case 'GET /api/student-plus/children/3/diary':
         body = {
           'entries': [
             {
@@ -1104,7 +1110,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/marks':
+      case 'GET /api/student-plus/children/3/marks':
         body = {
           'exams': [
             {
@@ -1147,7 +1153,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/profile':
+      case 'GET /api/student-plus/children/3/profile':
         body = {
           'student': {
             'id': '3',
@@ -1168,7 +1174,7 @@ class _FakeServer implements HttpClientAdapter {
             'phone': '0771-2000000',
           },
         };
-      case 'GET /api/parent-plus/children/3/achievements':
+      case 'GET /api/student-plus/children/3/achievements':
         body = {
           'achievements': [
             {
@@ -1180,7 +1186,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/children/3/authorized-persons':
+      case 'GET /api/student-plus/children/3/authorized-persons':
         body = {
           'persons': [
             {
@@ -1192,7 +1198,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/requests':
+      case 'GET /api/student-plus/requests':
         body = {
           'requests': [
             {
@@ -1209,7 +1215,7 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'GET /api/parent-plus/requests/1':
+      case 'GET /api/student-plus/requests/1':
         body = {
           'request': {
             'id': '1',
@@ -1236,13 +1242,13 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
-      case 'POST /api/parent-plus/requests':
+      case 'POST /api/student-plus/requests':
         lastRequestBody = options.data;
         body = {'id': '2'};
-      case 'POST /api/parent-plus/requests/1/messages':
+      case 'POST /api/student-plus/requests/1/messages':
         lastMessageBody = options.data;
         body = {};
-      case 'GET /api/parent-plus/leaves':
+      case 'GET /api/student-plus/leaves':
         body = {'leaves': []};
       default:
         status = 404;

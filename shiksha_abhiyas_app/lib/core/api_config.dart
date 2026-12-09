@@ -15,8 +15,8 @@ class ApiConfig {
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return isAndroid
         // ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
-        // ? 'http://10.62.1.112:4000/$apiVersion'
-        ? 'http://192.168.1.7:4000/$apiVersion'
+        ? 'http://10.62.1.112:4000/$apiVersion'
+        // ? 'http://192.168.1.7:4000/$apiVersion'
         : 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }
 
@@ -55,9 +55,9 @@ class ApiConfig {
   static const parentNotifications = "/parent/notifications";
   static String parentNoticeRead(int id) => "/parent/notifications/$id/read";
 
-  // Parent Plus portal (role parent_plus). Children, report, materials and
+  // Student Plus portal (role student_plus). Children, report, materials and
   // notices reuse the parent endpoints above.
-  static const _plus = "/parent-plus";
+  static const _plus = "/student-plus";
   static String plusOverview(int c) => "$_plus/children/$c/overview";
   static String plusAttendance(int c, String month) =>
       "$_plus/children/$c/attendance?month=$month";
@@ -68,8 +68,6 @@ class ApiConfig {
   static String plusProfile(int c) => "$_plus/children/$c/profile";
   static String plusAchievements(int c) => "$_plus/children/$c/achievements";
   static String plusPersons(int c) => "$_plus/children/$c/authorized-persons";
-  static String plusPerson(int c, int id) =>
-      "$_plus/children/$c/authorized-persons/$id";
   static const plusLinkChild = "$_plus/children/link";
   static String plusSyllabus(int c) => "$_plus/children/$c/syllabus";
   static String plusFeedback(int c) => "$_plus/children/$c/feedback";

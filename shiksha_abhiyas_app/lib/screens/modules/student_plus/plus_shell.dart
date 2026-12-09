@@ -17,7 +17,7 @@ import 'plus_profile.dart';
 import 'plus_widgets.dart';
 import 'requests_screen.dart';
 
-/// App frame for the Parent Plus login: Home, Diary, Chat and Profile.
+/// App frame for the Student Plus login: Home, Diary, Chat and Profile.
 class PlusShell extends StatefulWidget {
   const PlusShell({super.key, required this.user});
   final AppUser user;
@@ -71,7 +71,7 @@ class _PlusShellState extends State<PlusShell> {
         builder: (context, _) {
           if (_session.loading && _session.children.isEmpty) {
             return const Scaffold(
-              body: LoadingView(message: 'Opening Parent Plus…'),
+              body: LoadingView(message: 'Opening Student Plus…'),
             );
           }
           if (_session.error != null && _session.children.isEmpty) {
@@ -100,42 +100,46 @@ class _PlusShellState extends State<PlusShell> {
   Widget _frame(BuildContext context) {
     final child = _session.selected!;
     return Scaffold(
+      backgroundColor: plusBg,
       extendBody: true,
-      body: IndexedStack(
-        index: _index,
-        children: [
-          PlusHome(
-            user: widget.user,
-            session: _session,
-            goToTab: (i) => setState(() => _index = i),
-          ),
-          _Tabbed(
-            title: 'Student Diary',
-            subtitle:
-                '${child.name.split(' ').first}\'s homework, notices and updates',
-            session: _session,
-            child: DiaryView(
-              key: ValueKey('diary-${child.id}'),
-              childId: child.id,
-            ),
-          ),
-          _Tabbed(
-            title: 'School chat',
-            subtitle: 'Requests and replies',
-            session: null,
-            child: RequestsView(session: _session),
-          ),
-          _Tabbed(
-            title: 'Profile',
-            subtitle: 'You, your children and the school',
-            session: null,
-            child: PlusProfileView(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: plusPageGradient),
+        child: IndexedStack(
+          index: _index,
+          children: [
+            PlusHome(
               user: widget.user,
               session: _session,
-              onSignOut: _signOut,
+              goToTab: (i) => setState(() => _index = i),
             ),
-          ),
-        ],
+            _Tabbed(
+              title: 'Student Diary',
+              subtitle:
+                  '${child.name.split(' ').first}\'s homework, notices and updates',
+              session: _session,
+              child: DiaryView(
+                key: ValueKey('diary-${child.id}'),
+                childId: child.id,
+              ),
+            ),
+            _Tabbed(
+              title: 'School chat',
+              subtitle: 'Requests and replies',
+              session: null,
+              child: RequestsView(session: _session),
+            ),
+            _Tabbed(
+              title: 'Profile',
+              subtitle: 'Student profile',
+              session: _session,
+              child: PlusProfileView(
+                user: widget.user,
+                session: _session,
+                onSignOut: _signOut,
+              ),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: FloatNavBar(
         items: const [
@@ -145,7 +149,8 @@ class _PlusShellState extends State<PlusShell> {
           NavItem(LucideIcons.user, 'Profile'),
         ],
         index: _index,
-        gradient: AppColors.primaryGradient,
+        gradient: plusBandGradient,
+        background: plusBg,
         onTap: (i) {
           HapticFeedback.selectionClick();
           setState(() => _index = i);
@@ -155,7 +160,6 @@ class _PlusShellState extends State<PlusShell> {
   }
 }
 
-/// A tab with a large title; shows the child switcher when [session] is given.
 class _Tabbed extends StatelessWidget {
   const _Tabbed({
     required this.title,
@@ -172,33 +176,38 @@ class _Tabbed extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppText.h1.copyWith(fontSize: 28, height: 1.1),
+        PlusBand(
+          bottom: 18,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: AppText.heading,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                    height: 1.15,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: AppText.bodyText.copyWith(fontSize: 13),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                ),
+              ],
             ),
           ),
         ),
         if (session != null) ...[
+          const SizedBox(height: 12),
           ChildSwitcher(session: session!),
-          if (session!.children.length > 1) const SizedBox(height: 8),
+          if (session!.children.length > 1) const SizedBox(height: 4),
         ],
+        if (session == null) const SizedBox(height: 10),
         Expanded(child: child),
       ],
     );

@@ -31,9 +31,9 @@ enum UserRole {
   ),
 
   /// Separate login for guardians: attendance, diary, calendar, school chat.
-  parentPlus(
-    'Parent Plus',
-    'पेरेंट प्लस',
+  studentPlus(
+    'Student Plus',
+    'स्टूडेंट प्लस',
     'Attendance, diary, calendar & school chat',
     AppColors.primary,
     LucideIcons.sparkles,
@@ -63,7 +63,7 @@ enum UserRole {
   );
 
   /// The role name the backend uses (`users.role`).
-  String get apiName => this == parentPlus ? 'parent_plus' : name;
+  String get apiName => this == studentPlus ? 'student_plus' : name;
 
   /// Whether this role takes practice tests (student & teacher share the same flow).
   bool get takesTests => this == UserRole.student || this == UserRole.teacher;

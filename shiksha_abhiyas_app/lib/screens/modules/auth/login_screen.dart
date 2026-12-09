@@ -447,8 +447,8 @@ class _Sheet extends StatelessWidget {
           _RoleSelector(selected: role, onChanged: onRole),
           const SizedBox(height: 10),
           _PlusEntry(
-            selected: role == UserRole.parentPlus,
-            onTap: () => onRole(UserRole.parentPlus),
+            selected: role == UserRole.studentPlus,
+            onTap: () => onRole(UserRole.studentPlus),
           ),
           const SizedBox(height: 16),
           const Text('Email or mobile number', style: AppText.label),
@@ -655,7 +655,7 @@ class _RoleSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final chosen = _roles.contains(
       selected,
-    ); // false while Parent Plus is chosen
+    ); // false while Student Plus is chosen
     final index = chosen ? _roles.indexOf(selected) : 0;
     final last = _roles.length - 1;
     return Container(
@@ -732,7 +732,7 @@ class _RoleSelector extends StatelessWidget {
   }
 }
 
-// ── Parent Plus entry ─────────────────────────────────────────────────────
+// ── Student Plus entry ─────────────────────────────────────────────────────
 
 /// A separate sign-in for guardians, shown under the role selector.
 class _PlusEntry extends StatelessWidget {
@@ -745,7 +745,7 @@ class _PlusEntry extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Parent Plus portal',
+      label: 'Student Plus portal',
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -792,7 +792,7 @@ class _PlusEntry extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Parent Plus',
+                      'Student Plus',
                       style: TextStyle(
                         fontFamily: AppText.heading,
                         fontSize: 14.5,

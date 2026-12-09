@@ -1580,11 +1580,14 @@ class _PaletteState extends State<_Palette> {
                         child: Text('No questions here.', style: AppText.small),
                       ),
                     )
-                  : GridView.count(
+                  : GridView(
                       shrinkWrap: true,
-                      crossAxisCount: 5,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 62,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                          ),
                       padding: const EdgeInsets.only(top: 4),
                       children: [for (final i in shown) _cell(i)],
                     ),

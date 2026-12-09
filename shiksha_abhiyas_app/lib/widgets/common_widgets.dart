@@ -6,6 +6,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
+
+import 'package:shiksha_abhiyas_app/core/responsive.dart';
+
 import '../theme/app_theme.dart';
 
 /// Bottom space so scrolling content clears the floating nav bar.
@@ -205,14 +208,15 @@ class IconChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.sz(size);
     return Container(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       decoration: BoxDecoration(
         color: AppColors.tint(color, 0.13),
-        borderRadius: BorderRadius.circular(size * 0.34),
+        borderRadius: BorderRadius.circular(s * 0.34),
       ),
-      child: Icon(icon, color: color, size: size * 0.5),
+      child: Icon(icon, color: color, size: s * 0.5),
     );
   }
 }
@@ -496,6 +500,9 @@ class ScoreRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = percentage.clamp(0, 100).toDouble();
+    final rs = context.rs;
+    final size = this.size * rs;
+    final thickness = this.thickness * rs;
     return SizedBox(
       width: size,
       height: size,
@@ -770,11 +777,15 @@ class FloatNavBar extends StatelessWidget {
     required this.index,
     required this.onTap,
     required this.gradient,
+    this.background = AppColors.bg,
   });
   final List<NavItem> items;
   final int index;
   final ValueChanged<int> onTap;
   final LinearGradient gradient;
+
+  /// The page colour the bar fades into.
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
@@ -784,9 +795,9 @@ class FloatNavBar extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.bg.withValues(alpha: 0),
-            AppColors.bg.withValues(alpha: 0.94),
-            AppColors.bg,
+            background.withValues(alpha: 0),
+            background.withValues(alpha: 0.94),
+            background,
           ],
           stops: const [0, 0.4, 1],
         ),
@@ -811,7 +822,7 @@ class FloatNavBar extends StatelessWidget {
               child: BackdropFilter(
                 filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Container(
-                  height: 74,
+                  height: context.sz(74).clamp(70.0, 84.0),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 8,
@@ -1502,9 +1513,10 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.sz(size);
     return Container(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: AppColors.primaryGradient,
@@ -1514,7 +1526,7 @@ class UserAvatar extends StatelessWidget {
         user.name.characters.first.toUpperCase(),
         style: TextStyle(
           fontFamily: AppText.heading,
-          fontSize: size * 0.42,
+          fontSize: s * 0.42,
           fontWeight: FontWeight.w700,
           color: Colors.white,
         ),

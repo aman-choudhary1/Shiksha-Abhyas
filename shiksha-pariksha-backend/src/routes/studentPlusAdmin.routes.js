@@ -4,9 +4,9 @@ const ApiResponse = require('../utils/apiResponse');
 const db          = require('../config/db');
 
 /**
- * Admin tools that feed the Parent Plus portal: mark attendance, post diary
+ * Admin tools that feed the Student Plus portal: mark attendance, post diary
  * entries and calendar events, enter marks, answer requests and decide leaves.
- * Mounted at /api/admin/parent-plus.
+ * Mounted at /api/admin/student-plus.
  */
 const router = express.Router();
 router.use(authenticate, authorize('admin'));

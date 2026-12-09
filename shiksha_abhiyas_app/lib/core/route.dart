@@ -4,7 +4,7 @@ import '../models/models.dart';
 
 import '../screens/modules/auth/login_screen.dart';
 import '../screens/modules/dashboard/portal_shell.dart';
-import '../screens/modules/parent_plus/plus_shell.dart';
+import '../screens/modules/student_plus/plus_shell.dart';
 import '../screens/modules/splash_screen/splash_screen.dart';
 import '../services/local_database.dart';
 
@@ -33,7 +33,7 @@ class Routes {
         return materialPageRoute(
           route: user == null
               ? const LoginScreen()
-              : user.role == UserRole.parentPlus
+              : user.role == UserRole.studentPlus
               ? PlusShell(user: user)
               : PortalShell(user: user),
         );

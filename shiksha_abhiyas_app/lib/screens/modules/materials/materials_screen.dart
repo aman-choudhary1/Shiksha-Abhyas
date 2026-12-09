@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shiksha_abhiyas_app/core/api_config.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/services/api_service.dart';
+import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 
@@ -116,13 +117,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                           kNavClearance,
                         ),
                         itemCount: items.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
-                              mainAxisExtent: 214,
-                            ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: context.cardColumns,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
+                          mainAxisExtent: context.fit(166, 48),
+                        ),
                         itemBuilder: (_, i) => FadeIn(
                           index: i.clamp(0, 4),
                           child: _MaterialTile(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:shiksha_abhiyas_app/models/models.dart';
+import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 
@@ -84,7 +85,7 @@ class TestTakerDashboard extends StatelessWidget {
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  mainAxisExtent: 148,
+                  mainAxisExtent: context.fit(112, 36),
                   children: [
                     StatCard(
                       icon: LucideIcons.clipboardList,

@@ -344,7 +344,7 @@ class _ResultDetailScreenState extends State<ResultDetailScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               children: [
                 FadeIn(
-                  child: InkCard(
+                  child: SoftCard(
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [

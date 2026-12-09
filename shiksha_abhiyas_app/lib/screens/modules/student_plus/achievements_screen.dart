@@ -44,7 +44,7 @@ class AchievementsScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               FadeIn(
-                child: InkCard(
+                child: SoftCard(
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [

@@ -4,8 +4,8 @@ const ApiResponse = require('../utils/apiResponse');
 const db          = require('../config/db');
 
 const router = express.Router();
-// Parent Plus accounts use the same report, materials and notices.
-router.use(authenticate, authorize('parent', 'parent_plus'));
+// Student Plus accounts use the same report, materials and notices.
+router.use(authenticate, authorize('parent', 'student_plus'));
 
 // GET /api/parent/children — list linked children
 router.get('/children', async (req, res, next) => {
@@ -131,7 +131,7 @@ router.get('/notifications', async (req, res, next) => {
         WHERE n.target_role = ANY($2)
         ORDER BY n.is_important DESC, n.created_at DESC
         LIMIT 50`,
-      [req.user.id, req.user.role === 'parent_plus' ? ['parent','parent_plus','all'] : ['parent','all']]
+      [req.user.id, req.user.role === 'student_plus' ? ['parent','student_plus','all'] : ['parent','all']]
     );
     return ApiResponse.success(res, r.rows, 'Notifications fetched');
   } catch (err) { next(err); }

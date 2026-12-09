@@ -2,13 +2,97 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 
 import 'plus_api.dart';
 
-/// Frame for a screen opened from the portal: back button, title, content.
+/// The blue header band that gives every screen the same identity.
+/// The login's blue gradient (avatars, nav, main buttons).
+const plusBandGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [AppColors.primary, AppColors.primaryEnd],
+);
+
+/// Soft header: sky blue, lavender and a touch of peach, as on the login.
+const plusHeaderGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFD9E6FF), Color(0xFFE6EEFF), Color(0xFFFFEEE2)],
+  stops: [0.0, 0.55, 1.0],
+);
+
+/// Page background: the same colours, gently fading from top to bottom.
+const plusPageGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFFF1F5FF), Color(0xFFF8FAFE), Color(0xFFFBFCFF)],
+  stops: [0.0, 0.35, 1.0],
+);
+
+/// The colour the page fades to at the bottom (the nav bar blends into it).
+const plusBg = Color(0xFFFBFCFF);
+
+/// Header band: the soft login gradient with faint rings, dark text on top.
+class PlusBand extends StatelessWidget {
+  const PlusBand({
+    super.key,
+    required this.child,
+    this.bottom = 18,
+    this.horizontal = 16,
+  });
+  final Widget child;
+  final double bottom;
+  final double horizontal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: plusHeaderGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: CustomPaint(
+        painter: const _Rings(),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            horizontal,
+            MediaQuery.paddingOf(context).top + 10,
+            horizontal,
+            bottom,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _Rings extends CustomPainter {
+  const _Rings();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..color = AppColors.primary.withValues(alpha: 0.14);
+    final c = Offset(size.width * 0.92, size.height * 0.12);
+    for (final r in [60.0, 100.0, 140.0]) {
+      canvas.drawCircle(c, r, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// Frame for a screen opened from the portal: blue band with a back button
+/// and title, then the content.
 class PlusPage extends StatelessWidget {
   const PlusPage({
     super.key,
@@ -29,43 +113,73 @@ class PlusPage extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
+        backgroundColor: plusBg,
         floatingActionButton: floating,
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        body: Column(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: plusPageGradient),
+          child: Column(
+            children: [
+              PlusBand(
+                bottom: 16,
+                horizontal: 6,
                 child: Row(
                   children: [
                     IconButton(
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(LucideIcons.arrowLeft),
+                      icon: const Icon(
+                        LucideIcons.arrowLeft,
+                        color: AppColors.ink,
+                      ),
                     ),
+                    const SizedBox(width: 2),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             title,
-                            style: AppText.h2,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppText.heading,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
                           ),
                           if (subtitle != null)
-                            Text(subtitle!, style: AppText.small),
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    ...actions,
+                    IconButtonTheme(
+                      data: IconButtonThemeData(
+                        style: IconButton.styleFrom(
+                          foregroundColor: AppColors.primaryDeep,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: actions,
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-            Expanded(child: child),
-          ],
+              const SizedBox(height: 10),
+              Expanded(child: child),
+            ],
+          ),
         ),
       ),
     );
@@ -155,24 +269,25 @@ class ChildAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.sz(size);
     final parts = name.trim().split(RegExp(r'\s+'));
     final initials = parts.length > 1
         ? '${parts.first[0]}${parts.last[0]}'
         : parts.first.substring(0, parts.first.length.clamp(0, 2));
     return Container(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        gradient: AppColors.primaryGradient,
-        shape: BoxShape.circle,
+      decoration: BoxDecoration(
+        gradient: plusBandGradient,
+        borderRadius: BorderRadius.circular(s * 0.28),
       ),
       child: Text(
         initials.toUpperCase(),
         style: TextStyle(
           fontFamily: AppText.heading,
           fontWeight: FontWeight.w700,
-          fontSize: size * 0.36,
+          fontSize: s * 0.36,
           color: Colors.white,
         ),
       ),
@@ -459,7 +574,7 @@ Future<T?> showPlusSheet<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
-/// Standard text field look used in the Parent Plus forms.
+/// Standard text field look used in the Student Plus forms.
 InputDecoration plusField(String hint, {IconData? icon}) => InputDecoration(
   hintText: hint,
   prefixIcon: icon == null
@@ -507,34 +622,37 @@ class ChildPicker extends StatelessWidget {
   }
 }
 
-/// Soft accent colours that give each feature its own personality while the
-/// brand blue stays the main colour. Looked up by feature or category name
-/// (not case sensitive).
+/// Colour families per home section (related hues inside each), plus the
+/// request categories. Looked up by feature name (not case sensitive).
 Color plusAccent(String key) => switch (key.toLowerCase()) {
-  'achievements' => const Color(0xFFEAB308),
-  'syllabus' => const Color(0xFF14B8A6),
-  'attendance' => const Color(0xFF22C55E),
-  'student diary' => const Color(0xFF4F86F7),
-  'learning feedback' => const Color(0xFFEC4899),
-  'academic performance' => const Color(0xFF8B5CF6),
-  'apply leave' => const Color(0xFFF43F5E),
-  'circular / announcement' => const Color(0xFF14B8A6),
-  'student support material' => const Color(0xFFF97316),
-  'co-curricular activities' => const Color(0xFF22C55E),
-  'request' => const Color(0xFFF59E0B),
-  'school communication' => const Color(0xFF6366F1),
-  'attender' => const Color(0xFF06B6D4),
-  'gallery' => const Color(0xFFEC4899),
-  'school contact' => const Color(0xFF0EA5E9),
-  'calendar' => const Color(0xFFF59E0B),
-  'personal info' => const Color(0xFF4F86F7),
-  'add child' => const Color(0xFF22C55E),
+  // Academic Overview: blue to violet
+  'achievements' => const Color(0xFF3F6FE8),
+  'syllabus' => const Color(0xFF5B5BE6),
+  'attendance' => const Color(0xFF2E8AE6),
+  'student diary' => const Color(0xFF7C5CE0),
+  'learning feedback' => const Color(0xFFA855D8),
+  'academic performance' => const Color(0xFF4F6FE8),
+  'personal info' => const Color(0xFF3B6FE0),
+  'calendar' => const Color(0xFF2E8AE6),
+  // Student Services: teal to green
+  'apply leave' => const Color(0xFF0E9F8E),
+  'circular / announcement' => const Color(0xFF1AA3CC),
+  'student support material' => const Color(0xFF2FA86A),
+  'co-curricular activities' => const Color(0xFF5BAA2F),
+  // Parent Services: amber to rose
+  'request' => const Color(0xFFEE8A0C),
+  'school communication' => const Color(0xFFE8662E),
+  'attender' => const Color(0xFFE0455B),
+  'add child' => const Color(0xFFEE8A0C),
+  // Other Services: pink to purple
+  'gallery' => const Color(0xFFD9489A),
+  'school contact' => const Color(0xFF8E5CE0),
   // Request categories
-  'general' => const Color(0xFF6366F1),
-  'academic' => const Color(0xFF8B5CF6),
-  'fee' => const Color(0xFFF59E0B),
-  'transport' => const Color(0xFF06B6D4),
-  'health' => const Color(0xFFF43F5E),
+  'general' => const Color(0xFF3B6FE0),
+  'academic' => const Color(0xFF7C5CE0),
+  'fee' => const Color(0xFFF08A00),
+  'transport' => const Color(0xFF0E9F8E),
+  'health' => const Color(0xFFE0455B),
   _ => AppColors.primary,
 };
 
@@ -547,7 +665,7 @@ class TintCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(14),
-    this.radius = 22,
+    this.radius = 18,
   });
   final Color color;
   final Widget child;
@@ -572,7 +690,7 @@ class TintCard extends StatelessWidget {
   }
 }
 
-/// White rounded icon bubble that sits on a [TintCard].
+/// White rounded chip with a coloured icon; sits on a pastel card.
 class IconBubble extends StatelessWidget {
   const IconBubble(this.icon, this.color, {super.key, this.size = 44});
   final IconData icon;
@@ -581,14 +699,48 @@ class IconBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.sz(size);
     return Container(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.36),
+        borderRadius: BorderRadius.circular(s * 0.32),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.10),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Icon(icon, size: size * 0.5, color: color),
+      child: Icon(icon, size: s * 0.5, color: color),
+    );
+  }
+}
+
+/// Plain white card with a thin border and a soft shadow, for headers and
+/// summaries.
+class SoftCard extends StatelessWidget {
+  const SoftCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppShadows.card,
+      ),
+      child: child,
     );
   }
 }

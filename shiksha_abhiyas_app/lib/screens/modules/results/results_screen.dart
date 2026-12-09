@@ -5,6 +5,7 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 
 import '../student/student_data.dart';
 
+import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 
@@ -76,7 +77,7 @@ class ResultsScreen extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            mainAxisExtent: 148,
+            mainAxisExtent: context.fit(112, 36),
             children: [
               StatCard(
                 icon: LucideIcons.circleCheck,
@@ -99,7 +100,7 @@ class ResultsScreen extends StatelessWidget {
         FadeIn(
           index: 1,
           child: SizedBox(
-            height: 148,
+            height: context.fit(112, 36),
             child: StatCard(
               icon: LucideIcons.trophy,
               color: AppColors.rose,

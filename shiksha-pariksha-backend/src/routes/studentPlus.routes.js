@@ -5,14 +5,14 @@ const ApiResponse = require('../utils/apiResponse');
 const db          = require('../config/db');
 
 /**
- * Parent Plus portal API (role: parent_plus).
+ * Student Plus portal API (role: student_plus).
  *
  * Children come from the existing parent_student_links table, so the existing
  * /api/parent/* endpoints (report, materials, notices) work for this role too.
  * Dates are returned as plain 'YYYY-MM-DD' strings.
  */
 const router = express.Router();
-router.use(authenticate, authorize('parent_plus'));
+router.use(authenticate, authorize('student_plus'));
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
 
@@ -131,7 +131,7 @@ async function diaryFor(studentId, category, limit = 60) {
 }
 
 // ── Home overview ─────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/overview
+// GET /api/student-plus/children/:id/overview
 router.get('/children/:id/overview', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
 
@@ -200,7 +200,7 @@ router.get('/children/:id/overview', wrap(async (req, res) => {
 }));
 
 // ── Attendance ────────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/attendance?month=2026-12
+// GET /api/student-plus/children/:id/attendance?month=2026-12
 router.get('/children/:id/attendance', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const range = monthRange(req.query.month);
@@ -228,7 +228,7 @@ router.get('/children/:id/attendance', wrap(async (req, res) => {
 }));
 
 // ── School calendar ───────────────────────────────────────────
-// GET /api/parent-plus/calendar?month=2026-12
+// GET /api/student-plus/calendar?month=2026-12
 router.get('/calendar', wrap(async (req, res) => {
   const range = monthRange(req.query.month);
   return ApiResponse.success(res, {
@@ -238,7 +238,7 @@ router.get('/calendar', wrap(async (req, res) => {
 }));
 
 // ── Diary ─────────────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/diary?category=homework
+// GET /api/student-plus/children/:id/diary?category=homework
 router.get('/children/:id/diary', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const category = req.query.category ? String(req.query.category) : null;
@@ -249,7 +249,7 @@ router.get('/children/:id/diary', wrap(async (req, res) => {
 }));
 
 // ── Marks & grades ────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/marks
+// GET /api/student-plus/children/:id/marks
 router.get('/children/:id/marks', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -292,7 +292,7 @@ router.get('/children/:id/marks', wrap(async (req, res) => {
 }));
 
 // ── Child profile + school ────────────────────────────────────
-// GET /api/parent-plus/children/:id/profile
+// GET /api/student-plus/children/:id/profile
 router.get('/children/:id/profile', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -311,7 +311,7 @@ router.get('/children/:id/profile', wrap(async (req, res) => {
 }));
 
 // ── Achievements ──────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/achievements
+// GET /api/student-plus/children/:id/achievements
 router.get('/children/:id/achievements', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -323,7 +323,7 @@ router.get('/children/:id/achievements', wrap(async (req, res) => {
 }));
 
 // ── Authorised pick-up persons ────────────────────────────────
-// GET /api/parent-plus/children/:id/authorized-persons
+// GET /api/student-plus/children/:id/authorized-persons
 router.get('/children/:id/authorized-persons', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -334,7 +334,7 @@ router.get('/children/:id/authorized-persons', wrap(async (req, res) => {
   return ApiResponse.success(res, { persons: r.rows }, 'Authorised persons fetched');
 }));
 
-// POST /api/parent-plus/children/:id/authorized-persons { name, relation, phone?, address? }
+// POST /api/student-plus/children/:id/authorized-persons { name, relation, phone?, address? }
 router.post('/children/:id/authorized-persons', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const name = text(req.body.name, 120);
@@ -355,21 +355,9 @@ router.post('/children/:id/authorized-persons', wrap(async (req, res) => {
   return ApiResponse.created(res, r.rows[0], 'Person added');
 }));
 
-// DELETE /api/parent-plus/children/:id/authorized-persons/:personId
-router.delete('/children/:id/authorized-persons/:personId', wrap(async (req, res) => {
-  const id = await assertLinked(req.user.id, req.params.id);
-  const r = await db.query(
-    `UPDATE pp_authorized_persons SET is_active = FALSE
-      WHERE id = $1 AND student_user_id = $2 AND is_active = TRUE`,
-    [parseInt(req.params.personId, 10) || 0, id]
-  );
-  if (!r.rowCount) return ApiResponse.notFound(res, 'Person not found');
-  return ApiResponse.success(res, null, 'Person removed');
-}));
-
 
 // ── Syllabus ──────────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/syllabus
+// GET /api/student-plus/children/:id/syllabus
 router.get('/children/:id/syllabus', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -395,7 +383,7 @@ router.get('/children/:id/syllabus', wrap(async (req, res) => {
 }));
 
 // ── Learning feedback ─────────────────────────────────────────
-// GET /api/parent-plus/children/:id/feedback
+// GET /api/student-plus/children/:id/feedback
 router.get('/children/:id/feedback', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -409,7 +397,7 @@ router.get('/children/:id/feedback', wrap(async (req, res) => {
 }));
 
 // ── Co-curricular activities ──────────────────────────────────
-// GET /api/parent-plus/children/:id/co-curricular
+// GET /api/student-plus/children/:id/co-curricular
 router.get('/children/:id/co-curricular', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -423,7 +411,7 @@ router.get('/children/:id/co-curricular', wrap(async (req, res) => {
 }));
 
 // ── Gallery ───────────────────────────────────────────────────
-// GET /api/parent-plus/children/:id/gallery — whole-school and the child's class photos
+// GET /api/student-plus/children/:id/gallery — whole-school and the child's class photos
 router.get('/children/:id/gallery', wrap(async (req, res) => {
   const id = await assertLinked(req.user.id, req.params.id);
   const r = await db.query(
@@ -447,7 +435,7 @@ const linkLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// POST /api/parent-plus/children/link { admission_no, dob: 'YYYY-MM-DD' }
+// POST /api/student-plus/children/link { admission_no, dob: 'YYYY-MM-DD' }
 router.post('/children/link', linkLimiter, wrap(async (req, res) => {
   const admissionNo = text(req.body.admission_no, 30);
   const dob = text(req.body.dob, 10);
@@ -472,7 +460,7 @@ router.post('/children/link', linkLimiter, wrap(async (req, res) => {
 }));
 
 // ── School communication (requests) ───────────────────────────
-// GET /api/parent-plus/requests?status=active
+// GET /api/student-plus/requests?status=active
 router.get('/requests', wrap(async (req, res) => {
   const status = req.query.status ? String(req.query.status) : null;
   if (status && !['active', 'resolved', 'closed'].includes(status)) throw fail('Unknown status');
@@ -498,7 +486,7 @@ router.get('/requests', wrap(async (req, res) => {
   return ApiResponse.success(res, { requests: r.rows }, 'Requests fetched');
 }));
 
-// POST /api/parent-plus/requests { student_id, category, subject, message }
+// POST /api/student-plus/requests { student_id, category, subject, message }
 router.post('/requests', wrap(async (req, res) => {
   const studentId = await assertLinked(req.user.id, req.body.student_id);
   const category = CATEGORIES.includes(req.body.category) ? req.body.category : 'general';
@@ -540,7 +528,7 @@ async function ownRequest(parentId, requestId) {
   return r.rows[0] || null;
 }
 
-// GET /api/parent-plus/requests/:id — the request with its messages
+// GET /api/student-plus/requests/:id — the request with its messages
 router.get('/requests/:id', wrap(async (req, res) => {
   const request = await ownRequest(req.user.id, req.params.id);
   if (!request) return ApiResponse.notFound(res, 'Request not found');
@@ -552,7 +540,7 @@ router.get('/requests/:id', wrap(async (req, res) => {
   return ApiResponse.success(res, { request, messages: m.rows }, 'Request fetched');
 }));
 
-// POST /api/parent-plus/requests/:id/messages { message }
+// POST /api/student-plus/requests/:id/messages { message }
 router.post('/requests/:id/messages', wrap(async (req, res) => {
   const request = await ownRequest(req.user.id, req.params.id);
   if (!request) return ApiResponse.notFound(res, 'Request not found');
@@ -568,7 +556,7 @@ router.post('/requests/:id/messages', wrap(async (req, res) => {
   return ApiResponse.created(res, null, 'Message sent');
 }));
 
-// POST /api/parent-plus/requests/:id/close
+// POST /api/student-plus/requests/:id/close
 router.post('/requests/:id/close', wrap(async (req, res) => {
   const request = await ownRequest(req.user.id, req.params.id);
   if (!request) return ApiResponse.notFound(res, 'Request not found');
@@ -577,7 +565,7 @@ router.post('/requests/:id/close', wrap(async (req, res) => {
 }));
 
 // ── Leave applications ────────────────────────────────────────
-// GET /api/parent-plus/leaves
+// GET /api/student-plus/leaves
 router.get('/leaves', wrap(async (req, res) => {
   const r = await db.query(
     `SELECT l.id, l.student_user_id, u.full_name AS student_name,
@@ -591,7 +579,7 @@ router.get('/leaves', wrap(async (req, res) => {
   return ApiResponse.success(res, { leaves: r.rows }, 'Leaves fetched');
 }));
 
-// POST /api/parent-plus/leaves { student_id, from_date, to_date, reason }
+// POST /api/student-plus/leaves { student_id, from_date, to_date, reason }
 router.post('/leaves', wrap(async (req, res) => {
   const studentId = await assertLinked(req.user.id, req.body.student_id);
   const from = text(req.body.from_date, 10);

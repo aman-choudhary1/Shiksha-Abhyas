@@ -142,7 +142,7 @@ class AuthService {
    * Admin-only: create admin or teacher account
    */
   static async adminCreateUser({ full_name, email, phone, password, role }, createdBy) {
-    const allowedRoles = ['teacher', 'student', 'parent', 'parent_plus', 'admin'];
+    const allowedRoles = ['teacher', 'student', 'parent', 'student_plus', 'admin'];
     if (!allowedRoles.includes(role)) {
       const err = new Error(`Invalid role`);
       err.statusCode = 400;

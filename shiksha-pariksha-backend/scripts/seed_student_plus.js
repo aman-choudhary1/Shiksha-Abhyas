@@ -1,13 +1,13 @@
 /**
- * Demo data for the Parent Plus portal.
+ * Demo data for the Student Plus portal.
  *
- * Creates a Parent Plus guardian linked to the two demo students and fills
+ * Creates a Student Plus guardian linked to the two demo students and fills
  * attendance, calendar, diary, marks, requests, leaves, pick-up persons and
  * achievements around today's date. Safe to run again: it refreshes the
  * demo rows for these two students and leaves everything else alone.
  *
  * Needs: npm run migrate  (migration 009) and npm run seed  (demo students).
- * Usage: npm run seed:parent-plus
+ * Usage: npm run seed:student-plus
  */
 const bcrypt = require('bcryptjs');
 require('dotenv').config();
@@ -15,9 +15,9 @@ const db = require('../src/config/db');
 
 const PARENT = {
   full_name: 'Meena Kumar',
-  email: 'parentplus@shiksha.local',
+  email: 'studentplus@shiksha.local',
   phone: '9000000006',
-  password: 'ParentPlus@123',
+  password: 'StudentPlus@123',
 };
 
 const CHILDREN = [
@@ -51,8 +51,13 @@ async function main() {
   today.setHours(0, 0, 0, 0);
 
   // ── People ──────────────────────────────────────────────────
-  const parentId = await ensureUser(PARENT, 'parent_plus');
-  await db.query(`UPDATE users SET role = 'parent_plus' WHERE id = $1 AND role = 'parent_plus'`, [parentId]);
+  const parentId = await ensureUser(PARENT, 'student_plus');
+  // The demo login always has the documented password (also for an account
+  // that already existed under the old name).
+  await db.query(
+    `UPDATE users SET password_hash = $2, role = 'student_plus', is_active = TRUE WHERE id = $1`,
+    [parentId, await bcrypt.hash(PARENT.password, 10)]
+  );
 
   const kids = [];
   for (const c of CHILDREN) {
@@ -83,7 +88,7 @@ async function main() {
   await db.query('DELETE FROM pp_diary WHERE student_user_id = ANY($1)', [ids]);
   await db.query(`DELETE FROM pp_diary WHERE created_by IS NULL AND class_level = 10 AND section = 'A'`);
   await db.query(
-    `DELETE FROM notifications WHERE created_by IS NULL AND target_role = 'parent_plus'`
+    `DELETE FROM notifications WHERE created_by IS NULL AND target_role = 'student_plus'`
   );
 
   // ── School ──────────────────────────────────────────────────
@@ -361,12 +366,12 @@ async function main() {
   // ── Circulars (shown under Notices) ─────────────────────────
   await db.query(
     `INSERT INTO notifications (title, body, is_important, target_role) VALUES
-       ('Winter vacation schedule', 'The school will remain closed from 26 December to 3 January. Classes resume on 4 January.', TRUE, 'parent_plus'),
-       ('Parent-Teacher Meeting', 'The meeting is next week at 10 am. Please meet the class teacher for the progress report.', FALSE, 'parent_plus'),
-       ('Annual Day rehearsal', 'Students taking part should stay back until 3:30 pm on rehearsal days.', FALSE, 'parent_plus')`
+       ('Winter vacation schedule', 'The school will remain closed from 26 December to 3 January. Classes resume on 4 January.', TRUE, 'student_plus'),
+       ('Parent-Teacher Meeting', 'The meeting is next week at 10 am. Please meet the class teacher for the progress report.', FALSE, 'student_plus'),
+       ('Annual Day rehearsal', 'Students taking part should stay back until 3:30 pm on rehearsal days.', FALSE, 'student_plus')`
   );
 
-  console.log('\n  ✅ Parent Plus demo data ready');
+  console.log('\n  ✅ Student Plus demo data ready');
   console.log(`     Login: ${PARENT.email}  (or ${PARENT.phone})`);
   console.log(`     Password: ${PARENT.password}`);
   console.log(`     Children: ${kids.map((k) => `${k.name} (ID ${k.adm}, DOB ${k.dob})`).join(', ')}`);

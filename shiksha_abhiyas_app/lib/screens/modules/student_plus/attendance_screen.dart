@@ -117,7 +117,7 @@ class _OverallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = s.percentage;
-    return InkCard(
+    return SoftCard(
       padding: const EdgeInsets.all(18),
       child: Row(
         children: [

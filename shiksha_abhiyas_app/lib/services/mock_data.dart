@@ -25,13 +25,14 @@ class MockData {
       role: UserRole.parent,
       email: 'parent@shiksha.local',
     ),
-    UserRole.parentPlus: AppUser(
+    UserRole.studentPlus: AppUser(
       name: 'Meena Kumar',
-      role: UserRole.parentPlus,
-      email: 'parentplus@shiksha.local',
+      role: UserRole.studentPlus,
+      email: 'studentplus@shiksha.local',
     ),
   };
 
+  /// Seeded demo password: the role name without spaces, then "@123".
   static String demoPassword(UserRole r) =>
       '${r.label.replaceAll(' ', '')}@123';
 
@@ -50,7 +51,7 @@ class MockData {
         };
       case UserRole.parent:
         return {'Email': u.email, 'Phone': '9000000004'};
-      case UserRole.parentPlus:
+      case UserRole.studentPlus:
         return {'Email': u.email, 'Phone': '9000000006'};
       case UserRole.teacher:
         return {'Email': u.email, 'Phone': '9000000002'};

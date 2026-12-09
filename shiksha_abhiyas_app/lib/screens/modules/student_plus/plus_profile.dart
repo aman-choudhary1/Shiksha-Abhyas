@@ -14,7 +14,8 @@ import 'plus_widgets.dart';
 void _push(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
-/// Profile tab: the guardian, their children and school information.
+/// Profile tab: the student's profile (details, attender, school contact),
+/// with the signed-in parent shown only as a small note.
 class PlusProfileView extends StatelessWidget {
   const PlusProfileView({
     super.key,
@@ -45,75 +46,54 @@ class PlusProfileView extends StatelessWidget {
     return ListView(
       padding: kPagePadding,
       children: [
-        FadeIn(
-          child: InkCard(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                UserAvatar(user, size: 62),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user.name, style: AppText.h2),
-                      const SizedBox(height: 2),
-                      Text(user.email, style: AppText.small),
-                      const SizedBox(height: 8),
-                      const AppBadge('Parent Plus', icon: LucideIcons.sparkles),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (session.children.isNotEmpty) ...[
-          const SectionHeader('My children'),
-          for (final c in session.children) ...[
-            TintCard(
-              color: AppColors.primary,
-              padding: const EdgeInsets.all(12),
-              onTap: () {
-                session.select(c.id);
-                _push(context, ChildInfoScreen(childId: c.id));
-              },
+        if (child != null) ...[
+          FadeIn(
+            child: SoftCard(
+              padding: const EdgeInsets.all(18),
               child: Row(
                 children: [
-                  ChildAvatar(c.name, size: 46),
-                  const SizedBox(width: 12),
+                  ChildAvatar(child.name, size: 68),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(c.name, style: AppText.h3.copyWith(fontSize: 15)),
-                        Text(
-                          [
-                            c.classLabel,
-                            c.school,
-                          ].where((e) => e.isNotEmpty).join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.small,
+                        Text(child.name, style: AppText.h2),
+                        if (child.school.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            child.school,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.small,
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (child.classLabel.isNotEmpty)
+                              AppBadge(
+                                child.classLabel,
+                                icon: LucideIcons.graduationCap,
+                              ),
+                            if (child.rollNumber != null &&
+                                child.rollNumber!.isNotEmpty)
+                              AppBadge(
+                                'Roll ${child.rollNumber}',
+                                color: AppColors.textMuted,
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  if (c.id == session.selectedId)
-                    const AppBadge('Selected', color: AppColors.success),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    LucideIcons.chevronRight,
-                    size: 18,
-                    color: AppColors.textDim,
-                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 8),
+          ),
+          const SizedBox(height: 16),
         ],
         const SectionHeader('More'),
         Column(
@@ -159,6 +139,27 @@ class PlusProfileView extends StatelessWidget {
               },
             ),
           ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+          child: Row(
+            children: [
+              const Icon(
+                LucideIcons.userRound,
+                size: 16,
+                color: AppColors.textDim,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Signed in as ${user.name} · Student Plus',
+                  style: AppText.small,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         _Item(
@@ -241,7 +242,7 @@ class ChildInfoScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               FadeIn(
-                child: InkCard(
+                child: SoftCard(
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [

@@ -33,25 +33,6 @@ class _AttenderScreenState extends State<AttenderScreen> {
     if (added == true && mounted) setState(() => _nonce++);
   }
 
-  Future<void> _remove(AuthorizedPerson p) async {
-    final ok = await showConfirm(
-      context,
-      icon: LucideIcons.userMinus,
-      color: AppColors.danger,
-      title: 'Remove ${p.name}?',
-      message:
-          'They will no longer be listed as allowed to pick up ${widget.childName.split(' ').first}.',
-      confirmLabel: 'Remove',
-    );
-    if (!ok || !mounted) return;
-    try {
-      await PlusApi.removePerson(widget.childId, p.id);
-      if (mounted) setState(() => _nonce++);
-    } catch (e) {
-      if (mounted) plusSnack(context, '$e'.replaceFirst('Exception: ', ''));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return PlusPage(
@@ -110,13 +91,7 @@ class _AttenderScreenState extends State<AttenderScreen> {
                 )
               else
                 for (var i = 0; i < list.length; i++) ...[
-                  FadeIn(
-                    index: i.clamp(0, 5),
-                    child: _PersonCard(
-                      list[i],
-                      onRemove: () => _remove(list[i]),
-                    ),
-                  ),
+                  FadeIn(index: i.clamp(0, 5), child: _PersonCard(list[i])),
                   const SizedBox(height: 10),
                 ],
             ],
@@ -128,9 +103,8 @@ class _AttenderScreenState extends State<AttenderScreen> {
 }
 
 class _PersonCard extends StatelessWidget {
-  const _PersonCard(this.p, {required this.onRemove});
+  const _PersonCard(this.p);
   final AuthorizedPerson p;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -168,15 +142,6 @@ class _PersonCard extends StatelessWidget {
                   Text(p.address!, style: AppText.small),
                 ],
               ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Remove',
-            onPressed: onRemove,
-            icon: const Icon(
-              LucideIcons.trash2,
-              size: 19,
-              color: AppColors.textDim,
             ),
           ),
         ],
