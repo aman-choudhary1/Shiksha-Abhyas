@@ -16,6 +16,7 @@ const loginLimiter = rateLimit({
 
 // Public routes
 router.post('/login',    loginLimiter, AuthController.login);
+router.post('/sso',      loginLimiter, AuthController.sso);   // browser sign-in with VSK
 router.post('/refresh',               AuthController.refresh);
 router.post('/logout',                AuthController.logout);
 router.post('/register',              AuthController.register);

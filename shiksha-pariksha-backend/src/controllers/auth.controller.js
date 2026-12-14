@@ -22,7 +22,7 @@ class AuthController {
         return ApiResponse.error(res, 'identifier (email/phone) and password are required', 400);
       }
 
-      const result = await AuthService.login(identifier, password);
+      const result = await AuthService.login(String(identifier).trim(), String(password), req.ip);
 
       // Set refresh token as httpOnly cookie
       res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
@@ -30,7 +30,24 @@ class AuthController {
       return ApiResponse.success(res, {
         accessToken: result.accessToken,
         user: result.user,
+        // A VSK sign-in: the browser stores it at the IdP so other VSK portals open signed in
+        ...(result.ssoBindCode && { sso_bind_code: result.ssoBindCode }),
       }, 'Login successful');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST /auth/sso { code } — browser sign-in with VSK (code from /sso/authorize) */
+  static async sso(req, res, next) {
+    try {
+      const { code } = req.body || {};
+      if (!code || typeof code !== 'string' || code.length > 512) {
+        return ApiResponse.error(res, 'code is required', 400);
+      }
+      const result = await AuthService.loginWithVskCode(code, req.ip);
+      res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
+      return ApiResponse.success(res, { accessToken: result.accessToken, user: result.user }, 'Login successful');
     } catch (err) {
       next(err);
     }

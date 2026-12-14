@@ -22,7 +22,9 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
 
-    if (error.response?.status === 401 && !original._retry) {
+    // A 401 from sign-in itself means wrong credentials / expired code, not an expired session
+    const isAuthRoute = ['/auth/login', '/auth/sso', '/auth/logout'].some((p) => original?.url?.includes(p));
+    if (error.response?.status === 401 && !original._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           queue.push({ resolve, reject });

@@ -1,41 +1,56 @@
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { signAccessToken, generateRefreshToken, hashRefreshToken, refreshExpiryMs } = require('../utils/jwt.utils');
+const vsk = require('./vskSso.service');
+
+const invalid = () => Object.assign(new Error('Invalid credentials'), { statusCode: 401 });
 
 class AuthService {
   /**
-   * Login: verify credentials, issue tokens
+   * Login: a local account (email / phone) first; otherwise, or when its password does not
+   * match, a VSK teacher code + password checked by the attendance API.
    */
-  static async login(identifier, password) {
-    // Find user by email or phone
+  static async login(identifier, password, ip) {
     const result = await db.query(
       `SELECT id, full_name, email, phone, password_hash, role, is_active
          FROM users
-        WHERE (LOWER(email) = LOWER($1) OR phone = $1)
+        WHERE (LOWER(email) = LOWER($1) OR phone = $1) AND sso_sub IS NULL
         LIMIT 1`,
       [identifier]
     );
+    const local = result.rows[0];
 
-    const user = result.rows[0];
-    if (!user) {
-      const err = new Error('Invalid credentials');
-      err.statusCode = 401;
-      throw err;
+    if (local) {
+      if (!local.is_active) {
+        const err = new Error('Account is inactive. Contact administrator.');
+        err.statusCode = 403;
+        throw err;
+      }
+      if (await bcrypt.compare(password, local.password_hash)) return AuthService.issueSession(local);
     }
 
-    if (!user.is_active) {
-      const err = new Error('Account is inactive. Contact administrator.');
-      err.statusCode = 403;
+    if (!vsk.configured() || identifier.includes('@')) throw invalid();
+    try {
+      const { user, bindCode } = await vsk.loginWithPassword(identifier, password, ip);
+      return { ...(await AuthService.issueSession(user)), ssoBindCode: bindCode };
+    } catch (err) {
+      // A local account exists and VSK does not know this login either: one plain answer.
+      if (err.statusCode === 401) throw invalid();
       throw err;
     }
+  }
 
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatch) {
-      const err = new Error('Invalid credentials');
-      err.statusCode = 401;
-      throw err;
+  /** Browser sign-in with VSK: redeem the one-time code from /sso/authorize. */
+  static async loginWithVskCode(code, ip) {
+    if (!vsk.configured()) {
+      throw Object.assign(new Error('VSK sign-in is not enabled on this server'), { statusCode: 503 });
     }
+    const { user } = await vsk.loginWithCode(code, ip);
+    return AuthService.issueSession(user);
+  }
 
+  /** Access token + stored refresh token for a users row. */
+  static async issueSession(user) {
     const tokenPayload = { id: user.id, role: user.role, name: user.full_name };
     const accessToken = signAccessToken(tokenPayload);
     const { plain: refreshPlain, hash: refreshHash } = generateRefreshToken();
@@ -51,6 +66,7 @@ class AuthService {
       `DELETE FROM refresh_tokens WHERE user_id = $1 AND expires_at < NOW()`,
       [user.id]
     );
+    await db.query(`UPDATE users SET last_login_at = NOW() WHERE id = $1`, [user.id]);
 
     return {
       accessToken,
