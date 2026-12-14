@@ -178,61 +178,44 @@
 
 /* ── Coloured options: each letter gets its own soft colour ──── */
 .exam-root .options > .option:nth-child(4n+1) { --opt: #6366F1; --opt-2: #8B5CF6; --opt-soft: #EEF0FF; --opt-ink: #3730A3; }
-.exam-root .options > .option:nth-child(4n+2) { --opt: #0EA5E9; --opt-2: #06B6D4; --opt-soft: #E8F7FE; --opt-ink: #075985; }
-.exam-root .options > .option:nth-child(4n+3) { --opt: #F59E0B; --opt-2: #F97316; --opt-soft: #FFF6E5; --opt-ink: #92400E; }
-.exam-root .options > .option:nth-child(4n+4) { --opt: #EC4899; --opt-2: #D946EF; --opt-soft: #FDEEF6; --opt-ink: #9D174D; }
+.exam-root .options > .option:nth-child(4n+2) { --opt: #0284C7; --opt-2: #06B6D4; --opt-soft: #E8F7FE; --opt-ink: #075985; }
+.exam-root .options > .option:nth-child(4n+3) { --opt: #D97706; --opt-2: #F97316; --opt-soft: #FFF6E5; --opt-ink: #92400E; }
+.exam-root .options > .option:nth-child(4n+4) { --opt: #DB2777; --opt-2: #D946EF; --opt-soft: #FDEEF6; --opt-ink: #9D174D; }
 .exam-root .options > .option {
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(90deg, var(--opt-soft) 0, #FFFFFF 46%);
-  border-color: color-mix(in srgb, var(--opt) 22%, var(--exam-line));
-  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease;
-}
-.exam-root .options > .option::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 5px;
-  background: linear-gradient(180deg, var(--opt), var(--opt-2));
-  opacity: 0.55;
-  transition: opacity 0.18s ease, width 0.18s ease;
+  background: #FFFFFF;
+  border-color: var(--exam-line);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease;
 }
 .exam-root .options > .option .option-key {
   background: var(--opt-soft);
   color: var(--opt-ink);
-  border: 1.5px solid color-mix(in srgb, var(--opt) 35%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--opt) 30%, transparent);
   font-weight: 800;
   transition: transform 0.25s var(--ease-spring), background 0.18s ease, color 0.18s ease;
 }
 .exam-root .options > .option:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--opt) 55%, transparent);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--opt) 14%, #FFFFFF) 0, #FFFFFF 60%);
-  box-shadow: 0 10px 22px -14px var(--opt);
-  transform: translateY(-1px);
+  border-color: #C9C6E6;
+  background: #FCFCFF;
+  box-shadow: 0 8px 20px -16px rgba(28, 26, 58, 0.5);
 }
-.exam-root .options > .option:hover:not(:disabled)::before { opacity: 1; }
-.exam-root .options > .option:hover:not(:disabled) .option-key { transform: scale(1.08); }
+.exam-root .options > .option:hover:not(:disabled) .option-key { transform: scale(1.06); }
 .exam-root .options > .option.selected {
   border-color: var(--opt);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--opt) 18%, #FFFFFF) 0, color-mix(in srgb, var(--opt) 6%, #FFFFFF) 100%);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--opt) 18%, transparent), 0 12px 24px -16px var(--opt);
+  background: color-mix(in srgb, var(--opt) 4%, #FFFFFF);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--opt) 14%, transparent);
 }
-.exam-root .options > .option.selected::before { opacity: 1; width: 6px; }
 .exam-root .options > .option.selected .option-key {
-  background: linear-gradient(135deg, var(--opt), var(--opt-2));
+  background: var(--opt);
   color: #FFFFFF;
-  border-color: transparent;
-  box-shadow: 0 6px 14px -6px var(--opt);
+  border-color: var(--opt);
 }
 .exam-root .options > .option.selected .option-check { background: var(--opt); border-color: var(--opt); color: #FFFFFF; }
-.exam-root .options > .option:active:not(:disabled) { transform: scale(0.995); }
 
 /* practice answers keep clear green / red */
 .exam-root .options > .option.is-correct { border-color: var(--clr-success); background: var(--clr-success-soft); box-shadow: none; }
-.exam-root .options > .option.is-correct::before { background: var(--clr-success); opacity: 1; }
 .exam-root .options > .option.is-correct .option-key { background: var(--clr-success); color: #FFFFFF; border-color: transparent; }
 .exam-root .options > .option.is-wrong { border-color: var(--clr-danger); background: var(--clr-danger-soft); box-shadow: none; }
-.exam-root .options > .option.is-wrong::before { background: var(--clr-danger); opacity: 1; }
 .exam-root .options > .option.is-wrong .option-key { background: var(--clr-danger); color: #FFFFFF; border-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Clock, Flag, Keyboard, Languages, Play, PlayCircle, RotateCcw, Save, Target } from 'lucide-react';
 import ExamTour from './ExamTour';
 
@@ -12,6 +12,33 @@ const RULES = [
   { icon: Languages, text: 'You can read questions in English, Hindi, or both.', hi: 'प्रश्न अंग्रेज़ी, हिंदी या दोनों में पढ़ें। A− / A+ से अक्षर छोटे-बड़े करें।' },
   { icon: Keyboard, text: 'Keyboard: ← → to move, A B C D to answer, M to mark.', hi: 'मोबाइल पर बाएँ-दाएँ स्वाइप करें।' },
 ];
+
+/* A small answer sheet on the ink panel; bubbles fill in one by one */
+const SHEET = [1, 3, 0, 2];
+function IntroSheet() {
+  const reduce = useReducedMotion();
+  return (
+    <div className="intro-omr" aria-hidden="true">
+      {SHEET.map((answer, row) => (
+        <div className="intro-omr-row" key={row}>
+          <span className="intro-omr-num">{row + 1}</span>
+          {['A', 'B', 'C', 'D'].map((k, col) => (
+            <span key={k} className={`intro-omr-bubble k-${k}`}>
+              {col === answer && (
+                <motion.i
+                  initial={reduce ? false : { scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.6 + row * 0.25, type: 'spring', stiffness: 420, damping: 22 }}
+                />
+              )}
+              <b>{k}</b>
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /* Instructions shown before the clock starts */
 export default function ExamIntro({ test, starting, onStart, onBack }) {
@@ -40,6 +67,8 @@ export default function ExamIntro({ test, starting, onStart, onBack }) {
               <div><Target size={18} /><strong>{test.total_marks}</strong><span>total marks</span></div>
             </div>
           )}
+          <IntroSheet />
+          <p className="intro-wish">शुभकामनाएँ! All the best.</p>
         </div>
 
         <motion.button

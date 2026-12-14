@@ -1,0 +1,111 @@
+/* Reading-comprehension layout: passage pane + question column. */
+.q-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.q-split-main { min-width: 0; }
+/* The passage is shown in full and the page scrolls; the question + options stay in view beside it. */
+@media (min-width: 961px) {
+  .q-split-main { position: sticky; top: 12px; }
+}
+.q-split-main .question-text { margin-top: 2px; }
+/* the question column is narrow: one option per row so words never break */
+.exam-root .q-split .options { grid-template-columns: 1fr; }
+
+.passage {
+  display: flex;
+  flex-direction: column;
+  background: #FBFAFF;
+  border: 1px solid #E3E2EE;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.passage > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #E3E2EE;
+  background: #F3F2FB;
+  color: #2E2A72;
+  font: 600 0.86rem/1.3 'Plus Jakarta Sans', Inter, sans-serif;
+  list-style: none;
+  cursor: default;
+  pointer-events: none;
+}
+.passage > summary::-webkit-details-marker { display: none; }
+.passage-kind { text-transform: none; }
+.passage-hi { color: #625F84; font-weight: 500; font-size: 0.82rem; }
+.passage-chev { display: none; margin-left: auto; transition: transform 0.2s ease; }
+
+.passage-note {
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #625F84;
+  border-bottom: 1px dashed #E3E2EE;
+}
+
+.passage-text {
+  padding: 16px 22px 22px;
+  font-family: 'Tiro Devanagari Hindi', Georgia, 'Times New Roman', serif;
+  font-size: calc(1.05rem * var(--q-scale, 1));
+  line-height: 1.85;
+  color: #1C1A3A;
+  max-width: 68ch;
+  scrollbar-width: thin;
+  scrollbar-color: #C9C6E6 transparent;
+}
+.passage-text:focus-visible { outline: 2px solid #4F46E5; outline-offset: -2px; }
+.passage-text p { margin: 0; }
+
+/* Poems keep their lines, numbered so "line 7" questions can be found. */
+.passage-text.is-poem { counter-reset: line; line-height: 1.75; }
+.passage-text.is-poem p {
+  counter-increment: line;
+  position: relative;
+  padding-left: 2.4em;
+}
+.passage-text.is-poem p::before {
+  content: counter(line);
+  position: absolute;
+  left: 0;
+  width: 1.6em;
+  text-align: right;
+  font: 500 0.72rem/inherit Inter, sans-serif;
+  line-height: inherit;
+  color: #A3A0C2;
+}
+
+/* Results review: folded passage above the question. */
+.review-passage {
+  margin-bottom: 10px;
+  border: 1px solid #E3E2EE;
+  border-radius: 12px;
+  background: #FBFAFF;
+}
+.review-passage > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4F46E5;
+  cursor: pointer;
+}
+.review-passage[open] > summary { border-bottom: 1px solid #E3E2EE; width: 100%; }
+.review-passage .passage-text { max-height: 340px; overflow-y: auto; font-size: 0.98rem; max-width: none; }
+
+@media (max-width: 960px) {
+  .q-split { grid-template-columns: 1fr; gap: 18px; }
+
+  .passage > summary { cursor: pointer; pointer-events: auto; }
+  .passage-chev { display: block; }
+  .passage:not([open]) .passage-chev { transform: rotate(-90deg); }
+  .passage:not([open]) > summary { border-bottom: 0; }
+  .passage-text { padding: 14px 16px 18px; font-size: calc(1rem * var(--q-scale, 1)); }
+}

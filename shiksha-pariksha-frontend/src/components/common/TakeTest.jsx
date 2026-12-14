@@ -21,12 +21,14 @@ import useAnswerSync from './exam/useAnswerSync';
 import ExamIntro from './exam/ExamIntro';
 import ExamResult from './exam/ExamResult';
 import Bilingual from './exam/QuestionText';
+import QuestionBody from './exam/QuestionBody';
 import Fullscreen from './exam/Fullscreen';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
 import useExamPrefs from './exam/useExamPrefs';
 import ReportQuestion from './exam/ReportQuestion';
 import './TakeTest.css';
 import './ExamTheme.css';
+import './ExamPro.css';
 
 const PALETTE_FILTERS = [
   { id: 'all', label: 'All' },
@@ -382,7 +384,8 @@ export default function TakeTest({ role = 'student' }) {
           <div style={{ minWidth: 0 }}>
             <h1 className="exam-title" title={test?.title}>{test?.title}</h1>
             <div className="exam-sub">
-              <span>{answered} of {total} answered</span>
+              <span className="exam-sub-pos">Question {index + 1} of {total}</span>
+              <span className="exam-sub-count">{answered} answered</span>
               <span className={`save-state ${sync.failedCount ? 'is-failed' : ''}`} role="status">
                 {sync.failedCount ? (
                   <button type="button" onClick={() => sync.flush()}>
@@ -431,8 +434,15 @@ export default function TakeTest({ role = 'student' }) {
           {sections.length > 1 && (
             <nav className="section-tabs" aria-label="Subjects">
               {sections.map((s) => (
-                <button key={s.name} type="button" className={s.name === subjectOf(current) ? 'active' : ''} onClick={() => openSection(s)}>
+                <button
+                  key={s.name}
+                  type="button"
+                  className={s.name === subjectOf(current) ? 'active' : ''}
+                  onClick={() => openSection(s)}
+                  style={{ '--done': `${s.total ? (s.answered / s.total) * 100 : 0}%` }}
+                >
                   {s.name}<em>{s.answered}/{s.total}</em>
+                  <i className="tab-meter" aria-hidden="true" />
                 </button>
               ))}
             </nav>
@@ -453,7 +463,10 @@ export default function TakeTest({ role = 'student' }) {
                   transition={{ duration: 0.18, ease: 'easeOut' }}
                 >
                   <div className="question-meta">
-                    <span className="q-number">Question {index + 1}<em> / {total}</em></span>
+                    <span className="q-number">
+                      <span className="q-label">Question</span> <b>{index + 1}</b><em> / {total}</em>
+                    </span>
+                    {sections.length > 1 && <span className="q-subject">{subjectOf(current)}</span>}
                     <span className="q-marks">+{current.marks || 1} mark{current.marks > 1 ? 's' : ''}</span>
                     <button type="button" className={`btn-flag ${isMarked ? 'active' : ''}`} onClick={toggleMark} aria-pressed={Boolean(isMarked)}>
                       <Flag size={14} fill={isMarked ? 'currentColor' : 'none'} />
@@ -462,9 +475,7 @@ export default function TakeTest({ role = 'student' }) {
                     <ReportQuestion question={current} attemptId={attemptId} context="exam" />
                   </div>
 
-                  <h2 className="question-text">
-                    <Bilingual en={current.question_text_en} hi={current.question_text_hi} lang={lang} />
-                  </h2>
+                  <QuestionBody en={current.question_text_en} hi={current.question_text_hi} lang={lang}>
 
                   <div className="options" role="radiogroup" aria-label="Options">
                     {current.options?.map((opt, i) => {
@@ -495,6 +506,7 @@ export default function TakeTest({ role = 'student' }) {
                       );
                     })}
                   </div>
+                  </QuestionBody>
                 </motion.article>
               </AnimatePresence>
             )}
@@ -504,6 +516,9 @@ export default function TakeTest({ role = 'student' }) {
             <button type="button" className="btn btn-ghost" onClick={clearChoice} disabled={!current || !answers[current.id]}>
               <Eraser size={15} /> <span className="footer-label">Clear choice</span>
             </button>
+            <span className="footer-keys" aria-hidden="true">
+              <kbd>←</kbd><kbd>→</kbd> move <kbd>A</kbd>–<kbd>D</kbd> answer <kbd>M</kbd> mark
+            </span>
             <div className="footer-nav">
               <button type="button" className="btn btn-secondary" disabled={index === 0} onClick={() => goTo(index - 1)}>
                 <ArrowLeft size={15} /> <span className="footer-label">Previous</span>
@@ -524,7 +539,7 @@ export default function TakeTest({ role = 'student' }) {
         {paletteOpen && <div className="palette-backdrop" onClick={() => setPaletteOpen(false)} />}
         <aside className={`palette ${paletteOpen ? 'open' : ''}`} aria-label="Question list">
           <div className="palette-head">
-            <h3>Questions</h3>
+            <h3>Answer sheet <small className="hindi">उत्तर पत्रक</small></h3>
             <button type="button" className="exam-icon-btn palette-close" onClick={() => setPaletteOpen(false)} aria-label="Close question list">
               <X size={16} />
             </button>
@@ -534,6 +549,13 @@ export default function TakeTest({ role = 'student' }) {
             <div className="count is-answered"><strong>{answered}</strong><span>Answered</span></div>
             <div className="count is-marked"><strong>{markedCount}</strong><span>Marked</span></div>
             <div className="count"><strong>{total - answered}</strong><span>Left</span></div>
+          </div>
+
+          <div className="palette-meter" role="img" aria-label={`${answered} of ${total} answered`}>
+            <div className="palette-meter-bar">
+              <motion.span animate={{ width: `${total ? (answered / total) * 100 : 0}%` }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} />
+            </div>
+            <span>{total ? Math.round((answered / total) * 100) : 0}% done</span>
           </div>
 
           <div className="filter-chips palette-filters">
@@ -599,12 +621,37 @@ export default function TakeTest({ role = 'student' }) {
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
             >
+              <div className="submit-ring" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" className="submit-ring-track" />
+                  <motion.circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    className="submit-ring-fill"
+                    strokeDasharray={2 * Math.PI * 52}
+                    initial={{ strokeDashoffset: 2 * Math.PI * 52 }}
+                    animate={{ strokeDashoffset: 2 * Math.PI * 52 * (1 - (total ? answered / total : 0)) }}
+                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                  />
+                </svg>
+                <div>
+                  <strong>{answered}<small>/{total}</small></strong>
+                  <span>answered</span>
+                </div>
+              </div>
               <h2 id="submit-title">Submit your test?</h2>
               <p className="text-muted">
                 {total - answered > 0
-                  ? `You still have ${total - answered} unanswered question(s) and ${formatTime(timeLeft)} left.`
-                  : `All questions are answered. ${formatTime(timeLeft)} left.`}
+                  ? `You still have ${formatTime(timeLeft)} left. Once submitted, answers cannot be changed.`
+                  : `All questions are answered and ${formatTime(timeLeft)} is left. Once submitted, answers cannot be changed.`}
               </p>
+              {total - answered > 0 && (
+                <div className="submit-warn">
+                  <AlertTriangle size={16} />
+                  <span>{total - answered} question{total - answered > 1 ? 's are' : ' is'} still unanswered.</span>
+                </div>
+              )}
               <div className="palette-counts submit-counts">
                 <div className="count is-answered"><strong>{answered}</strong><span>Answered</span></div>
                 <div className="count is-marked"><strong>{markedCount}</strong><span>Marked</span></div>

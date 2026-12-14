@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { EmptyState } from '../../ui/Layout';
 import Bilingual from './QuestionText';
+import { ReviewQuestion } from './QuestionBody';
 import Explanation from './Explanation';
 import { statusOf } from './reviewStatus';
 import ReportQuestion, { ReportStatus, useMyReports } from './ReportQuestion';
@@ -69,7 +70,7 @@ export default function ReviewList({ rows, lang, title = 'Answer review', attemp
               {(r.topic || r.subject_name) && <span className="review-topic">{[r.subject_name, r.topic].filter(Boolean).join(' · ')}</span>}
               <ReportQuestion question={{ id: r.question_id, options: r.options }} attemptId={attemptId} compact />
             </div>
-            <Bilingual className="review-q" en={r.question_text_en} hi={r.question_text_hi} lang={lang} />
+            <ReviewQuestion en={r.question_text_en} hi={r.question_text_hi} lang={lang} />
             <ul className="review-options">
               {r.options?.map((o) => {
                 const isCorrect = o.key === r.correct_key;

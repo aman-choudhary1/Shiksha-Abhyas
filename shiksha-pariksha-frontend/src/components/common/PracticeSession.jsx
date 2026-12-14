@@ -4,6 +4,7 @@ import { ArrowRight, Check, LogOut, RotateCcw, X, PartyPopper } from 'lucide-rea
 import api from '../../services/api';
 import Fullscreen from './exam/Fullscreen';
 import Bilingual from './exam/QuestionText';
+import QuestionBody from './exam/QuestionBody';
 import Explanation from './exam/Explanation';
 import ReviewList from './exam/ReviewList';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
@@ -120,13 +121,11 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
         <div className="exam-scroll" ref={areaRef}>
           <motion.article key={q.id} className="question-card" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
             <div className="question-meta">
-              <span className="q-number">Question {index + 1}<em> / {total}</em></span>
+              <span className="q-number"><span className="q-label">Question</span> <b>{index + 1}</b><em> / {total}</em></span>
               <span className="review-topic">{[q.subject_name, q.topic].filter(Boolean).join(' · ')}</span>
               <ReportQuestion question={q} context="practice" />
             </div>
-            <h2 className="question-text">
-              <Bilingual en={q.question_text_en} hi={q.question_text_hi} lang={lang} />
-            </h2>
+            <QuestionBody en={q.question_text_en} hi={q.question_text_hi} lang={lang}>
 
             <div className="options">
               {q.options?.map((o) => {
@@ -159,6 +158,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
                 <Explanation en={answer.explanation_en} hi={answer.explanation_hi} lang={lang} />
               </div>
             )}
+            </QuestionBody>
           </motion.article>
         </div>
 
