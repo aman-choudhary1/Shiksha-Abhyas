@@ -11,11 +11,20 @@ import {
   Sparkles,
   Zap,
   Trash2,
+  BookOpen,
+  GraduationCap,
+  Users,
 } from 'lucide-react';
 import api from '../../services/api';
 import { PageHeader } from '../ui/Layout';
 
 const PAGE_SIZE = 100;
+
+const AUDIENCES = [
+  { id: 'teacher', label: 'Teachers', Icon: BookOpen },
+  { id: 'student', label: 'Students', Icon: GraduationCap },
+  { id: 'both', label: 'Both', Icon: Users },
+];
 
 export default function CreateTest() {
   const navigate = useNavigate();
@@ -24,7 +33,7 @@ export default function CreateTest() {
   const [description, setDescription] = useState('');
   const [classLevel, setClassLevel] = useState('');
   const [durationMins, setDurationMins] = useState(30);
-  const [targetRole, setTargetRole] = useState('both');
+  const [targetRole, setTargetRole] = useState('teacher');
 
   // Question bank browsing
   const [exams, setExams] = useState([]);
@@ -216,7 +225,7 @@ export default function CreateTest() {
         title: title.trim(),
         description: description.trim(),
         subject_id: subjectFilter ? parseInt(subjectFilter, 10) : null,
-        class_level: classLevel ? parseInt(classLevel, 10) : null,
+        class_level: targetRole !== 'teacher' && classLevel ? parseInt(classLevel, 10) : null,
         duration_mins: parseInt(durationMins, 10) || 30,
         target_role: targetRole,
         question_ids: Array.from(selectedQIds),
@@ -275,19 +284,41 @@ export default function CreateTest() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div>
-              <label className="form-label">Class Level</label>
-              <select className="input-field" value={classLevel} onChange={(e) => setClassLevel(e.target.value)}>
-                <option value="">Any / not applicable</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((c) => (
-                  <option key={c} value={c}>Class {c}</option>
-                ))}
-              </select>
+          <div>
+            <span className="form-label" id="audience-label">Who is this test for?</span>
+            <div className="audience-switch" role="radiogroup" aria-labelledby="audience-label">
+              {AUDIENCES.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={targetRole === id}
+                  className={targetRole === id ? 'active' : ''}
+                  onClick={() => setTargetRole(id)}
+                >
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className={`settings-row ${targetRole === 'teacher' ? 'is-single' : ''}`}>
+            {targetRole !== 'teacher' && (
+              <div>
+                <label className="form-label" htmlFor="class-level">Class Level</label>
+                <select id="class-level" className="input-field" value={classLevel} onChange={(e) => setClassLevel(e.target.value)}>
+                  <option value="">Any class</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((c) => (
+                    <option key={c} value={c}>Class {c}</option>
+                  ))}
+                </select>
+                <small className="field-hint">Shown to students on the test card.</small>
+              </div>
+            )}
             <div>
-              <label className="form-label">Duration (Mins)</label>
+              <label className="form-label" htmlFor="duration">Duration (minutes)</label>
               <input
+                id="duration"
                 type="number"
                 min={5}
                 max={300}
@@ -296,15 +327,6 @@ export default function CreateTest() {
                 onChange={(e) => setDurationMins(e.target.value)}
               />
             </div>
-          </div>
-
-          <div>
-            <label className="form-label">Assigned Target Role</label>
-            <select className="input-field" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
-              <option value="both">Both (Students & Teachers)</option>
-              <option value="student">Students Only</option>
-              <option value="teacher">Teachers Only</option>
-            </select>
           </div>
 
           <div className="soft-item-card" style={{ marginTop: '4px', padding: '16px' }}>

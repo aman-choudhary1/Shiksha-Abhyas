@@ -889,3 +889,39 @@
   .crumb-root,
   .crumb-root + .crumb-sep { display: none; }
 }
+
+/* ── Create test: audience switch + settings row ─────────────── */
+.audience-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--clr-surface-2, #F3F4F9);
+  border: 1px solid var(--clr-border);
+}
+.audience-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--clr-text-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.audience-switch button:hover { color: var(--clr-text); }
+.audience-switch button.active {
+  background: #FFFFFF;
+  color: var(--clr-primary-2);
+  box-shadow: 0 1px 2px rgba(28, 26, 58, 0.08), 0 4px 10px -4px rgba(79, 70, 229, 0.3);
+}
+.settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.settings-row.is-single { grid-template-columns: 1fr; }
+.field-hint { display: block; margin-top: 5px; font-size: 0.76rem; color: var(--clr-text-dim); }
