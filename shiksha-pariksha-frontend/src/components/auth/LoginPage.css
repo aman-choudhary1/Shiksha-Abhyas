@@ -1,6 +1,8 @@
 /* ── Login ─────────────────────────────────────────────────────────
-   Left: deep exam-ink panel with an OMR answer sheet.
-   Right: a quiet sign-in column. The page colour follows the role. */
+   Desktop: one full-screen exam-ink scene (3D desk behind everything),
+   the story on the left and the sign-in card floating on the right.
+   Below 1100px the story stacks on top and the card rides up over it.
+   The accent colour follows the role. */
 
 .lp {
   --ink: #221F57;
@@ -13,13 +15,35 @@
   --accent: #4F46E5;
   --serif-hi: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif;
 
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(420px, 46%) 1fr;
-  background: var(--page);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  background:
+    radial-gradient(70% 60% at 78% 45%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+    radial-gradient(90% 70% at 100% 0%, rgba(129, 140, 248, 0.22), transparent 60%),
+    linear-gradient(165deg, var(--ink-2) 0%, var(--ink) 62%, #17143F 100%);
   color: var(--text);
   font-family: var(--font-body);
+  overflow: hidden;
+  transition: background-color 0.4s ease;
+}
+/* faint ruled lines, like exam paper, across the whole scene */
+.lp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(180deg, transparent 0 39px, rgba(255, 255, 255, 0.04) 39px 40px);
+  pointer-events: none;
+}
+.lp > .lp-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  animation: lpSceneIn 1.4s 0.2s ease both;
 }
 
 /* ── Story panel ───────────────────────────────────────────────── */
@@ -28,29 +52,10 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 40px clamp(32px, 5vw, 72px);
-  background:
-    radial-gradient(120% 70% at 100% 0%, rgba(129, 140, 248, 0.22), transparent 60%),
-    linear-gradient(170deg, var(--ink-2) 0%, var(--ink) 70%);
+  z-index: 1;
+  padding: 40px clamp(32px, 5vw, 80px);
   color: #ECEBFF;
-  overflow: hidden;
-}
-
-/* faint ruled lines, like exam paper */
-.lp-story::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(180deg, transparent 0 39px, rgba(255, 255, 255, 0.045) 39px 40px);
   pointer-events: none;
-}
-.lp-story > * { position: relative; z-index: 1; }
-.lp-story > .lp-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  animation: lpSceneIn 1.2s 0.3s ease both;
 }
 .lp-scene canvas { display: block; width: 100% !important; height: 100% !important; }
 @keyframes lpSceneIn { from { opacity: 0; } to { opacity: 1; } }
@@ -207,40 +212,37 @@
   background: rgba(255, 253, 248, 0.88);
 }
 
-/* ── Facts ─────────────────────────────────────────────────────── */
+/* ── Facts: one row of quiet chips under the lede ──────────────── */
 .lp-facts {
   list-style: none;
-  margin: 0;
+  margin: 22px 0 0;
   padding: 0;
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .lp-facts li {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  backdrop-filter: blur(4px);
 }
 .lp-tick {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin-top: 2px;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  color: #A5F3C4;
-}
-.lp-fact-hi {
-  display: block;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #FFFFFF;
-}
-.lp-fact-en {
-  display: block;
-  font-size: 0.86rem;
-  color: rgba(236, 235, 255, 0.62);
+  background: rgba(167, 243, 208, 0.16);
+  color: #A7F3D0;
 }
 
 .lp-credit {
@@ -249,19 +251,60 @@
   color: rgba(236, 235, 255, 0.55);
 }
 
-/* ── Sign-in column ────────────────────────────────────────────── */
+/* ── Floating sign-in card ─────────────────────────────────────── */
 .lp-auth {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  padding: 40px 24px;
+  gap: 18px;
+  padding: 32px clamp(32px, 6vw, 104px) 24px 24px;
+  perspective: 1200px;
 }
 .lp-card {
-  width: 100%;
-  max-width: 420px;
+  position: relative;
+  isolation: isolate;
+  width: 500px;
+  max-width: 100%;
+  padding: 38px 40px 32px;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 50px 90px -40px rgba(4, 2, 30, 0.85),
+    0 20px 40px -24px rgba(4, 2, 30, 0.6);
 }
+/* the white sheet: a layer of its own so the colour ring can sit behind it */
+.lp-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #FFFFFF;
+}
+/* a slowly turning ring of the four answer colours around the card */
+.lp-card-glow {
+  position: absolute;
+  inset: -2px;
+  z-index: -2;
+  border-radius: 28px;
+  background: conic-gradient(from var(--lp-angle, 0deg), #6366F1, #0EA5E9, #F59E0B, #EC4899, #6366F1);
+  opacity: 0.85;
+  animation: lpTurn 9s linear infinite;
+}
+.lp-card-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(26px);
+  opacity: 0.45;
+}
+@property --lp-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes lpTurn { to { --lp-angle: 360deg; } }
 .lp-brand-mobile { display: none; }
 .lp-brand-mobile .lp-cg { width: 48px; height: 48px; box-shadow: 0 0 0 1px var(--line), 0 6px 14px -8px rgba(28, 26, 58, 0.3); }
 .lp-brand-mobile .lp-cg img { width: 42px; height: 42px; }
@@ -634,15 +677,41 @@
 .lp-foot {
   margin: 0;
   font-size: 0.8rem;
-  color: #8A87A8;
+  color: rgba(236, 235, 255, 0.55);
+}
+
+/* ── Desktop composition: the full width is used.
+      [ text, OMR sheet under it ]  [ sign-in card ]
+      The pencil and stopwatch (LoginScene) stay beside the sheet. ──── */
+@media (min-width: 1101px) {
+  .lp {
+    grid-template-columns: minmax(0, 1fr) 500px;
+    column-gap: clamp(48px, 5vw, 110px);
+    padding-inline: clamp(40px, 6vw, 120px);
+  }
+  .lp-story { padding: 40px 0 32px; }
+  .lp-story-body { max-width: none; }
+  .omr { margin: 36px 0 0; }
+  .lp-headline { font-size: clamp(2.5rem, 3.2vw, 3.8rem); }
+  .lp-lede { max-width: 46ch; font-size: 1.08rem; }
+  .lp-auth { padding: 32px 0 24px; }
+}
+/* Shorter desktop screens: keep the story inside the viewport */
+@media (min-width: 1101px) and (max-height: 820px) {
+  .omr { margin: 26px 0 0; }
+}
+@media (min-width: 1101px) and (max-width: 1280px) {
+  .lp { grid-template-columns: minmax(0, 1fr) 450px; column-gap: 56px; }
+  .lp-headline { font-size: 2.5rem; }
+  .lp-card { width: 450px; padding: 30px 28px 26px; }
 }
 
 /* ── Tablet and phone ──────────────────────────────────────────── */
-@media (max-width: 960px) {
-  .lp { grid-template-columns: 1fr; }
+@media (max-width: 1100px) {
+  .lp { grid-template-columns: 1fr; align-items: start; background-attachment: scroll; }
   .lp-story {
     gap: 0;
-    padding: 28px 24px 30px;
+    padding: 28px 24px 64px;
   }
   .lp-story > .lp-brand { margin-bottom: 22px; }
   .lp-story-body { max-width: none; }
@@ -650,11 +719,23 @@
   .lp-lede { font-size: 0.95rem; }
   .omr { margin: 22px 0 0; }
   .lp-facts, .lp-credit { display: none; }
-  .lp-auth { justify-content: flex-start; padding: 32px 20px 28px; }
+  /* the card rides up over the bottom of the story panel */
+  .lp-auth {
+    justify-content: flex-start;
+    margin-top: -44px;
+    padding: 0 16px 24px;
+  }
+  .lp-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 28px 24px 24px;
+    border-radius: 24px;
+  }
+  .lp-card-glow { opacity: 0.6; }
 }
 
 @media (max-width: 520px) {
-  .lp-story { padding: 22px 20px 24px; }
+  .lp-story { padding: 22px 20px 64px; }
   .lp-headline { font-size: 1.7rem; }
   .lp-lede { display: none; }
   .lp-story > .lp-brand { margin-bottom: 16px; }
@@ -666,6 +747,12 @@
   .omr-stamp { right: 14px; bottom: 16px; }
   .lp-title { font-size: 1.7rem; }
   .lp-sub { margin-bottom: 20px; }
+  .lp-auth { padding: 0 10px 20px; }
+  .lp-card { padding: 24px 18px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-card-glow { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
