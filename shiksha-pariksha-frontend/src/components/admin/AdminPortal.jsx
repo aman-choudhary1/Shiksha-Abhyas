@@ -11,9 +11,11 @@ import {
   Database,
   MessageSquareWarning,
   Users,
+  FileBarChart,
 } from 'lucide-react';
 import api from '../../services/api';
 import PortalShell from '../common/PortalShell';
+import TestReports from '../common/TestReports';
 
 // Admin Sub-pages
 import AdminDashboard from './AdminDashboard';
@@ -36,6 +38,7 @@ const NAV = [
   { to: '/admin/questions', icon: Database, label: 'Question Bank' },
   { to: '/admin/reports', icon: MessageSquareWarning, label: 'Reported Questions' },
   { to: '/admin/tests', icon: ClipboardList, label: 'Practice Tests' },
+  { to: '/admin/results', icon: FileBarChart, label: 'Test Reports' },
   { to: '/admin/history', icon: History, label: 'Import History' },
   { to: '/admin/materials', icon: BookOpen, label: 'Study Materials' },
   { to: '/admin/notifications', icon: Bell, label: 'Notices' },
@@ -98,6 +101,7 @@ export default function AdminPortal() {
         <Route index element={<AdminDashboard />} />
         <Route path="users" element={<UserManager />} />
         <Route path="tests" element={<ManageTests />} />
+        <Route path="results" element={<TestReports />} />
         <Route path="tests/create" element={<CreateTest />} />
         <Route path="import" element={<ExcelImport />} />
         <Route path="questions" element={<QuestionBank />} />

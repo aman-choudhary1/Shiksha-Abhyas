@@ -28,8 +28,8 @@ const LoginScene = lazy(() => import('./LoginScene'));
 const STUDENT_LOGIN = import.meta.env.DEV || import.meta.env.VITE_STUDENT_LOGIN === 'true';
 
 const ROLES = [
-  { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'Practise for CTET / CGTET and track progress' },
-  { id: 'admin', label: 'Admin', hindi: 'प्रशासक', Icon: ShieldCheck, accent: '#BE123C', hint: 'Questions, tests and users' },
+  { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'All VSK staff: take tests, practise and track progress' },
+  { id: 'admin', label: 'Admin', hindi: 'प्रशासक', Icon: ShieldCheck, accent: '#BE123C', hint: 'Developer, State and District officers: tests and reports' },
   {
     id: 'student', label: 'Student', hindi: 'छात्र', Icon: GraduationCap, accent: '#4F46E5', soon: !STUDENT_LOGIN,
     hint: STUDENT_LOGIN ? 'Class 10 practice with step-by-step help' : '',
@@ -228,17 +228,18 @@ export default function LoginPage() {
     e.preventDefault();
     setTouched(true);
     if (!form.identifier.trim() || !form.password) {
-      setError(role === 'teacher' ? 'Enter your VSK teacher code (or email / phone) and your password.' : 'Enter your email or phone and your password.');
+      setError(role === 'teacher' ? 'Enter your VSK teacher code (or email / phone) and your password.' : 'Enter your VSK username (or email / phone) and your password.');
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const user = await login(form.identifier.trim(), form.password, { allowRoles: [role] });
+      // District officers sign in on the Admin tab, with their VSK username
+      const user = await login(form.identifier.trim(), form.password, { allowRoles: role === 'admin' ? ['admin', 'district'] : [role] });
       navigate(`/${user.role}`);
     } catch (err) {
       if (err.code === 'ROLE_NOT_ALLOWED') {
-        const right = ROLES.find((r) => r.id === err.role);
+        const right = ROLES.find((r) => r.id === (err.role === 'district' ? 'admin' : err.role));
         setError(
           right?.soon
             ? `This is a ${right.label} account. ${right.label} sign-in opens soon.`
@@ -449,13 +450,13 @@ export default function LoginPage() {
               >
               <form onSubmit={handleSubmit} className="lp-form" noValidate>
                 <label className="lp-field">
-                  <span className="lp-label">{role === 'teacher' ? 'VSK teacher code, email or phone' : 'Email or phone'}</span>
+                  <span className="lp-label">{role === 'teacher' ? 'VSK teacher code, email or phone' : role === 'admin' ? 'VSK username, email or phone' : 'Email or phone'}</span>
                   <span className="lp-input">
                     <Mail size={17} aria-hidden="true" />
                     <input
                       id="identifier"
                       type="text"
-                      placeholder={role === 'teacher' ? 'VSK teacher code or mobile number' : 'name@example.com'}
+                      placeholder={role === 'teacher' ? 'VSK teacher code or mobile number' : role === 'admin' ? 'VSK username or name@example.com' : 'name@example.com'}
                       value={form.identifier}
                       onChange={(e) => setForm((f) => ({ ...f, identifier: e.target.value }))}
                       autoComplete="username"
