@@ -23,6 +23,13 @@ const ROLE_THEME = {
     glow1: 'transparent',
     glow2: 'transparent',
   },
+  district: {
+    accent: '#0F766E',
+    grad: 'linear-gradient(135deg, #2DD4BF, #38BDF8)',
+    sb: '#FFFFFF',
+    glow1: 'transparent',
+    glow2: 'transparent',
+  },
   student: {
     accent: '#6366F1',
     grad: 'linear-gradient(135deg, #38BDF8, #818CF8)',

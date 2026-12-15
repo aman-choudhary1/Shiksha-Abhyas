@@ -125,7 +125,8 @@ class AuthService {
    * Register a new user (admin creates teachers; students/parents self-register)
    */
   static async register({ full_name, email, phone, password, role }) {
-    const allowedRoles = ['teacher', 'student', 'parent'];
+    // With VSK sign-in on, staff come in through their attendance login only: no self-made teacher accounts
+    const allowedRoles = vsk.configured() ? ['student', 'parent'] : ['teacher', 'student', 'parent'];
     if (!allowedRoles.includes(role)) {
       const err = new Error(`Invalid role. Must be one of: ${allowedRoles.join(', ')}`);
       err.statusCode = 400;

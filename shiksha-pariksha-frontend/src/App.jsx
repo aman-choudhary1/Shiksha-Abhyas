@@ -10,6 +10,7 @@ import './components/ui/ui.css';
 // Lazy-loaded portals
 const LoginPage       = lazy(() => import('./components/auth/LoginPage'));
 const AdminPortal     = lazy(() => import('./components/admin/AdminPortal'));
+const DistrictPortal  = lazy(() => import('./components/district/DistrictPortal'));
 const TeacherPortal   = lazy(() => import('./components/teacher/TeacherPortal'));
 const StudentPortal   = lazy(() => import('./components/student/StudentPortal'));
 const ParentPortal    = lazy(() => import('./components/parent/ParentPortal'));
@@ -37,6 +38,12 @@ export default function App() {
                 <Route path="/admin/*" element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminPortal />
+                  </ProtectedRoute>
+                } />
+
+                <Route path="/district/*" element={
+                  <ProtectedRoute allowedRoles={['district']}>
+                    <DistrictPortal />
                   </ProtectedRoute>
                 } />
 
