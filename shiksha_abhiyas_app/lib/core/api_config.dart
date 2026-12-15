@@ -14,8 +14,8 @@ class ApiConfig {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return isAndroid
-        // ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
-        ? 'http://10.62.1.112:4000/$apiVersion'
+        ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
+        // ? 'http://10.62.1.112:4000/$apiVersion'
         // ? 'http://192.168.1.7:4000/$apiVersion'
         : 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }

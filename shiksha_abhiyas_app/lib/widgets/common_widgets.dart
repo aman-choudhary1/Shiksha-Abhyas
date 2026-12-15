@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
@@ -1606,86 +1605,6 @@ class SearchField extends StatelessWidget {
           focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
         ),
-      ),
-    );
-  }
-}
-
-// ── Brand illustration (login) ────────────────────────────────────────────
-
-/// The web app's test illustration, bobbing gently over a soft halo.
-class FloatingIllustration extends StatefulWidget {
-  const FloatingIllustration({
-    super.key,
-    this.width = 200,
-    this.amplitude = 8,
-    this.asset = 'assets/images/test_illustration.svg',
-  });
-  final double width;
-  final double amplitude;
-  final String asset;
-
-  @override
-  State<FloatingIllustration> createState() => _FloatingIllustrationState();
-}
-
-class _FloatingIllustrationState extends State<FloatingIllustration>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Respect the system "reduce motion" setting.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.width,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: widget.width * 0.85,
-            height: widget.width * 0.85,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.18),
-                  AppColors.primary.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _c,
-            builder: (context, child) => Transform.translate(
-              offset: Offset(
-                0,
-                widget.amplitude *
-                    (Curves.easeInOut.transform(_c.value) * 2 - 1),
-              ),
-              child: child,
-            ),
-            child: SvgPicture.asset(widget.asset, width: widget.width),
-          ),
-        ],
       ),
     );
   }
