@@ -378,6 +378,8 @@
   font-size: 0.86rem;
   color: var(--muted);
 }
+/* closed roles have no hint line: don't keep its space */
+.lp-role-hint:has(p:empty) { min-height: 0; margin: 12px 0 0; }
 
 /* "Soon" tag on closed roles */
 .lp-soon-tag {
@@ -399,7 +401,7 @@
 .lp-soon {
   position: relative;
   overflow: hidden;
-  padding: 26px 24px 22px;
+  padding: 16px 20px 16px;
   border-radius: 18px;
   background:
     radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
@@ -410,9 +412,10 @@
 }
 .lp-soon-art {
   position: relative;
-  width: 92px;
-  height: 92px;
-  margin: 2px auto 14px;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
+  transform-origin: center;
   display: grid;
   place-items: center;
 }
@@ -440,8 +443,8 @@
 .lp-soon-orbit i:nth-child(3) { bottom: -5px; left: calc(50% - 6px); background: #F59E0B; }
 .lp-soon-orbit i:nth-child(4) { left: -5px; top: calc(50% - 6px); background: #EC4899; }
 .lp-soon-icon {
-  width: 62px;
-  height: 62px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -468,35 +471,35 @@
 @keyframes lpFlow { to { background-position: 260% 0; } }
 
 .lp-soon-hi {
-  margin: 12px 0 4px;
+  margin: 8px 0 2px;
   font-family: var(--serif-hi);
   font-weight: 400;
-  font-size: 1.55rem;
+  font-size: 1.35rem;
   line-height: 1.35;
   color: var(--text);
 }
 .lp-soon-en {
-  margin: 0 auto 16px;
+  margin: 0 auto 10px;
   max-width: 34ch;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   color: var(--muted);
 }
 .lp-soon-perks {
   list-style: none;
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   text-align: left;
 }
 .lp-soon-perks li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 11px;
+  padding: 6px 10px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 6%, #FFFFFF);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   color: var(--text);
 }
 .lp-soon-perks svg {
@@ -510,7 +513,7 @@
 }
 .lp-soon-switch {
   width: 100%;
-  height: 46px;
+  height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -674,6 +677,118 @@
 }
 .lp-demo button:hover { border-color: var(--accent); }
 
+/* ── Mobile app on the way: a phone whose answer sheet fills itself ── */
+.lp-app {
+  width: 500px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 14px 18px 14px 16px;
+  border-radius: 18px;
+  /* a ring in the answer colours around a warm, tinted ink panel */
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(115deg, rgba(245, 158, 11, 0.26), rgba(236, 72, 153, 0.24) 55%, rgba(99, 102, 241, 0.28)) padding-box,
+    linear-gradient(#2A2568, #2A2568) padding-box,
+    linear-gradient(115deg, #F59E0B, #EC4899, #6366F1, #0EA5E9) border-box;
+  box-shadow:
+    0 0 0 4px rgba(236, 72, 153, 0.10),
+    0 18px 40px -16px rgba(236, 72, 153, 0.65);
+  color: #FFFFFF;
+  pointer-events: auto;
+}
+/* a light sweep every few seconds so the eye lands on it */
+.lp-app::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: lpAppShine 4.5s 1.8s ease-in-out infinite;
+}
+@keyframes lpAppShine {
+  0% { transform: translateX(-120%); }
+  35%, 100% { transform: translateX(120%); }
+}
+.lp-app-phone {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 54px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding-top: 4px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+}
+/* the speaker slot */
+.lp-app-phone::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.lp-app-phone i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  animation: lpAppFill 4s ease-in-out infinite;
+}
+.lp-app-phone i:nth-child(1) { --k: #6366F1; animation-delay: 0s; }
+.lp-app-phone i:nth-child(2) { --k: #0EA5E9; animation-delay: 0.5s; }
+.lp-app-phone i:nth-child(3) { --k: #F59E0B; animation-delay: 1s; }
+.lp-app-phone i:nth-child(4) { --k: #EC4899; animation-delay: 1.5s; }
+@keyframes lpAppFill {
+  0%, 8% { background: transparent; border-color: rgba(255, 255, 255, 0.45); transform: scale(1); }
+  16% { transform: scale(1.3); }
+  22%, 78% { background: var(--k); border-color: var(--k); transform: scale(1); }
+  90%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.45); }
+}
+.lp-app-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.lp-app-text strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.lp-app-text small {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: rgba(236, 235, 255, 0.86);
+}
+.lp-app-tag {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: linear-gradient(120deg, #F59E0B, #EC4899);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px -8px rgba(236, 72, 153, 0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-app-phone i { animation: none; }
+  .lp-app::after { animation: none; display: none; }
+  .lp-app-phone i:nth-child(-n+2) { background: var(--k); border-color: var(--k); }
+}
+
 .lp-foot {
   margin: 0;
   font-size: 0.8rem;
@@ -699,11 +814,73 @@
 /* Shorter desktop screens: keep the story inside the viewport */
 @media (min-width: 1101px) and (max-height: 820px) {
   .omr { margin: 26px 0 0; }
+  .lp-auth { gap: 10px; padding-top: 12px; padding-bottom: 8px; }
+  .lp-app { padding-block: 8px; }
+  .lp-app-text small { display: none; }
+  .lp-app-phone { height: 40px; }
+  .lp-foot { display: none; }
+  .lp-soon-en { display: none; }
+  .lp-soon-art { width: 52px; height: 52px; margin-bottom: 4px; }
+  .lp-soon-icon { width: 38px; height: 38px; }
+  .lp-soon-icon svg { width: 20px; height: 20px; }
+}
+/* Short desktop windows (laptops with browser bars, 125% scaling): the whole
+   stack (app strip + card) is compacted so it never runs off the screen. */
+@media (min-width: 1101px) and (max-height: 780px) {
+  .lp-auth { gap: 8px; padding-top: 10px; padding-bottom: 6px; }
+  .lp-app { padding: 7px 14px 7px 12px; gap: 12px; }
+  .lp-app-phone { width: 26px; height: 36px; gap: 3px; border-width: 1.5px; }
+  .lp-app-text strong { font-size: 0.95rem; }
+  .lp-app-tag { padding: 3px 10px; font-size: 0.74rem; }
+  .lp-card { padding: 22px 32px 20px; border-radius: 22px; }
+  .lp-card-glow { border-radius: 24px; }
+  .lp-title { font-size: 1.65rem; }
+  .lp-sub { margin: 4px 0 14px; font-size: 0.92rem; }
+  .lp-role { padding: 7px 4px 6px; }
+  .lp-role-hi { display: none; }
+  .lp-soon-tag { top: 3px; right: 3px; }
+  .lp-role-hint { margin: 8px 2px 12px; }
+  .lp-role-hint:has(p:empty) { margin: 8px 0 0; }
+  .lp-form { gap: 11px; }
+  .lp-field { gap: 5px; }
+  .lp-input { height: 44px; }
+  .lp-submit { height: 46px; margin-top: 2px; }
+  .lp-demo { margin-top: 12px; padding: 7px 10px; }
+  .lp-soon { padding: 12px 16px; }
+  .lp-soon-perks li { padding: 5px 9px; }
+  .lp-soon-switch { height: 38px; }
+}
+@media (min-width: 1101px) and (max-height: 660px) {
+  .lp-card { padding: 16px 28px 16px; }
+  .lp-sub { display: none; }
+  .lp-title { margin-bottom: 10px; }
+  .lp-role-icon { display: none; }
+  .lp-demo { display: none; }
+  .lp-soon-art { display: none; }
+  .lp-app-text small { display: none; }
+  /* the left side: a shorter sheet and tighter text */
+  .lp-story { gap: 18px; padding-top: 28px; padding-bottom: 20px; }
+  .lp-lede { display: none; }
+  .lp-facts { margin-top: 14px; }
+  .omr { margin-top: 16px; }
+  .omr-row:nth-child(n+5) { display: none; }
+  .lp-credit { display: none; }
 }
 @media (min-width: 1101px) and (max-width: 1280px) {
   .lp { grid-template-columns: minmax(0, 1fr) 450px; column-gap: 56px; }
   .lp-headline { font-size: 2.5rem; }
   .lp-card { width: 450px; padding: 30px 28px 26px; }
+  .lp-app { width: 450px; }
+}
+/* Short windows get a narrower sign-in stack too, so it sits better beside the story. */
+@media (min-width: 1101px) and (max-height: 780px) {
+  .lp { grid-template-columns: minmax(0, 1fr) 430px; }
+  .lp-card, .lp-app { width: 430px; }
+  .lp-card { padding-inline: 28px; }
+}
+@media (min-width: 1101px) and (max-height: 780px) and (max-width: 1280px) {
+  .lp { grid-template-columns: minmax(0, 1fr) 400px; }
+  .lp-card, .lp-app { width: 400px; }
 }
 
 /* ── Tablet and phone ──────────────────────────────────────────── */
@@ -732,6 +909,8 @@
     border-radius: 24px;
   }
   .lp-card-glow { opacity: 0.6; }
+  .lp-app { width: 100%; max-width: 560px; }
+  .lp-story-body > .lp-app { margin-top: 18px; }
 }
 
 @media (max-width: 520px) {

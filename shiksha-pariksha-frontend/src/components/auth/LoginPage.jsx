@@ -159,6 +159,28 @@ function OmrSheet({ tilt }) {
 
 const HEADLINE = 'असली परीक्षा जैसा अभ्यास'.split(' ');
 
+/* The mobile app is on its way: a phone whose answer sheet fills itself. */
+function AppSoon({ reduce, delay }) {
+  return (
+    <motion.aside
+      className="lp-app"
+      aria-label="Mobile app coming soon"
+      initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}
+    >
+      <span className="lp-app-phone" aria-hidden="true">
+        <i /><i /><i /><i />
+      </span>
+      <span className="lp-app-text">
+        <strong>मोबाइल ऐप जल्द आ रहा है</strong>
+        <small>अब अभ्यास आपके फ़ोन पर भी, कहीं भी, कभी भी।</small>
+      </span>
+      <span className="lp-app-tag">जल्द</span>
+    </motion.aside>
+  );
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, ssoError } = useAuth();
@@ -274,6 +296,8 @@ export default function LoginPage() {
             ))}
           </ul>
 
+          {!desktop && <AppSoon reduce={reduce} delay={0.4} />}
+
           <OmrSheet tilt={desktop ? -2 : 0} />
         </div>
 
@@ -282,6 +306,8 @@ export default function LoginPage() {
 
       {/* ── Right: floating sign-in card ─────────────────────────── */}
       <main className="lp-auth">
+        {desktop && <AppSoon reduce={reduce} delay={0.9} />}
+
         <motion.div
           className="lp-card"
           initial={reduce ? false : desktop ? { opacity: 0, x: 60, rotateY: -14, scale: 0.96 } : { opacity: 0, y: 24 }}

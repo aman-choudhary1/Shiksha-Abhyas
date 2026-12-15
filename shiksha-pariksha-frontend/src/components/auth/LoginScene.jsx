@@ -22,7 +22,7 @@ const BUBBLES = [
   [OPT.C, 0.18, -0.8, (L) => [L.C.right + 52, L.C.top + L.C.height * 0.42]],
   [OPT.D, 0.12, -1.2, (L) => [L.C.left + L.C.width * 0.66, L.C.top - 40]],
   [OPT.A, 0.1, -1.6, (L) => [L.S.left + L.S.width * 0.62, L.S.top - 34]],
-  [OPT.D, 0.13, -1.4, (L) => [L.O.left + 20, L.O.bottom + 36]],
+  [OPT.D, 0.13, -1.4, (L) => [L.O.right - 40, L.O.bottom + 30]],
   [OPT.B, 0.09, -1.8, (L) => [L.gx - 70, L.H * 0.93]],
 ];
 
@@ -308,7 +308,10 @@ export default function LoginScene() {
       const fallback = { left: w * 0.6, top: h * 0.15, right: w * 0.9, bottom: h * 0.85, width: w * 0.3, height: h * 0.7 };
       const S = rectOf('.lp-story-body', box) || { left: w * 0.05, top: h * 0.15, right: w * 0.4, bottom: h * 0.85, width: w * 0.35, height: h * 0.7 };
       const O = rectOf('.omr', box) || S;
-      const C = rectOf('.lp-card', box) || fallback;
+      let C = rectOf('.lp-card', box) || fallback;
+      // the app-soon strip sits above the card: objects hang off the top of the whole stack
+      const strip = rectOf('.lp-auth > .lp-app', box);
+      if (strip && strip.top < C.top) C = { ...C, top: strip.top, height: C.bottom - strip.top };
       const L = { W: w, H: h, S, O, C, gx: (S.right + C.left) / 2 };
       // keep every object on screen, however tall the card is
       const clamp = ([x, y]) => [Math.min(Math.max(x, 40), w - 40), Math.min(Math.max(y, 48), h - 48)];
