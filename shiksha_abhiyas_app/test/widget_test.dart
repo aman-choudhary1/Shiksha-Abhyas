@@ -178,12 +178,44 @@ void main() {
     addTearDown(() => dio.httpClientAdapter = original);
 
     await openApp(tester, as: UserRole.teacher);
-    expect(find.text('Priya'), findsOneWidget);
-    expect(find.text('Recommended Skill Tests'), findsOneWidget);
+    expect(find.textContaining('Priya'), findsOneWidget);
+    expect(find.text('Recommended tests'), findsOneWidget);
     expect(find.text('Cell Biology Quiz'), findsOneWidget);
     expect(server.count('GET /api/teacher/tests'), 1);
     expect(server.count('GET /api/teacher/results'), 1);
     expect(server.count('GET /api/student/tests'), 0);
+  });
+
+  testWidgets('teacher practice: pick a topic, answer, see the explanation', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    final dio = ApiService().dio;
+    final original = dio.httpClientAdapter;
+    dio.httpClientAdapter = server;
+    addTearDown(() => dio.httpClientAdapter = original);
+
+    await openApp(tester, as: UserRole.teacher);
+    await tab(tester, 'Practice');
+    expect(server.count('GET /api/teacher/practice/overview'), 1);
+    expect(find.text('Revise your wrong questions'), findsOneWidget);
+    expect(find.text('Child Pedagogy'), findsOneWidget);
+
+    await tester.tap(find.text('Learning Theories · 7'));
+    await tester.pumpAndSettle();
+    expect(server.count('GET /api/teacher/practice/questions'), 1);
+    expect(find.text('What is the powerhouse of the cell?'), findsOneWidget);
+
+    await tester.tap(find.text('Nucleus'));
+    await tester.pumpAndSettle();
+    expect(server.count('POST /api/teacher/practice/check'), 1);
+    expect(find.text('Not quite. The correct answer is B.'), findsOneWidget);
+    expect(find.text('Mitochondria make the energy.'), findsOneWidget);
+
+    await tester.tap(find.text('See summary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Practice finished'), findsOneWidget);
+    expect(find.text('0 of 1 correct.'), findsOneWidget);
   });
 
   testWidgets('parent: real child, report, materials, notices', (tester) async {
@@ -239,7 +271,7 @@ void main() {
       expect(find.text('Cell Biology Quiz'), findsOneWidget);
 
       // The card opens the test's intro page; Start there begins the attempt.
-      await tester.tap(find.text('Start Practice Test'));
+      await tester.tap(find.text('Start test'));
       await tester.pumpAndSettle();
       expect(find.text('Before you begin'), findsOneWidget);
       expect(server.count('POST /api//attempts/start'), 0);
@@ -338,7 +370,7 @@ void main() {
 
     await openApp(tester, as: UserRole.student);
     await tab(tester, 'Tests');
-    await tester.tap(find.text('Start Practice Test'));
+    await tester.tap(find.text('Start test'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start test'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -437,7 +469,7 @@ void main() {
 
     await openApp(tester, as: UserRole.student);
     await tab(tester, 'Tests');
-    await tester.tap(find.text('Start Practice Test'));
+    await tester.tap(find.text('Start test'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start test'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -739,7 +771,7 @@ void main() {
         await start(role);
         await scrollThrough();
       }
-      // The exam screen, intro to question, at this size.      await start(UserRole.student);      await tab(tester, 'Tests');      await tester.tap(find.text('Start Practice Test'));      await tester.pumpAndSettle();      await tester.tap(find.text('Start test'));      await tester.pump(const Duration(milliseconds: 700));      await tester.pump(const Duration(milliseconds: 700));      expect(find.byTooltip('Report mistake'), findsOneWidget);      await tester.tap(find.byTooltip('Report mistake'));      for (var i = 0; i < 4; i++) {        await tester.pump(const Duration(milliseconds: 300));      }      expect(find.text('Report a mistake'), findsOneWidget);
+      // The exam screen, intro to question, at this size.      await start(UserRole.student);      await tab(tester, 'Tests');      await tester.tap(find.text('Start test'));      await tester.pumpAndSettle();      await tester.tap(find.text('Start test'));      await tester.pump(const Duration(milliseconds: 700));      await tester.pump(const Duration(milliseconds: 700));      expect(find.byTooltip('Report mistake'), findsOneWidget);      await tester.tap(find.byTooltip('Report mistake'));      for (var i = 0; i < 4; i++) {        await tester.pump(const Duration(milliseconds: 300));      }      expect(find.text('Report a mistake'), findsOneWidget);
     });
   }
 }
@@ -838,6 +870,42 @@ class _FakeServer implements HttpClientAdapter {
       case 'POST /api/student/attempts/9/answer':
         lastAnswerBody = options.data;
         body = {'saved': true, 'isCorrect': true};
+      case 'GET /api/student/practice/overview':
+        body = {
+          'wrongTotal': 1,
+          'subjects': [
+            {
+              'subject_id': 4,
+              'subject': 'Child Pedagogy',
+              'total': 12,
+              'attempted': 3,
+              'wrong': 1,
+              'topics': [
+                {'topic': 'Learning Theories', 'total': 7},
+              ],
+            },
+          ],
+        };
+      case 'GET /api/student/practice/questions':
+        body = {
+          'mode': 'topic',
+          'questions': [
+            _question(
+              1,
+              'What is the powerhouse of the cell?',
+              'Nucleus',
+              'Mitochondria',
+            ),
+          ],
+        };
+      case 'POST /api/student/practice/check':
+        lastAnswerBody = options.data;
+        body = {
+          'is_correct': false,
+          'correct_key': 'B',
+          'explanation_en': 'Mitochondria make the energy.',
+          'explanation_hi': null,
+        };
       case 'GET /api/student/reports':
         body = {'reports': []};
       case 'POST /api/student/reports':
