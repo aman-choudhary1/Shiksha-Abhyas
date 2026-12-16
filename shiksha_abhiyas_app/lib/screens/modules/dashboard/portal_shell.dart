@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../widgets/motion.dart';
+
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
@@ -173,16 +175,23 @@ class _PortalShellState extends State<PortalShell> {
                 onProfile: _openProfile,
               ),
             Expanded(
-              child: IndexedStack(
+              child: TabSwitch(
                 index: _index,
-                children: [
-                  for (final t in tabs)
-                    t.builder(
-                      user,
-                      (i) => setState(() => _index = i),
-                      _openProfile,
-                    ),
-                ],
+                child: IndexedStack(
+                  index: _index,
+                  children: [
+                    for (final (i, t) in tabs.indexed)
+                      // A hidden tab waits, so it animates when first opened.
+                      TickerMode(
+                        enabled: i == _index,
+                        child: t.builder(
+                          user,
+                          (i) => setState(() => _index = i),
+                          _openProfile,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

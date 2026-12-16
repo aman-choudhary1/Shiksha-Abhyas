@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../widgets/motion.dart';
+
 import 'package:shiksha_abhiyas_app/core/api_config.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/tests/question_report.dart';
@@ -102,7 +104,7 @@ class _PracticeSessionState extends State<PracticeSession> {
 
   @override
   Widget build(BuildContext context) {
-    return _finished ? _summary(context) : _question(context);
+    return _finished ? Celebrate(child: _summary(context)) : _question(context);
   }
 
   // ── Question ──────────────────────────────────────────────────────────

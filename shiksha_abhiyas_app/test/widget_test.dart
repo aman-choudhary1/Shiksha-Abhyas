@@ -79,7 +79,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await tester.tap(find.text('Sign in as Student').last);
+    await tester.tap(find.text('Sign in as Teacher').last);
     await tester.pumpAndSettle();
     expect(
       find.text('Please enter both your email/phone and password.'),
@@ -487,16 +487,20 @@ void main() {
   });
 
   // ── Student Plus ───────────────────────────────────────────────────────
-  testWidgets('student plus: separate login option on the login screen', (
+  testWidgets('login: student and parent say coming soon, no Student Plus', (
     tester,
   ) async {
     await openApp(tester);
-    expect(find.text('Student Plus'), findsOneWidget);
-    await tester.tap(find.text('Student Plus'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in as Student Plus'), findsOneWidget);
-    // Going back to a normal role works.
-    await tester.tap(find.text('Teacher'));
+    expect(find.text('Student Plus'), findsNothing);
+    for (final role in ['Student', 'Parent']) {
+      await tester.tap(find.text(role));
+      await tester.pumpAndSettle();
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Sign in as $role'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    }
+    await tester.ensureVisible(find.text('Sign in as a teacher instead'));
+    await tester.tap(find.text('Sign in as a teacher instead'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in as Teacher'), findsOneWidget);
   });
@@ -742,12 +746,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Login, including the Student Plus choice.
+      // Login, including a coming-soon portal.
       await start(null);
       expect(find.text('Welcome Back!'), findsOneWidget);
-      await tester.tap(find.text('Student Plus'));
+      await tester.tap(find.text('Student'));
       await tester.pumpAndSettle();
-      expect(find.text('Sign in as Student Plus'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
 
       // Student Plus: every tab and a few screens.
       await start(UserRole.studentPlus);

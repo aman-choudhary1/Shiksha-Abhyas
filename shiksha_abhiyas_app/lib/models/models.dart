@@ -4,6 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 
 /// Portals available in the mobile app (admin tools stay on the web).
+/// Student Plus is built but hidden for now. Set to true to offer it again.
+const showStudentPlus = false;
+
 enum UserRole {
   teacher(
     'Teacher',
@@ -61,6 +64,25 @@ enum UserRole {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// Sign-in for these is not open yet (same as the web portal).
+  bool get comingSoon => this == student || this == parent;
+
+  String get soonHindi => this == student
+      ? 'छात्र पोर्टल जल्द आ रहा है'
+      : 'अभिभावक पोर्टल जल्द आ रहा है';
+
+  List<String> get soonPerks => this == student
+      ? const [
+          'Full mock tests with a real exam timer',
+          'Topic-wise practice with explanations',
+          'Your results and progress in one place',
+        ]
+      : const [
+          "See your child's test results",
+          'Track progress subject by subject',
+          'Know which topics need more practice',
+        ];
 
   /// The role name the backend uses (`users.role`).
   String get apiName => this == studentPlus ? 'student_plus' : name;

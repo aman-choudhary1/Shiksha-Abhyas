@@ -9,11 +9,12 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/services/mock_data.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/motion.dart';
 
 import 'login_bloc/login_bloc.dart';
 
 /// Roles shown in the selector, in display order.
-const _roles = [UserRole.student, UserRole.parent, UserRole.teacher];
+const _roles = [UserRole.teacher, UserRole.student, UserRole.parent];
 
 const _fieldBorder = Color(0xFFD8E4F6);
 
@@ -34,7 +35,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
-  UserRole _role = UserRole.student;
+  UserRole _role = UserRole.teacher;
   bool _showPassword = false;
   bool _remember = true;
   String? _fieldError; // "enter both fields" (checked before any request)
@@ -439,168 +440,112 @@ class _Sheet extends StatelessWidget {
           const SizedBox(height: 16),
           const Text('Welcome Back!', style: AppText.h1),
           const SizedBox(height: 2),
-          const Text(
-            'Sign in to continue your practice.',
-            style: AppText.bodyText,
-          ),
+          const Text('Teachers can sign in now.', style: AppText.bodyText),
           const SizedBox(height: 16),
           _RoleSelector(selected: role, onChanged: onRole),
-          const SizedBox(height: 10),
-          _PlusEntry(
-            selected: role == UserRole.studentPlus,
-            onTap: () => onRole(UserRole.studentPlus),
-          ),
-          const SizedBox(height: 16),
-          const Text('Email or mobile number', style: AppText.label),
-          const SizedBox(height: 6),
-          TextField(
-            controller: identifier,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.username],
-            decoration: _decoration(
-              hint: 'name@school.in or 98XXXXXXXX',
-              icon: LucideIcons.user,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text('Password', style: AppText.label),
-          const SizedBox(height: 6),
-          TextField(
-            controller: password,
-            obscureText: !showPassword,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => onSubmit(),
-            autofillHints: const [AutofillHints.password],
-            decoration: _decoration(
-              hint: 'Enter your password',
-              icon: LucideIcons.lock,
-              suffix: IconButton(
-                tooltip: showPassword ? 'Hide password' : 'Show password',
-                icon: Icon(
-                  showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
-                  size: 20,
-                  color: AppColors.textDim,
-                ),
-                onPressed: onTogglePassword,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onRemember(!remember),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: Checkbox(
-                          value: remember,
-                          onChanged: (v) => onRemember(v ?? false),
-                          activeColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          side: const BorderSide(
-                            color: AppColors.textDim,
-                            width: 1.4,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Remember me',
-                        style: TextStyle(fontSize: 13.5, color: AppColors.text),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: onForgot,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(0, 32),
-                ),
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(
-                    fontFamily: AppText.heading,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDeep,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFFECDD3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    LucideIcons.circleAlert,
-                    size: 18,
-                    color: Color(0xFFBE123C),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      error!,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFFBE123C),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          if (showStudentPlus) ...[
+            const SizedBox(height: 10),
+            _PlusEntry(
+              selected: role == UserRole.studentPlus,
+              onTap: () => onRole(UserRole.studentPlus),
             ),
           ],
-          const SizedBox(height: 12),
-          GradientButton(
-            label: 'Sign in as ${role.label}',
-            icon: LucideIcons.arrowRight,
-            loading: loading,
-            gradient: AppColors.primaryGradient,
-            onPressed: onSubmit,
-          ),
-          if (onDemo != null)
-            Center(
-              child: TextButton.icon(
-                onPressed: loading ? null : onDemo,
-                icon: const Icon(LucideIcons.sparkles, size: 15),
-                label: const Text('Auto-fill demo account'),
+          const SizedBox(height: 16),
+          if (role.comingSoon)
+            FadeIn(
+              key: ValueKey(role),
+              child: _ComingSoon(
+                role: role,
+                onTeacher: () => onRole(UserRole.teacher),
+              ),
+            )
+          else ...[
+            const Text('Email or mobile number', style: AppText.label),
+            const SizedBox(height: 6),
+            TextField(
+              controller: identifier,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              decoration: _decoration(
+                hint: 'name@school.in or 98XXXXXXXX',
+                icon: LucideIcons.user,
               ),
             ),
-          const SizedBox(height: 8),
-          Center(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
+            const SizedBox(height: 12),
+            const Text('Password', style: AppText.label),
+            const SizedBox(height: 6),
+            TextField(
+              controller: password,
+              obscureText: !showPassword,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => onSubmit(),
+              autofillHints: const [AutofillHints.password],
+              decoration: _decoration(
+                hint: 'Enter your password',
+                icon: LucideIcons.lock,
+                suffix: IconButton(
+                  tooltip: showPassword ? 'Hide password' : 'Show password',
+                  icon: Icon(
+                    showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                    size: 20,
+                    color: AppColors.textDim,
+                  ),
+                  onPressed: onTogglePassword,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
               children: [
-                const Text('Need an account? ', style: AppText.small),
-                GestureDetector(
-                  onTap: onNoAccount,
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onRemember(!remember),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: Checkbox(
+                            value: remember,
+                            onChanged: (v) => onRemember(v ?? false),
+                            activeColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            side: const BorderSide(
+                              color: AppColors.textDim,
+                              width: 1.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Remember me',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: onForgot,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 32),
+                  ),
                   child: const Text(
-                    'Contact your school',
+                    'Forgot password?',
                     style: TextStyle(
                       fontFamily: AppText.heading,
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryDeep,
                     ),
@@ -608,7 +553,75 @@ class _Sheet extends StatelessWidget {
                 ),
               ],
             ),
-          ),
+            if (error != null) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFECDD3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.circleAlert,
+                      size: 18,
+                      color: Color(0xFFBE123C),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        error!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFFBE123C),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            GradientButton(
+              label: 'Sign in as ${role.label}',
+              icon: LucideIcons.arrowRight,
+              loading: loading,
+              gradient: AppColors.primaryGradient,
+              onPressed: onSubmit,
+            ),
+            if (onDemo != null)
+              Center(
+                child: TextButton.icon(
+                  onPressed: loading ? null : onDemo,
+                  icon: const Icon(LucideIcons.sparkles, size: 15),
+                  label: const Text('Auto-fill demo account'),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Center(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('Need an account? ', style: AppText.small),
+                  GestureDetector(
+                    onTap: onNoAccount,
+                    child: const Text(
+                      'Contact your school',
+                      style: TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryDeep,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const Spacer(),
           const SizedBox(height: 14),
           Center(
@@ -636,6 +649,112 @@ class _Sheet extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Coming soon ────────────────────────────────────────────────────────────
+
+/// Shown in place of the form for a portal that is not open yet, with the
+/// same words as the web sign-in page.
+class _ComingSoon extends StatelessWidget {
+  const _ComingSoon({required this.role, required this.onTeacher});
+  final UserRole role;
+  final VoidCallback onTeacher;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.tint(AppColors.primary, 0.07),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          PopIn(
+            child: Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(role.icon, size: 30, color: Colors.white),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.tint(AppColors.primary, 0.14),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.sparkles,
+                  size: 13,
+                  color: AppColors.primaryDeep,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Coming soon',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            role.soonHindi,
+            textAlign: TextAlign.center,
+            style: AppText.h3.copyWith(fontSize: 18, color: AppColors.ink),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${role.label} sign-in opens soon. Here is what you will get:',
+            textAlign: TextAlign.center,
+            style: AppText.bodyText.copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          for (final perk in role.soonPerks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    LucideIcons.check,
+                    size: 16,
+                    color: AppColors.primaryDeep,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      perk,
+                      style: AppText.bodyText.copyWith(fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryDeep),
+            onPressed: onTeacher,
+            icon: const Icon(LucideIcons.bookOpen, size: 16),
+            label: const Text('Sign in as a teacher instead'),
           ),
         ],
       ),
@@ -717,7 +836,25 @@ class _RoleSelector extends StatelessWidget {
                                   ? Colors.white
                                   : AppColors.textMuted,
                             ),
-                            child: Text(r.label),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(r.label),
+                                ),
+                                if (r.comingSoon)
+                                  const Text(
+                                    'SOON',
+                                    textScaler: TextScaler.noScaling,
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      height: 1.1,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

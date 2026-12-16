@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../widgets/motion.dart';
+
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
@@ -57,166 +59,172 @@ class _TestResultViewState extends State<TestResultView> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InkCard(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'TEST SUBMITTED · ${widget.test.title.toUpperCase()}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.small.copyWith(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    passed
-                                        ? 'Excellent effort!'
-                                        : 'Keep practising',
-                                    style: AppText.h1.copyWith(fontSize: 25),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    passed
-                                        ? 'Go through the answers below to '
-                                              'make it even better.'
-                                        : 'Go through the answers below. '
-                                              'The next attempt will be better.',
-                                    style: AppText.bodyText.copyWith(
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            ScoreRing(
-                              res.percentage,
-                              size: 92,
-                              thickness: 10,
-                              color: AppColors.primary,
-                              trackColor: Colors.white.withValues(alpha: 0.75),
-                              textColor: AppColors.ink,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _Stat(
-                            LucideIcons.target,
-                            '${res.score}/${res.totalMarks}',
-                            'Marks',
-                            AppColors.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          _Stat(
-                            LucideIcons.clock,
-                            formatTaken(res.timeTakenSec),
-                            'Time taken',
-                            const Color(0xFF0EA5E9),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          _Stat(
-                            LucideIcons.check,
-                            '${_count(_Show.correct)}',
-                            'Correct',
-                            AppColors.success,
-                          ),
-                          const SizedBox(width: 10),
-                          _Stat(
-                            LucideIcons.x,
-                            '${_count(_Show.wrong)}',
-                            'Wrong',
-                            AppColors.rose,
-                          ),
-                          const SizedBox(width: 10),
-                          _Stat(
-                            LucideIcons.circleMinus,
-                            '${_count(_Show.skipped)}',
-                            'Skipped',
-                            AppColors.textDim,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: GradientButton(
-                          label: 'Back to tests',
-                          icon: LucideIcons.clipboardList,
-                          onPressed: () => Navigator.of(context).pop(),
-                          height: 52,
-                        ),
-                      ),
-                      if (_items.isNotEmpty) ...[
-                        const SizedBox(height: 22),
-                        const SectionHeader(
-                          'Answer review',
-                          subtitle: 'See the correct answer for every question',
-                        ),
-                        SizedBox(
-                          height: 44,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
+        body: Celebrate(
+          when: passed,
+          child: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkCard(
+                          child: Row(
                             children: [
-                              for (final s in _Show.values) ...[
-                                FilterPill(
-                                  '${s.name[0].toUpperCase()}${s.name.substring(1)} · ${_count(s)}',
-                                  selected: _show == s,
-                                  onTap: () => setState(() => _show = s),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'TEST SUBMITTED · ${widget.test.title.toUpperCase()}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.small.copyWith(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      passed
+                                          ? 'Excellent effort!'
+                                          : 'Keep practising',
+                                      style: AppText.h1.copyWith(fontSize: 25),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      passed
+                                          ? 'Go through the answers below to '
+                                                'make it even better.'
+                                          : 'Go through the answers below. '
+                                                'The next attempt will be better.',
+                                      style: AppText.bodyText.copyWith(
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                              ],
+                              ),
+                              const SizedBox(width: 14),
+                              ScoreRing(
+                                res.percentage,
+                                size: 92,
+                                thickness: 10,
+                                color: AppColors.primary,
+                                trackColor: Colors.white.withValues(
+                                  alpha: 0.75,
+                                ),
+                                textColor: AppColors.ink,
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _Stat(
+                              LucideIcons.target,
+                              '${res.score}/${res.totalMarks}',
+                              'Marks',
+                              AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            _Stat(
+                              LucideIcons.clock,
+                              formatTaken(res.timeTakenSec),
+                              'Time taken',
+                              const Color(0xFF0EA5E9),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            _Stat(
+                              LucideIcons.check,
+                              '${_count(_Show.correct)}',
+                              'Correct',
+                              AppColors.success,
+                            ),
+                            const SizedBox(width: 10),
+                            _Stat(
+                              LucideIcons.x,
+                              '${_count(_Show.wrong)}',
+                              'Wrong',
+                              AppColors.rose,
+                            ),
+                            const SizedBox(width: 10),
+                            _Stat(
+                              LucideIcons.circleMinus,
+                              '${_count(_Show.skipped)}',
+                              'Skipped',
+                              AppColors.textDim,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: GradientButton(
+                            label: 'Back to tests',
+                            icon: LucideIcons.clipboardList,
+                            onPressed: () => Navigator.of(context).pop(),
+                            height: 52,
+                          ),
+                        ),
+                        if (_items.isNotEmpty) ...[
+                          const SizedBox(height: 22),
+                          const SectionHeader(
+                            'Answer review',
+                            subtitle:
+                                'See the correct answer for every question',
+                          ),
+                          SizedBox(
+                            height: 44,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                for (final s in _Show.values) ...[
+                                  FilterPill(
+                                    '${s.name[0].toUpperCase()}${s.name.substring(1)} · ${_count(s)}',
+                                    selected: _show == s,
+                                    onTap: () => setState(() => _show = s),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                sliver: SliverList.separated(
-                  itemCount: shown.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) {
-                    final item = shown[i];
-                    final n = widget.questions.indexWhere(
-                      (q) => q.id == item.questionId,
-                    );
-                    return _ReviewCard(
-                      number: n + 1,
-                      item: item,
-                      question: widget.questions[n],
-                      lang: widget.lang,
-                    );
-                  },
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                  sliver: SliverList.separated(
+                    itemCount: shown.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) {
+                      final item = shown[i];
+                      final n = widget.questions.indexWhere(
+                        (q) => q.id == item.questionId,
+                      );
+                      return _ReviewCard(
+                        number: n + 1,
+                        item: item,
+                        question: widget.questions[n],
+                        lang: widget.lang,
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

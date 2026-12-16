@@ -1,17 +1,20 @@
 {
   "graftReads": 0,
-  "sourceReads": 18,
+  "sourceReads": 21,
   "savedTokens": 0,
   "injectedPointers": [
     "shiksha-pariksha-frontend/src/components/common/MyResults.jsx:L200-L200",
     "shiksha-pariksha-frontend/src/components/admin/QuestionReports.jsx:L200-L335",
-    "shiksha-pariksha-frontend/src/components/admin/ExcelImport.jsx:L323-L358"
+    "shiksha-pariksha-frontend/src/components/admin/ExcelImport.jsx:L323-L358",
+    "shiksha_abhiyas_app/lib/screens/modules/auth/login_screen.dart:L656-L748",
+    "shiksha_abhiyas_app/lib/theme/app_theme.dart:L125-L308",
+    "shiksha-pariksha-frontend/src/components/auth/LoginPage.jsx:L163-L182"
   ],
   "nudges": 2,
-  "promptAsks": 11,
-  "lastBillingUuid": "2f1d76ec-7ce5-4a55-bd35-53ec6cfa0b28",
-  "inputCostMicros": 11584964,
-  "inputTokensBilled": 27426306,
+  "promptAsks": 14,
+  "lastBillingUuid": "8afbdc54-84d8-4dd3-98b1-dbc94af5c2fb",
+  "inputCostMicros": 12401625,
+  "inputTokensBilled": 30085474,
   "host": "claude-code",
   "summarized": true
 }

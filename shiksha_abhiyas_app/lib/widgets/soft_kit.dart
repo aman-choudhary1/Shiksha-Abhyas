@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 
@@ -242,30 +244,32 @@ class GemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.sz(size);
-    return Container(
-      width: s,
-      height: s,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(s * 0.31),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(color, Colors.white, 0.35)!,
-            color,
-            Color.lerp(color, const Color(0xFF1E1B4B), 0.22)!,
-          ],
-          stops: const [0.0, 0.6, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.45),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+    return PopIn(
+      child: Container(
+        width: s,
+        height: s,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(s * 0.31),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(color, Colors.white, 0.35)!,
+              color,
+              Color.lerp(color, const Color(0xFF1E1B4B), 0.22)!,
+            ],
+            stops: const [0.0, 0.6, 1.0],
           ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.45),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Icon(icon, size: s * 0.46, color: Colors.white),
       ),
-      child: Icon(icon, size: s * 0.46, color: Colors.white),
     );
   }
 }
@@ -292,73 +296,76 @@ class GlowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white,
-            Colors.white,
-            Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white),
+    return Bouncy(
+      enabled: onTap != null,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: shape,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white,
+              Colors.white,
+              Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white),
+            ],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+          border: Border.all(
+            color: Color.alphaBlend(
+              color.withValues(alpha: 0.16),
+              AppColors.border,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.12),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
           ],
-          stops: const [0.0, 0.5, 1.0],
         ),
-        border: Border.all(
-          color: Color.alphaBlend(
-            color.withValues(alpha: 0.16),
-            AppColors.border,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: Stack(
-          children: [
-            Positioned(
-              right: -48,
-              top: -56,
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      color.withValues(alpha: 0.22),
-                      color.withValues(alpha: 0.0),
-                    ],
+        child: ClipRRect(
+          borderRadius: shape,
+          child: Stack(
+            children: [
+              Positioned(
+                right: -48,
+                top: -56,
+                child: Container(
+                  width: 130,
+                  height: 130,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        color.withValues(alpha: 0.22),
+                        color.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (wave)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 26,
-                child: CustomPaint(painter: _WavePainter(color)),
-              ),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Padding(padding: padding, child: child),
+              if (wave)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 26,
+                  child: CustomPaint(painter: _WavePainter(color)),
+                ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onTap,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Padding(padding: padding, child: child),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
