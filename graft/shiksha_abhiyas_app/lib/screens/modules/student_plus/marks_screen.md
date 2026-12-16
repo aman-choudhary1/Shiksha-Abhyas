@@ -1,0 +1,21 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/marks_screen.dart
+
+- _classLabel · function · L11-L11 — String _classLabel(int c) => c == 0 ? 'Earlier results' : 'Class $c';
+- _fmt · function · L13-L14 — String _fmt(double v) =>
+- downloadResult · function · L17-L43 — Future<void> downloadResult(
+- MarksScreen · class · L46-L57 — class MarksScreen extends StatefulWidget
+- createState · method · L56-L56 — State<MarksScreen> createState() => _MarksScreenState();
+- _MarksScreenState · class · L59-L142 — class _MarksScreenState extends State<MarksScreen>
+- _download · method · L63-L73 — Future<void> _download(ExamMarks e) async
+- build · method · L76-L141 — Widget build(BuildContext context)
+- _ClassPicker · class · L145-L225 — class _ClassPicker extends StatelessWidget
+- build · method · L156-L224 — Widget build(BuildContext context)
+- _ResultCard · class · L227-L299 — class _ResultCard extends StatelessWidget
+- build · method · L240-L298 — Widget build(BuildContext context)
+- ResultDetailScreen · class · L302-L315 — class ResultDetailScreen extends StatefulWidget
+- createState · method · L314-L314 — State<ResultDetailScreen> createState() => _ResultDetailScreenState();
+- _ResultDetailScreenState · class · L317-L436 — class _ResultDetailScreenState extends State<ResultDetailScreen>
+- _download · method · L320-L330 — Future<void> _download() async
+- build · method · L333-L435 — Widget build(BuildContext context)
+- _SubjectRow · class · L438-L477 — class _SubjectRow extends StatelessWidget
+- build · method · L443-L476 — Widget build(BuildContext context)

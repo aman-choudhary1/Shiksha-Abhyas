@@ -1,0 +1,65 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/plus_api.dart
+
+- _n · function · L13-L13 — double _n(Object? v) => double.tryParse('$v') ?? 0;
+- _i · function · L14-L14 — int _i(Object? v) => int.tryParse('$v') ?? 0;
+- _s · function · L15-L15 — String? _s(Object? v) => cleanText(v);
+- parseDay · function · L18-L18 — DateTime parseDay(String s) => DateTime.parse(s);
+- dayKey · function · L20-L21 — String dayKey(DateTime d) =>
+- monthKey · function · L23-L24 — String monthKey(DateTime d) =>
+- monthNames · constant · L26-L39 — const monthNames = [
+- weekdayShort · constant · L40-L40 — const weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+- prettyDate · function · L42-L43 — String prettyDate(DateTime d) =>
+- timeAgo · function · L46-L54 — String timeAgo(DateTime t)
+- parse · method · L89-L90 — static AttendanceStatus? parse(Object? v) =>
+- AttendanceSummary · class · L93-L118 — class AttendanceSummary
+- count · method · L105-L105 — int count(AttendanceStatus s) => counts[s] ?? 0;
+- MonthAttendance · class · L120-L154 — class MonthAttendance
+- CalEvent · class · L158-L189 — class CalEvent
+- DiaryEntry · class · L193-L245 — class DiaryEntry
+- SubjectMark · class · L249-L256 — class SubjectMark
+- ExamMarks · class · L258-L293 — class ExamMarks
+- PlusOverview · class · L297-L342 — class PlusOverview
+- StudentProfile · class · L346-L397 — class StudentProfile
+- SchoolInfo · class · L399-L432 — class SchoolInfo
+- ProfileData · class · L434-L438 — class ProfileData
+- Achievement · class · L442-L471 — class Achievement
+- AuthorizedPerson · class · L473-L494 — class AuthorizedPerson
+- SyllabusUnit · class · L498-L504 — class SyllabusUnit
+- SyllabusSubject · class · L506-L518 — class SyllabusSubject
+- SyllabusData · class · L521-L525 — class SyllabusData
+- FeedbackItem · class · L529-L556 — class FeedbackItem
+- ActivityItem · class · L560-L605 — class ActivityItem
+- GalleryPhoto · class · L609-L622 — class GalleryPhoto
+- requestCategories · constant · L626-L633 — const requestCategories = [
+- requestCategoryLabel · function · L635-L636 — String requestCategoryLabel(String c) =>
+- SchoolRequest · class · L638-L670 — class SchoolRequest
+- RequestMessage · class · L672-L683 — class RequestMessage
+- RequestThread · class · L685-L689 — class RequestThread
+- LeaveApplication · class · L691-L720 — class LeaveApplication
+- PlusApi · class · L726-L896 — class PlusApi
+- _api · constant · L728-L728 — static final _api = ApiService();
+- _data · method · L730-L731 — static Map<String, dynamic> _data(dynamic res) =>
+- overview · method · L733-L736 — static Future<PlusOverview> overview(int child) async =>
+- attendance · method · L738-L741 — static Future<MonthAttendance> attendance(int child, String month) async =>
+- calendar · method · L743-L748 — static Future<List<CalEvent>> calendar(String month) async => [
+- diary · method · L750-L758 — static Future<List<DiaryEntry>> diary(int child, [String? category]) async =>
+- marks · method · L760-L764 — static Future<List<ExamMarks>> marks(int child) async => [
+- profile · method · L766-L774 — static Future<ProfileData> profile(int child) async
+- achievements · method · L776-L783 — static Future<List<Achievement>> achievements(int child) async => [
+- persons · method · L785-L790 — static Future<List<AuthorizedPerson>> persons(int child) async => [
+- addPerson · method · L792-L803 — static Future<void> addPerson(
+- linkChild · method · L805-L808 — static Future<void> linkChild(String admissionNo, DateTime dob) => _api.post(
+- syllabus · method · L810-L816 — static Future<SyllabusData> syllabus(int child) async
+- feedback · method · L818-L823 — static Future<List<FeedbackItem>> feedback(int child) async => [
+- activities · method · L825-L830 — static Future<List<ActivityItem>> activities(int child) async => [
+- gallery · method · L832-L837 — static Future<List<GalleryPhoto>> gallery(int child) async => [
+- requests · method · L839-L844 — static Future<List<SchoolRequest>> requests([String? status]) async => [
+- request · method · L846-L859 — static Future<RequestThread> request(int id) async
+- createRequest · method · L861-L871 — static Future<void> createRequest(
+- sendMessage · method · L873-L874 — static Future<void> sendMessage(int id, String message) =>
+- closeRequest · method · L876-L877 — static Future<void> closeRequest(int id) =>
+- leaves · method · L879-L883 — static Future<List<LeaveApplication>> leaves() async => [
+- applyLeave · method · L885-L895 — static Future<void> applyLeave(
+- PlusSession · class · L902-L936 — class PlusSession extends ChangeNotifier
+- load · method · L911-L929 — Future<void> load() async
+- select · method · L931-L935 — void select(int id)

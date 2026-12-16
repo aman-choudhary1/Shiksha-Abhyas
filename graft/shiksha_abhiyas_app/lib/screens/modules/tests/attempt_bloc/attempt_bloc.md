@@ -1,0 +1,24 @@
+# shiksha_abhiyas_app/lib/screens/modules/tests/attempt_bloc/attempt_bloc.dart
+
+- AttemptEvent · class · L9-L9 — abstract class AttemptEvent {}
+- StartAttemptEvent · class · L13-L16 — class StartAttemptEvent extends AttemptEvent
+- SaveAnswerEvent · class · L18-L23 — class SaveAnswerEvent extends AttemptEvent
+- ClearAnswerEvent · class · L26-L29 — class ClearAnswerEvent extends AttemptEvent
+- SubmitAttemptEvent · class · L31-L31 — class SubmitAttemptEvent extends AttemptEvent {}
+- AttemptState · class · L34-L34 — abstract class AttemptState {}
+- AttemptLoadingState · class · L36-L36 — class AttemptLoadingState extends AttemptState {}
+- AttemptErrorState · class · L38-L41 — class AttemptErrorState extends AttemptState
+- AttemptReadyState · class · L43-L50 — class AttemptReadyState extends AttemptState
+- AttemptSubmittingState · class · L52-L52 — class AttemptSubmittingState extends AttemptState {}
+- AttemptSubmitFailedState · class · L54-L57 — class AttemptSubmitFailedState extends AttemptState
+- AttemptSubmittedState · class · L61-L64 — class AttemptSubmittedState extends AttemptState
+- ReviewItem · class · L67-L79 — class ReviewItem
+- ExamResult · class · L81-L94 — class ExamResult
+- AttemptBloc · class · L99-L291 — class AttemptBloc extends Bloc<AttemptEvent, AttemptState>
+- _refreshStatus · method · L129-L135 — void _refreshStatus()
+- close · method · L138-L141 — Future<void> close()
+- startAttempt · method · L143-L187 — Future<void> startAttempt(
+- saveAnswer · method · L189-L209 — Future<void> saveAnswer(
+- clearAnswer · method · L211-L231 — Future<void> clearAnswer(
+- submitAttempt · method · L233-L283 — Future<void> submitAttempt(
+- _postAnswer · method · L285-L290 — Future<void> _postAnswer(int id, int questionId, String key, int spent) =>

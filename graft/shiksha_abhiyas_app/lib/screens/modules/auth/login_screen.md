@@ -1,0 +1,28 @@
+# shiksha_abhiyas_app/lib/screens/modules/auth/login_screen.dart
+
+- _roles · constant · L16-L16 — const _roles = [UserRole.student, UserRole.parent, UserRole.teacher];
+- _fieldBorder · constant · L18-L18 — const _fieldBorder = Color(0xFFD8E4F6);
+- _showDemo · constant · L22-L22 — const _showDemo = kDebugMode || bool.fromEnvironment('SHOW_DEMO');
+- LoginScreen · class · L27-L32 — class LoginScreen extends StatefulWidget
+- createState · method · L31-L31 — State<LoginScreen> createState() => _LoginScreenState();
+- _LoginScreenState · class · L34-L180 — class _LoginScreenState extends State<LoginScreen>
+- dispose · method · L43-L47 — void dispose()
+- _selectRole · method · L49-L61 — void _selectRole(UserRole role)
+- _fillDemo · method · L64-L71 — void _fillDemo()
+- _contactSchool · method · L74-L78 — void _contactSchool(String message)
+- _submit · method · L80-L98 — void _submit()
+- build · method · L101-L179 — Widget build(BuildContext context)
+- _Header · class · L184-L274 — class _Header extends StatelessWidget
+- build · method · L188-L273 — Widget build(BuildContext context)
+- _FeatureChip · class · L276-L315 — class _FeatureChip extends StatelessWidget
+- build · method · L282-L314 — Widget build(BuildContext context)
+- _RingsPainter · class · L318-L343 — class _RingsPainter extends CustomPainter
+- paint · method · L322-L339 — void paint(Canvas canvas, Size size)
+- shouldRepaint · method · L342-L342 — bool shouldRepaint(covariant CustomPainter old) => false;
+- _Sheet · class · L347-L644 — class _Sheet extends StatelessWidget
+- _decoration · method · L382-L403 — InputDecoration _decoration(
+- build · method · L406-L643 — Widget build(BuildContext context)
+- _RoleSelector · class · L648-L733 — class _RoleSelector extends StatelessWidget
+- build · method · L655-L732 — Widget build(BuildContext context)
+- _PlusEntry · class · L738-L828 — class _PlusEntry extends StatelessWidget
+- build · method · L744-L827 — Widget build(BuildContext context)

@@ -1,0 +1,20 @@
+{
+  "nodeCount": 1524,
+  "edgeCount": 1664,
+  "languages": [
+    "c",
+    "cpp",
+    "dart",
+    "javascript",
+    "jsx",
+    "kotlin",
+    "swift"
+  ],
+  "totalCount": 1524,
+  "readyCount": 0,
+  "staleCount": 0,
+  "dirty": false,
+  "syncing": false,
+  "syncedAt": "2026-12-15T06:20:54.364Z",
+  "lastFile": "widget_test.dart"
+}

@@ -1,0 +1,39 @@
+# shiksha_abhiyas_app/lib/screens/modules/tests/exam_guide.dart
+
+- ExamGuideCard · class · L8-L68 — class ExamGuideCard extends StatelessWidget
+- build · method · L12-L67 — Widget build(BuildContext context)
+- _Step · class · L70-L79 — class _Step
+- _steps · constant · L81-L233 — const _steps = [
+- ExamGuide · class · L236-L250 — class ExamGuide extends StatefulWidget
+- show · method · L239-L246 — static Future<void> show(BuildContext context)
+- createState · method · L249-L249 — State<ExamGuide> createState() => _ExamGuideState();
+- _ExamGuideState · class · L252-L518 — class _ExamGuideState extends State<ExamGuide>
+- _perStep · constant · L254-L254 — static const _perStep = Duration(seconds: 6);
+- _jump · method · L263-L267 — void _jump(int i)
+- _toggle · method · L269-L277 — void _toggle()
+- dispose · method · L280-L283 — void dispose()
+- build · method · L286-L517 — Widget build(BuildContext context)
+- _MockCard · class · L524-L539 — class _MockCard extends StatelessWidget
+- build · method · L529-L538 — Widget build(BuildContext context) => Container(
+- _Pill · class · L542-L565 — class _Pill extends StatelessWidget
+- build · method · L548-L564 — Widget build(BuildContext context) => AnimatedContainer(
+- _Tap · class · L568-L586 — class _Tap extends StatelessWidget
+- build · method · L573-L585 — Widget build(BuildContext context) => AnimatedOpacity(
+- _LanguageDemo · class · L588-L639 — class _LanguageDemo extends StatelessWidget
+- build · method · L593-L638 — Widget build(BuildContext context)
+- _AnswerDemo · class · L641-L709 — class _AnswerDemo extends StatelessWidget
+- build · method · L646-L708 — Widget build(BuildContext context)
+- _ControlsDemo · class · L711-L766 — class _ControlsDemo extends StatelessWidget
+- build · method · L716-L765 — Widget build(BuildContext context)
+- _PaletteDemo · class · L768-L833 — class _PaletteDemo extends StatelessWidget
+- build · method · L773-L832 — Widget build(BuildContext context)
+- _Legend · class · L835-L856 — class _Legend extends StatelessWidget
+- build · method · L841-L855 — Widget build(BuildContext context) => Row(
+- _SubmitDemo · class · L858-L925 — class _SubmitDemo extends StatelessWidget
+- build · method · L863-L924 — Widget build(BuildContext context)
+- _TimerDemo · class · L927-L981 — class _TimerDemo extends StatelessWidget
+- build · method · L932-L980 — Widget build(BuildContext context)
+- _ResultDemo · class · L983-L1037 — class _ResultDemo extends StatelessWidget
+- build · method · L988-L1036 — Widget build(BuildContext context)
+- _TopicDemo · class · L1040-L1156 — class _TopicDemo extends StatelessWidget
+- build · method · L1045-L1155 — Widget build(BuildContext context)

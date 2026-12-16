@@ -1,0 +1,21 @@
+# shiksha_abhiyas_app/lib/screens/modules/practice/practice_session.dart
+
+- _Checked · class · L12-L25 — class _Checked
+- PracticeSession · class · L29-L46 — class PracticeSession extends StatefulWidget
+- createState · method · L45-L45 — State<PracticeSession> createState() => _PracticeSessionState();
+- _PracticeSessionState · class · L48-L365 — class _PracticeSessionState extends State<PracticeSession>
+- dispose · method · L60-L63 — void dispose()
+- _choose · method · L65-L92 — Future<void> _choose(String key) async
+- _next · method · L94-L101 — void _next()
+- build · method · L104-L106 — Widget build(BuildContext context)
+- _question · method · L110-L251 — Widget _question(BuildContext context)
+- _langPicker · method · L253-L273 — Widget _langPicker()
+- _summary · method · L277-L364 — Widget _summary(BuildContext context)
+- _Lines · class · L367-L385 — class _Lines extends StatelessWidget
+- build · method · L374-L384 — Widget build(BuildContext context)
+- _Option · class · L389-L468 — class _Option extends StatelessWidget
+- build · method · L404-L467 — Widget build(BuildContext context)
+- _Feedback · class · L471-L531 — class _Feedback extends StatelessWidget
+- build · method · L477-L530 — Widget build(BuildContext context)
+- _ReviewRow · class · L533-L584 — class _ReviewRow extends StatelessWidget
+- build · method · L546-L583 — Widget build(BuildContext context)

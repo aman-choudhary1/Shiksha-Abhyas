@@ -1,0 +1,43 @@
+# shiksha_abhiyas_app/lib/core/api_config.dart
+
+- ApiConfig · class · L9-L90 — class ApiConfig
+- apiVersion · constant · L10-L10 — static const apiVersion = "/api";
+- _override · constant · L11-L11 — static const _override = String.fromEnvironment('API_BASE_URL');
+- showDemoLogin · constant · L25-L28 — static const showDemoLogin = bool.fromEnvironment(
+- login · constant · L31-L31 — static const login = "/auth/login";
+- tests · method · L34-L34 — static String tests(String role) => "/$role/tests";
+- results · method · L35-L35 — static String results(String role) => "/$role/results";
+- attemptStart · method · L36-L36 — static String attemptStart(String role) => "/$role/attempts/start";
+- attemptQuestions · method · L37-L38 — static String attemptQuestions(String role, int id) =>
+- attemptAnswer · method · L39-L40 — static String attemptAnswer(String role, int id) =>
+- attemptClear · method · L41-L42 — static String attemptClear(String role, int id, int questionId) =>
+- reports · method · L45-L45 — static String reports(String role) => "/$role/reports";
+- practiceOverview · method · L48-L48 — static String practiceOverview(String role) => "/$role/practice/overview";
+- practiceQuestions · method · L49-L49 — static String practiceQuestions(String role) => "/$role/practice/questions";
+- practiceCheck · method · L50-L50 — static String practiceCheck(String role) => "/$role/practice/check";
+- attemptSubmit · method · L51-L52 — static String attemptSubmit(String role, int id) =>
+- parentChildren · constant · L55-L55 — static const parentChildren = "/parent/children";
+- parentReport · method · L56-L56 — static String parentReport(int childId) => "/parent/children/$childId/report";
+- parentMaterials · constant · L57-L57 — static const parentMaterials = "/parent/materials";
+- parentMaterialDownload · method · L58-L59 — static String parentMaterialDownload(int id) =>
+- parentNotifications · constant · L60-L60 — static const parentNotifications = "/parent/notifications";
+- parentNoticeRead · method · L61-L61 — static String parentNoticeRead(int id) => "/parent/notifications/$id/read";
+- _plus · constant · L65-L65 — static const _plus = "/student-plus";
+- plusOverview · method · L66-L66 — static String plusOverview(int c) => "$_plus/children/$c/overview";
+- plusAttendance · method · L67-L68 — static String plusAttendance(int c, String month) =>
+- plusCalendar · method · L69-L69 — static String plusCalendar(String month) => "$_plus/calendar?month=$month";
+- plusDiary · method · L70-L71 — static String plusDiary(int c, String? category) =>
+- plusMarks · method · L72-L72 — static String plusMarks(int c) => "$_plus/children/$c/marks";
+- plusProfile · method · L73-L73 — static String plusProfile(int c) => "$_plus/children/$c/profile";
+- plusAchievements · method · L74-L74 — static String plusAchievements(int c) => "$_plus/children/$c/achievements";
+- plusPersons · method · L75-L75 — static String plusPersons(int c) => "$_plus/children/$c/authorized-persons";
+- plusLinkChild · constant · L76-L76 — static const plusLinkChild = "$_plus/children/link";
+- plusSyllabus · method · L77-L77 — static String plusSyllabus(int c) => "$_plus/children/$c/syllabus";
+- plusFeedback · method · L78-L78 — static String plusFeedback(int c) => "$_plus/children/$c/feedback";
+- plusActivities · method · L79-L79 — static String plusActivities(int c) => "$_plus/children/$c/co-curricular";
+- plusGallery · method · L80-L80 — static String plusGallery(int c) => "$_plus/children/$c/gallery";
+- plusRequests · method · L81-L82 — static String plusRequests(String? status) =>
+- plusRequest · method · L83-L83 — static String plusRequest(int id) => "$_plus/requests/$id";
+- plusRequestMessages · method · L84-L84 — static String plusRequestMessages(int id) => "$_plus/requests/$id/messages";
+- plusRequestClose · method · L85-L85 — static String plusRequestClose(int id) => "$_plus/requests/$id/close";
+- plusLeaves · constant · L86-L86 — static const plusLeaves = "$_plus/leaves";

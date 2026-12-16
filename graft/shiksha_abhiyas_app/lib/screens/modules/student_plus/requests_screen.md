@@ -1,0 +1,28 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/requests_screen.dart
+
+- _filters · constant · L11-L16 — const _filters = [
+- RequestsView · class · L19-L25 — class RequestsView extends StatefulWidget
+- createState · method · L24-L24 — State<RequestsView> createState() => _RequestsViewState();
+- _RequestsViewState · class · L27-L154 — class _RequestsViewState extends State<RequestsView>
+- _raise · method · L31-L40 — Future<void> _raise() async
+- _open · method · L42-L49 — Future<void> _open(SchoolRequest r) async
+- build · method · L52-L153 — Widget build(BuildContext context)
+- _RequestCard · class · L156-L229 — class _RequestCard extends StatelessWidget
+- build · method · L162-L228 — Widget build(BuildContext context)
+- NewRequestForm · class · L233-L244 — class NewRequestForm extends StatefulWidget
+- createState · method · L243-L243 — State<NewRequestForm> createState() => _NewRequestFormState();
+- _NewRequestFormState · class · L246-L378 — class _NewRequestFormState extends State<NewRequestForm>
+- dispose · method · L255-L259 — void dispose()
+- _send · method · L261-L295 — Future<void> _send() async
+- build · method · L298-L377 — Widget build(BuildContext context)
+- RequestDetailScreen · class · L382-L388 — class RequestDetailScreen extends StatefulWidget
+- createState · method · L387-L387 — State<RequestDetailScreen> createState() => _RequestDetailScreenState();
+- _RequestDetailScreenState · class · L390-L512 — class _RequestDetailScreenState extends State<RequestDetailScreen>
+- dispose · method · L397-L400 — void dispose()
+- _send · method · L402-L414 — Future<void> _send() async
+- _close · method · L416-L432 — Future<void> _close() async
+- build · method · L435-L511 — Widget build(BuildContext context)
+- _Bubble · class · L514-L574 — class _Bubble extends StatelessWidget
+- build · method · L519-L573 — Widget build(BuildContext context)
+- _Composer · class · L576-L639 — class _Composer extends StatelessWidget
+- build · method · L587-L638 — Widget build(BuildContext context)

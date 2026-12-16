@@ -1,0 +1,26 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/plus_home.dart
+
+- _push · function · L28-L29 — void _push(BuildContext context, Widget page) =>
+- _greeting · function · L31-L38 — String _greeting()
+- PlusHome · class · L41-L299 — class PlusHome extends StatelessWidget
+- build · method · L53-L298 — Widget build(BuildContext context)
+- _Top · class · L301-L359 — class _Top extends StatelessWidget
+- build · method · L305-L358 — Widget build(BuildContext context)
+- _StudentCard · class · L361-L454 — class _StudentCard extends StatelessWidget
+- build · method · L366-L453 — Widget build(BuildContext context)
+- _initials · function · L456-L462 — String _initials(String name)
+- _Hero · class · L464-L630 — class _Hero extends StatelessWidget
+- build · method · L471-L629 — Widget build(BuildContext context)
+- _ThemeButton · class · L633-L687 — class _ThemeButton extends StatelessWidget
+- build · method · L646-L686 — Widget build(BuildContext context)
+- _TodayChip · class · L690-L730 — class _TodayChip extends StatelessWidget
+- build · method · L695-L729 — Widget build(BuildContext context)
+- _UpcomingRow · class · L732-L777 — class _UpcomingRow extends StatelessWidget
+- build · method · L737-L776 — Widget build(BuildContext context)
+- _Grid · class · L782-L817 — class _Grid extends StatelessWidget
+- build · method · L787-L816 — Widget build(BuildContext context)
+- _Tile · class · L819-L900 — class _Tile extends StatelessWidget
+- sized · method · L836-L847 — _Tile sized(
+- build · method · L850-L899 — Widget build(BuildContext context)
+- _Section · class · L902-L928 — class _Section extends StatelessWidget
+- build · method · L909-L927 — Widget build(BuildContext context)

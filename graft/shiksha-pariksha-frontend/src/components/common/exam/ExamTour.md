@@ -1,0 +1,18 @@
+# shiksha-pariksha-frontend/src/components/common/exam/ExamTour.jsx
+
+- answer · function · L35-L35 — answer = (q, key)
+- Text · function · L148-L155 — function Text({ en, hi, lang, className = '' })
+- clockText · function · L157-L157 — clockText = (sec)
+- ExamTour · function · L160-L412 — function ExamTour({ onClose, onFinish, finishLabel = 'Start test', startAt = 0 })
+- r · function · L174-L174 — r = (key)
+- fit · function · L182-L189 — fit = ()
+- sleep · function · L217-L217 — sleep = (ms)
+- run · function · L218-L237 — run = async ()
+- place · function · L246-L249 — place = ()
+- onKey · function · L259-L263 — onKey = (e)
+- status · function · L271-L275 — status = (i)
+- ExamScene · function · L415-L573 — function ExamScene({ demo, q, r, answered, markedCount, status, clock })
+- sectionDone · function · L417-L417 — sectionDone = (s)
+- sectionTotal · function · L418-L418 — sectionTotal = (s)
+- ResultScene · function · L575-L628 — function ResultScene({ demo, r })
+- PracticeScene · function · L630-L687 — function PracticeScene({ demo, r })

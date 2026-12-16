@@ -1,0 +1,29 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/plus_profile.dart
+
+- _push · function · L14-L15 — void _push(BuildContext context, Widget page) =>
+- PlusProfileView · class · L19-L175 — class PlusProfileView extends StatelessWidget
+- _signOut · method · L30-L41 — Future<void> _signOut(BuildContext context) async
+- build · method · L44-L174 — Widget build(BuildContext context)
+- _Item · class · L177-L223 — class _Item extends StatelessWidget
+- build · method · L192-L222 — Widget build(BuildContext context)
+- ChildInfoScreen · class · L227-L294 — class ChildInfoScreen extends StatelessWidget
+- build · method · L232-L293 — Widget build(BuildContext context)
+- _Facts · class · L297-L344 — class _Facts extends StatelessWidget
+- build · method · L303-L343 — Widget build(BuildContext context)
+- SchoolContactScreen · class · L348-L523 — class SchoolContactScreen extends StatelessWidget
+- _open · method · L352-L363 — Future<void> _open(BuildContext context, Uri uri) async
+- build · method · L366-L522 — Widget build(BuildContext context)
+- _Contact · class · L525-L575 — class _Contact extends StatelessWidget
+- build · method · L534-L574 — Widget build(BuildContext context)
+- AddChildForm · class · L579-L584 — class AddChildForm extends StatefulWidget
+- createState · method · L583-L583 — State<AddChildForm> createState() => AddChildFormState();
+- AddChildFormState · class · L586-L703 — class AddChildFormState extends State<AddChildForm>
+- dispose · method · L593-L596 — void dispose()
+- _pickDob · method · L598-L608 — Future<void> _pickDob() async
+- _link · method · L610-L636 — Future<void> _link() async
+- build · method · L639-L702 — Widget build(BuildContext context)
+- addChildFlow · function · L708-L726 — Future<bool> addChildFlow(
+- _BeforeAddDialog · class · L728-L827 — class _BeforeAddDialog extends StatelessWidget
+- build · method · L732-L826 — Widget build(BuildContext context)
+- AddChildScreen · class · L830-L898 — class AddChildScreen extends StatelessWidget
+- build · method · L834-L897 — Widget build(BuildContext context)

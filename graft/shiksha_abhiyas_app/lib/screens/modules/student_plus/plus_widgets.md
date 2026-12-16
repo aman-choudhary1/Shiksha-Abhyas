@@ -1,0 +1,46 @@
+# shiksha_abhiyas_app/lib/screens/modules/student_plus/plus_widgets.dart
+
+- plusBandGradient · constant · L14-L18 — const plusBandGradient = LinearGradient(
+- plusHeaderGradient · constant · L21-L26 — const plusHeaderGradient = LinearGradient(
+- plusPageGradient · constant · L29-L34 — const plusPageGradient = LinearGradient(
+- plusBg · constant · L37-L37 — const plusBg = Color(0xFFFBFCFF);
+- PlusBand · class · L40-L73 — class PlusBand extends StatelessWidget
+- build · method · L52-L72 — Widget build(BuildContext context)
+- _Rings · class · L75-L92 — class _Rings extends CustomPainter
+- paint · method · L79-L88 — void paint(Canvas canvas, Size size)
+- shouldRepaint · method · L91-L91 — bool shouldRepaint(covariant CustomPainter old) => false;
+- PlusPage · class · L96-L187 — class PlusPage extends StatelessWidget
+- build · method · L112-L186 — Widget build(BuildContext context)
+- AsyncPage · class · L191-L211 — class AsyncPage<T> extends StatefulWidget
+- createState · method · L210-L210 — State<AsyncPage<T>> createState() => _AsyncPageState<T>();
+- _AsyncPageState · class · L213-L262 — class _AsyncPageState<T> extends State<AsyncPage<T>>
+- initState · method · L219-L222 — void initState()
+- _fetch · method · L224-L241 — Future<void> _fetch() async
+- _reload · method · L243-L243 — Future<void> _reload() => _fetch();
+- build · method · L246-L261 — Widget build(BuildContext context)
+- ChildAvatar · class · L265-L296 — class ChildAvatar extends StatelessWidget
+- build · method · L271-L295 — Widget build(BuildContext context)
+- ChildSwitcher · class · L299-L358 — class ChildSwitcher extends StatelessWidget
+- build · method · L304-L357 — Widget build(BuildContext context)
+- MonthHeader · class · L361-L398 — class MonthHeader extends StatelessWidget
+- build · method · L373-L397 — Widget build(BuildContext context)
+- MonthCalendar · class · L401-L459 — class MonthCalendar extends StatelessWidget
+- build · method · L413-L458 — Widget build(BuildContext context)
+- _DayCell · class · L461-L502 — class _DayCell extends StatelessWidget
+- build · method · L474-L501 — Widget build(BuildContext context)
+- LegendDot · class · L505-L527 — class LegendDot extends StatelessWidget
+- build · method · L511-L526 — Widget build(BuildContext context) => Row(
+- StatusChip · class · L530-L546 — class StatusChip extends StatelessWidget
+- build · method · L535-L545 — Widget build(BuildContext context)
+- plusSnack · function · L549-L553 — void plusSnack(BuildContext context, String message)
+- showPlusSheet · function · L556-L575 — Future<T?> showPlusSheet<T>(BuildContext context, WidgetBuilder builder)
+- plusField · function · L578-L590 — InputDecoration plusField(String hint, {IconData? icon}) => InputDecoration(
+- ChildPicker · class · L593-L623 — class ChildPicker extends StatelessWidget
+- build · method · L605-L622 — Widget build(BuildContext context)
+- plusAccent · function · L627-L657 — Color plusAccent(String key) => switch (key.toLowerCase())
+- TintCard · class · L661-L691 — class TintCard extends StatelessWidget
+- build · method · L677-L690 — Widget build(BuildContext context)
+- IconBubble · class · L694-L720 — class IconBubble extends StatelessWidget
+- build · method · L701-L719 — Widget build(BuildContext context)
+- SoftCard · class · L724-L746 — class SoftCard extends StatelessWidget
+- build · method · L734-L745 — Widget build(BuildContext context)

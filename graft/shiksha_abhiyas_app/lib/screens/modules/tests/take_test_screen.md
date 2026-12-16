@@ -1,0 +1,58 @@
+# shiksha_abhiyas_app/lib/screens/modules/tests/take_test_screen.dart
+
+- TakeTestScreen · class · L22-L63 — class TakeTestScreen extends StatelessWidget
+- resetForTest · method · L32-L32 — static void resetForTest() => _open = false;
+- open · method · L35-L54 — static void open(BuildContext context, PracticeTest test)
+- build · method · L57-L62 — Widget build(BuildContext context)
+- _ExamView · class · L65-L71 — class _ExamView extends StatefulWidget
+- createState · method · L70-L70 — State<_ExamView> createState() => _ExamViewState();
+- _ExamViewState · class · L73-L524 — class _ExamViewState extends State<_ExamView>
+- dispose · method · L89-L92 — void dispose()
+- _onReady · method · L94-L109 — void _onReady(AttemptReadyState s)
+- _startTimer · method · L113-L117 — void _startTimer()
+- _tick · method · L119-L128 — void _tick()
+- _sectionOf · method · L133-L133 — String _sectionOf(Question q) => q.subject ?? 'Other';
+- _showSections · method · L153-L171 — void _showSections()
+- _goTo · method · L173-L177 — void _goTo(int i) => setState(()
+- _select · method · L179-L186 — void _select(String key)
+- _report · method · L188-L199 — Future<void> _report() async
+- _clear · method · L201-L205 — void _clear()
+- _confirmSubmit · method · L207-L219 — Future<void> _confirmSubmit() async
+- _confirmExit · method · L221-L233 — Future<void> _confirmExit() async
+- _showPalette · method · L235-L262 — void _showPalette()
+- build · method · L265-L335 — Widget build(BuildContext context)
+- _exam · method · L337-L523 — Widget _exam(BuildContext context, {required bool submitting})
+- _SectionInfo · class · L527-L532 — class _SectionInfo
+- _SectionBar · class · L536-L608 — class _SectionBar extends StatelessWidget
+- build · method · L547-L607 — Widget build(BuildContext context)
+- _SectionSheet · class · L611-L740 — class _SectionSheet extends StatelessWidget
+- build · method · L622-L739 — Widget build(BuildContext context)
+- _Lines · class · L744-L762 — class _Lines extends StatelessWidget
+- build · method · L751-L761 — Widget build(BuildContext context)
+- _SubmitDialog · class · L765-L839 — class _SubmitDialog extends StatelessWidget
+- build · method · L776-L838 — Widget build(BuildContext context)
+- _SummaryBox · class · L841-L881 — class _SummaryBox extends StatelessWidget
+- build · method · L848-L880 — Widget build(BuildContext context)
+- _ExamHeader · class · L885-L1109 — class _ExamHeader extends StatelessWidget
+- _two · method · L910-L910 — static String _two(int n) => n.toString().padLeft(2, '0');
+- clock · method · L913-L918 — static String clock(int s)
+- build · method · L921-L1108 — Widget build(BuildContext context)
+- _LangToggle · class · L1112-L1196 — class _LangToggle extends StatelessWidget
+- _labels · constant · L1117-L1121 — static const _labels =
+- build · method · L1124-L1195 — Widget build(BuildContext context)
+- _RoundAction · class · L1198-L1246 — class _RoundAction extends StatelessWidget
+- build · method · L1219-L1245 — Widget build(BuildContext context)
+- _OptionTile · class · L1250-L1354 — class _OptionTile extends StatelessWidget
+- build · method · L1263-L1353 — Widget build(BuildContext context)
+- _ControlBar · class · L1358-L1480 — class _ControlBar extends StatelessWidget
+- build · method · L1386-L1479 — Widget build(BuildContext context)
+- _Palette · class · L1486-L1507 — class _Palette extends StatefulWidget
+- createState · method · L1506-L1506 — State<_Palette> createState() => _PaletteState();
+- _PaletteState · class · L1509-L1672 — class _PaletteState extends State<_Palette>
+- _show · method · L1512-L1516 — bool _show(int i) => switch (_filter)
+- build · method · L1519-L1617 — Widget build(BuildContext context)
+- _cell · method · L1619-L1671 — Widget _cell(int i)
+- _Legend · class · L1674-L1697 — class _Legend extends StatelessWidget
+- build · method · L1680-L1696 — Widget build(BuildContext context)
+- _Count · class · L1699-L1730 — class _Count extends StatelessWidget
+- build · method · L1706-L1729 — Widget build(BuildContext context)

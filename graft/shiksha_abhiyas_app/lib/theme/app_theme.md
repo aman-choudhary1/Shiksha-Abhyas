@@ -1,0 +1,45 @@
+# shiksha_abhiyas_app/lib/theme/app_theme.dart
+
+- AppColors · class · L5-L51 — class AppColors
+- bg · constant · L9-L9 — static const bg = Color(0xFFF2F7FF); // lavender canvas
+- surface · constant · L10-L10 — static const surface = Colors.white;
+- surface2 · constant · L11-L11 — static const surface2 = Color(0xFFF1F5F9);
+- surfaceSoft · constant · L12-L12 — static const surfaceSoft = Color(0xFFF8FAFC);
+- border · constant · L13-L13 — static const border = Color(0xFFDEE9F8);
+- ink · constant · L16-L16 — static const ink = Color(0xFF12264A);
+- inkSoft · constant · L17-L17 — static const inkSoft = Color(0xFF1E3A6E);
+- primary · constant · L20-L20 — static const primary = Color(0xFF4F86F7);
+- primaryDeep · constant · L21-L21 — static const primaryDeep = Color(0xFF2D63D8);
+- primaryEnd · constant · L22-L22 — static const primaryEnd = Color(0xFF6FB1FC); // button gradient end
+- orchid · constant · L23-L23 — static const orchid = Color(0xFF8FB8FF);
+- success · constant · L26-L26 — static const success = Color(0xFF059669);
+- warning · constant · L27-L27 — static const warning = Color(0xFFD97706);
+- danger · constant · L28-L28 — static const danger = Color(0xFFDC2626);
+- text · constant · L31-L31 — static const text = Color(0xFF0F172A);
+- textMuted · constant · L32-L32 — static const textMuted = Color(0xFF475569);
+- textDim · constant · L33-L33 — static const textDim = Color(0xFF64748B);
+- hint · constant · L34-L34 — static const hint = Color(0xFF94A3B8);
+- rose · constant · L37-L37 — static const rose = Color(0xFFE11D48);
+- teacher · constant · L38-L38 — static const teacher = Color(0xFF059669);
+- student · constant · L39-L39 — static const student = Color(0xFF4F86F7);
+- parent · constant · L40-L40 — static const parent = Color(0xFFD97706);
+- tint · method · L43-L44 — static Color tint(Color c, [double opacity = 0.1]) =>
+- primaryGradient · constant · L46-L50 — static const primaryGradient = LinearGradient(
+- AppRadius · class · L53-L59 — class AppRadius
+- sm · constant · L55-L55 — static const sm = 10.0;
+- md · constant · L56-L56 — static const md = 14.0;
+- lg · constant · L57-L57 — static const lg = 24.0;
+- xl · constant · L58-L58 — static const xl = 32.0;
+- AppShadows · class · L61-L77 — class AppShadows
+- card · constant · L63-L69 — static final card = [
+- primary · constant · L70-L76 — static final primary = [
+- AppText · class · L79-L123 — class AppText
+- heading · constant · L81-L81 — static const heading = 'Outfit';
+- body · constant · L82-L82 — static const body = 'Inter';
+- h1 · constant · L84-L90 — static const h1 = TextStyle(
+- h2 · constant · L91-L97 — static const h2 = TextStyle(
+- h3 · constant · L98-L104 — static const h3 = TextStyle(
+- bodyText · constant · L105-L110 — static const bodyText = TextStyle(
+- small · constant · L111-L116 — static const small = TextStyle(
+- label · constant · L117-L122 — static const label = TextStyle(
+- AppTheme · class · L125-L308 — class AppTheme
