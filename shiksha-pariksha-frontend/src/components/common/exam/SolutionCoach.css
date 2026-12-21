@@ -1,35 +1,14 @@
-.coach-start { margin-top: 16px; }
-.coach-open {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 11px 18px; border-radius: 12px; border: 1.5px dashed #6366F1;
-  background: #EEF2FF; color: #3730A3; font: inherit; font-weight: 700; cursor: pointer;
-}
-.coach-open:hover:not(:disabled) { background: #E0E7FF; }
-.coach-open:disabled { cursor: wait; opacity: 0.7; }
-.coach-open .hindi { font-weight: 600; opacity: 0.75; }
-.coach-error { margin: 8px 0 0; color: #B91C1C; font-size: 0.9rem; }
+/* The invitation to Vidya, under a question */
 
-.coach { margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid #C7D2FE; background: #F8F9FF; }
-.coach-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.coach-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.98rem; color: #312E81; }
-.coach-voice {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px;
-  border: 1px solid #C7D2FE; background: #FFFFFF; color: #4338CA; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-}
-.coach-voice.is-on { background: #4F46E5; border-color: #4F46E5; color: #FFFFFF; }
-.coach-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.coach-item {
-  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: start; gap: 10px;
-  padding: 11px 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E5E7F5;
-  font-size: calc(1rem * var(--q-scale, 1)); line-height: 1.6; animation: coachIn 0.35s ease both;
-}
-.coach-item.is-hint { background: #FFFBEB; border-color: #FDE68A; }
-.coach-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #4F46E5; color: #FFFFFF; font-size: 0.85rem; font-weight: 800; }
-.is-hint .coach-mark { background: #F59E0B; }
-.coach-kind { display: block; font-size: 0.76rem; font-weight: 700; color: #6B7280; }
-.coach-say { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: #4F46E5; cursor: pointer; }
-.coach-say:hover { background: #EEF2FF; }
-.coach-done { margin: 0; font-weight: 600; color: #047857; }
-.coach-note { margin: 10px 0 0; font-size: 0.78rem; color: #6B7280; }
-@keyframes coachIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .coach-item { animation: none; } }
+.coach-start { margin-top: 18px; }
+.coach-card { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 520px; padding: 12px 14px; text-align: left; cursor: pointer; border: 1px solid #3D36A8; border-radius: 18px; background: linear-gradient(115deg, #221F57, #3D36A8); color: #FFFFFF; box-shadow: 0 14px 28px -16px rgba(34, 31, 87, 0.8); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.coach-card:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 32px -16px rgba(34, 31, 87, 0.9); }
+.coach-card:focus-visible { outline: 3px solid #FBBF24; outline-offset: 2px; }
+.coach-card:disabled { cursor: progress; }
+.coach-card .vd-avatar { flex-shrink: 0; }
+.coach-text { flex: 1; min-width: 0; }
+.coach-text strong { display: block; font-size: 1rem; }
+.coach-text strong span { margin-left: 6px; font-weight: 600; color: #FBBF24; white-space: nowrap; }
+.coach-text small { display: block; margin-top: 2px; font-size: 0.8rem; color: #C9C7F2; }
+.coach-play { flex-shrink: 0; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #FBBF24; color: #221F57; }
+.coach-error { margin-top: 8px; font-size: 0.84rem; color: var(--clr-danger); }

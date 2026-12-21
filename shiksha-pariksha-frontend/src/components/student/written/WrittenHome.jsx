@@ -3,7 +3,7 @@ import { PenLine, ArrowRight } from 'lucide-react';
 import api from '../../../services/api';
 import { EmptyState, SkeletonList } from '../../ui/Layout';
 import { useToast } from '../../ui/Feedback';
-import VidyaAvatar from './VidyaAvatar';
+import VidyaAvatar from '../../common/exam/VidyaAvatar';
 import WrittenSession from './WrittenSession';
 import { toSlots, marksText } from './vidya';
 import './written.css';

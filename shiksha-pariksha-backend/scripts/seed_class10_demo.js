@@ -1,6 +1,6 @@
 /**
  * Loads Class 10 questions with hints and worked steps from a JSON file in data/
- * (kept out of git, like all question data). Safe to run twice.
+ * (kept out of git, like all question data). Safe to run again: solutions are refreshed.
  *   npm run seed:class10                      CGBSE model paper 2026-27
  *   npm run seed:class10 -- class10_demo.json  practice demo questions
  */
@@ -18,10 +18,22 @@ async function run() {
   const client = await db.getClient();
   try {
     await client.query('BEGIN');
-    const found = await client.query('SELECT 1 FROM exams WHERE name = $1', [EXAM]);
+    const found = await client.query('SELECT id FROM exams WHERE name = $1', [EXAM]);
     if (found.rowCount) {
-      console.log(`"${EXAM}" is already loaded. Nothing changed.`);
-      await client.query('ROLLBACK');
+      // already loaded: only bring the hints and worked steps up to date
+      let changed = 0;
+      for (const [i, q] of questions.entries()) {
+        const r = await client.query(
+          `UPDATE question_solutions qs SET hints = $3::jsonb, steps = $4::jsonb, verified = FALSE, updated_at = NOW()
+             FROM questions x
+            WHERE x.id = qs.question_id AND x.exam_id = $1 AND x.question_number = $2
+              AND (qs.hints <> $3::jsonb OR qs.steps <> $4::jsonb)`,
+          [found.rows[0].id, i + 1, JSON.stringify(q.hints), JSON.stringify(q.steps)]
+        );
+        changed += r.rowCount;
+      }
+      await client.query('COMMIT');
+      console.log(`"${EXAM}" is already loaded. Updated ${changed} solutions.`);
       return;
     }
     const exam = await client.query('INSERT INTO exams (name, year) VALUES ($1, 2026) RETURNING id', [EXAM]);

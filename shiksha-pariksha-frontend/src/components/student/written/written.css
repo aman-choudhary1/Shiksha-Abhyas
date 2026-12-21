@@ -94,6 +94,7 @@
 .vd-facts span { padding: 5px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.7); }
 .vd-facts b { color: var(--vd-ink); font-variant-numeric: tabular-nums; }
 
+.vd-explain { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: none; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 0.9rem; color: #FFFFFF; background: linear-gradient(115deg, var(--vd-ink), #3D36A8); }
 .vd-actions { display: flex; flex-direction: column; gap: 8px; }
 .vd-primary, .vd-quiet, .vd-listen { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 16px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.87rem; }
 .vd-primary { border: none; background: var(--vd-accent); color: #FFFFFF; }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Lightbulb, LogOut, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lightbulb, LogOut, Play, Volume2, VolumeX } from 'lucide-react';
 import api from '../../../services/api';
 import Fullscreen from '../../common/exam/Fullscreen';
 import Bilingual from '../../common/exam/QuestionText';
@@ -8,8 +8,14 @@ import { LangSwitch, TextSize } from '../../common/exam/ReadingTools';
 import useExamPrefs from '../../common/exam/useExamPrefs';
 import { canSpeak, speak, speakAll, stopSpeaking } from '../../common/exam/speak';
 import { useToast } from '../../ui/Feedback';
-import VidyaAvatar from './VidyaAvatar';
+import VidyaAvatar from '../../common/exam/VidyaAvatar';
+import VidyaTutor from '../../common/exam/VidyaTutor';
 import { examMinutes, marksText, WORD_LIMIT } from './vidya';
+
+const CLOSING = {
+  en: 'That is the complete answer. Now compare it with your copy and mark yourself.',
+  hi: 'पूरा उत्तर यही है। अब अपनी कॉपी से मिलाइए और खुद अंक दीजिए।',
+};
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -88,6 +94,7 @@ function Workspace({ id, slot, choice, onChoice, lang, onMarked }) {
   const [saving, setSaving] = useState(false);
   const [voice, setVoice] = useState(() => localStorage.getItem('sp_coach_voice') === 'on');
   const [seconds, setSeconds] = useState(0);
+  const [lesson, setLesson] = useState(false);
   const lineRef = useRef(null);
   const checkRef = useRef(null);
 
@@ -103,10 +110,10 @@ function Workspace({ id, slot, choice, onChoice, lang, onMarked }) {
   const checking = total > 0 && lines >= total;
 
   useEffect(() => {
-    if (!q || checking) return undefined;
+    if (!q || checking || lesson) return undefined;
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
-  }, [q, checking]);
+  }, [q, checking, lesson]);
 
   // keep the newest line in view
   useEffect(() => { if (lines && !checking) lineRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [lines, checking]);
@@ -226,6 +233,9 @@ function Workspace({ id, slot, choice, onChoice, lang, onMarked }) {
 
         {!checking ? (
           <>
+            <button type="button" className="vd-explain" onClick={() => { stopSpeaking(); setLesson(true); }}>
+              <Play size={15} /> Explain it to me
+            </button>
             <div className="vd-say">
               <p>Write your answer in your notebook first. If you get stuck, ask me.</p>
               <p className="hindi">पहले उत्तर कॉपी में लिखिए। अटकें तो मुझसे पूछिए।</p>
@@ -305,6 +315,18 @@ function Workspace({ id, slot, choice, onChoice, lang, onMarked }) {
 
         {!q.verified && <p className="vd-note">This answer has not been checked by a teacher yet.</p>}
       </aside>
+
+      {lesson && (
+        <VidyaTutor
+          question={{ en: q.text_en, hi: q.text_hi }}
+          hints={q.hints}
+          steps={q.answer}
+          verified={q.verified}
+          closing={CLOSING}
+          lang={lang}
+          onClose={(solved) => { setLesson(false); if (solved) setLines(total); }}
+        />
+      )}
     </div>
   );
 }

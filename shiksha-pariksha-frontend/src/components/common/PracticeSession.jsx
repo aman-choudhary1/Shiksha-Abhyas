@@ -60,7 +60,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
     if (finished) return undefined;
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('.report-card')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('.report-card, .vt')) return;
       const k = e.key.toLowerCase();
       const mapped = { 1: 'A', 2: 'B', 3: 'C', 4: 'D', a: 'A', b: 'B', c: 'C', d: 'D' }[k];
       if (mapped) choose(mapped);
@@ -151,7 +151,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
               })}
             </div>
 
-            {q.has_solution && <SolutionCoach key={q.id} role={role} questionId={q.id} lang={lang} />}
+            {q.has_solution && <SolutionCoach key={q.id} role={role} question={q} lang={lang} />}
 
             {answer && (
               <div role="status">
