@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
@@ -10,10 +9,11 @@ import '../models/models.dart';
 import 'package:shiksha_abhiyas_app/core/responsive.dart';
 
 import '../theme/app_theme.dart';
+import 'soft_kit.dart';
 
 /// Bottom space so scrolling content clears the floating nav bar.
 const kNavClearance = 124.0;
-const kPagePadding = EdgeInsets.fromLTRB(16, 8, 16, kNavClearance);
+const kPagePadding = EdgeInsets.fromLTRB(16, 16, 16, kNavClearance);
 
 // ── Formatting helpers ────────────────────────────────────────────────────
 
@@ -691,16 +691,20 @@ class TrendChart extends StatelessWidget {
 
 // ── Greeting header (replaces the old banner; sits on the canvas) ─────────
 
+/// Home top bar: greeting, name and avatar, with an optional [child] (summary
+/// card) underneath.
 class GreetingBar extends StatelessWidget {
   const GreetingBar({
     super.key,
     required this.user,
     required this.onProfile,
     this.caption,
+    this.child,
   });
   final AppUser user;
   final VoidCallback onProfile;
   final String? caption;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -708,50 +712,56 @@ class GreetingBar extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
-        MediaQuery.of(context).padding.top + 16,
+        MediaQuery.paddingOf(context).top + 14,
         16,
-        18,
+        14,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${greeting()} 👋',
-                  style: AppText.bodyText.copyWith(fontSize: 13.5),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${greeting()} 👋',
+                      style: AppText.bodyText.copyWith(fontSize: 13.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      first,
+                      style: AppText.h1.copyWith(fontSize: 28, height: 1.1),
+                    ),
+                    if (caption != null) ...[
+                      const SizedBox(height: 4),
+                      Text(caption!, style: AppText.small),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  first,
-                  style: AppText.h1.copyWith(fontSize: 30, height: 1.1),
-                ),
-                if (caption != null) ...[
-                  const SizedBox(height: 4),
-                  Text(caption!, style: AppText.small),
-                ],
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: onProfile,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.primaryGradient,
               ),
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: const BoxDecoration(
-                  color: AppColors.bg,
-                  shape: BoxShape.circle,
+              GestureDetector(
+                onTap: onProfile,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.primaryGradient,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: UserAvatar(user, size: 42),
+                  ),
                 ),
-                child: UserAvatar(user, size: 44),
               ),
-            ),
+            ],
           ),
+          if (child != null) ...[const SizedBox(height: 16), child!],
         ],
       ),
     );
@@ -1222,8 +1232,8 @@ Future<bool> showConfirm(
 
 // ── Practice test tile (list + dashboard) ─────────────────────────────────
 
-/// Practice test card: subject + status chips, title, details, then the
-/// action (Start / Resume for open tests, score + Retake for finished ones).
+/// Practice test card: subject icon, title and status, details as chips, then
+/// the action (Start / Resume for open tests, score + Retake for finished).
 class TestCard extends StatelessWidget {
   const TestCard({super.key, required this.test, required this.onTap});
   final PracticeTest test;
@@ -1233,165 +1243,177 @@ class TestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = subjectStyle(test.subject);
     final pct = test.percentage ?? 0;
+    final done = test.isCompleted;
+    final open = test.isInProgress;
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.xl - 4),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: test.isInProgress
-              ? AppColors.tint(AppColors.primary, 0.4)
+          color: open
+              ? AppColors.warning.withValues(alpha: 0.45)
               : AppColors.border,
+          width: open ? 1.5 : 1,
         ),
         boxShadow: AppShadows.card,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: s.pastel,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      test.subject,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppText.heading,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: s.color,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GemIcon(s.icon, s.color, size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  test.subject,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: s.color,
+                                  ),
+                                ),
+                              ),
+                              if (done || open)
+                                SoftChip(
+                                  done ? 'Completed' : 'In progress',
+                                  color: done
+                                      ? AppColors.success
+                                      : AppColors.warning,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            test.title,
+                            style: AppText.h3.copyWith(
+                              fontSize: 16,
+                              height: 1.25,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-              if (test.isCompleted)
-                const AppBadge('Completed', color: AppColors.success)
-              else if (test.isInProgress)
-                const AppBadge('In Progress', color: AppColors.warning),
-              if (test.classLevel != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                if (test.description.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    test.description,
+                    style: AppText.bodyText.copyWith(fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    'Class ${test.classLevel}',
-                    style: AppText.small.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SoftChip(
+                      '${test.durationMins} mins',
+                      icon: LucideIcons.clock,
+                    ),
+                    SoftChip(
+                      '${test.totalMarks} marks',
+                      icon: LucideIcons.target,
+                    ),
+                    if (test.classLevel != null)
+                      SoftChip(
+                        'Class ${test.classLevel}',
+                        icon: LucideIcons.graduationCap,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (done)
+                  Row(
+                    children: [
+                      ScoreRing(
+                        pct,
+                        size: 46,
+                        thickness: 5,
+                        color: scoreColor(pct),
+                        fontSize: 11.5,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${test.score ?? 0}/${test.totalMarks} marks',
+                              style: AppText.h3.copyWith(fontSize: 14.5),
+                            ),
+                            Text('Your last score', style: AppText.small),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onTap,
+                        icon: const Icon(LucideIcons.rotateCcw, size: 15),
+                        label: const Text('Retake'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primaryDeep,
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          side: BorderSide(
+                            color: AppColors.primary.withValues(alpha: 0.35),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          textStyle: const TextStyle(
+                            fontFamily: AppText.heading,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  GradientButton(
+                    label: open ? 'Resume test' : 'Start test',
+                    icon: LucideIcons.play,
+                    onPressed: onTap,
+                    height: 46,
+                    gradient: LinearGradient(
+                      colors: [
+                        Color.lerp(s.color, Colors.white, 0.18)!,
+                        s.color,
+                      ],
                     ),
                   ),
-                ),
               ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            test.title,
-            style: AppText.h3.copyWith(fontSize: 17, height: 1.25),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (test.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              test.description,
-              style: AppText.bodyText.copyWith(fontSize: 13),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
-          ],
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              MetaItem(
-                LucideIcons.clock,
-                '${test.durationMins} mins',
-                color: AppColors.textMuted,
-              ),
-              const SizedBox(width: 16),
-              MetaItem(
-                LucideIcons.target,
-                '${test.totalMarks} marks',
-                color: AppColors.textMuted,
-              ),
-            ],
           ),
-          const SizedBox(height: 14),
-          if (test.isCompleted)
-            Row(
-              children: [
-                const Icon(
-                  LucideIcons.circleCheck,
-                  size: 18,
-                  color: AppColors.success,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '${test.score ?? 0}/${test.totalMarks} (${pct.toStringAsFixed(2)}%)',
-                    style: const TextStyle(
-                      fontFamily: AppText.heading,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.success,
-                    ),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(LucideIcons.rotateCcw, size: 15),
-                  label: const Text('Retake'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.text,
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    side: const BorderSide(color: AppColors.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: AppText.heading,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else
-            GradientButton(
-              label: test.isInProgress ? 'Resume Test' : 'Start Practice Test',
-              icon: LucideIcons.play,
-              onPressed: onTap,
-              height: 46,
-            ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Stat tile: icon, label, big value, and a progress bar or caption.
+/// Stat tile: pastel card with an icon chip, the value, a label and either a
+/// progress bar or a caption.
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -1415,89 +1437,56 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, AppColors.tint(color, 0.05)],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.tint(color, 0.12)),
-        boxShadow: AppShadows.card,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
+    final note = caption ?? badge;
+    return GlowCard(
+      color: color,
+      wave: progress == null,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              height: 3,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [color, AppColors.tint(color, 0.25)],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.small.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textDim,
+                  ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              GemIcon(icon, color, size: 38),
+            ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontFamily: AppText.heading,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: AppColors.text,
+                height: 1.1,
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(icon, size: 19, color: Colors.white),
-                    ),
-                    const Spacer(),
-                    if (badge != null)
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AppBadge(badge!, color: color),
-                        ),
-                      ),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  label,
-                  style: AppText.small.copyWith(fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontFamily: AppText.heading,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.text,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                if (progress != null)
-                  ScoreBar(progress!, color: color)
-                else if (caption != null)
-                  Text(
-                    caption!,
-                    style: AppText.small.copyWith(fontSize: 11.5),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
+          const SizedBox(height: 4),
+          if (progress != null)
+            GradientBar(progress!, color)
+          else if (note != null)
+            Text(
+              note,
+              style: AppText.small.copyWith(fontSize: 11.5),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
         ],
       ),
     );
@@ -1606,86 +1595,6 @@ class SearchField extends StatelessWidget {
           focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
         ),
-      ),
-    );
-  }
-}
-
-// ── Brand illustration (login) ────────────────────────────────────────────
-
-/// The web app's test illustration, bobbing gently over a soft halo.
-class FloatingIllustration extends StatefulWidget {
-  const FloatingIllustration({
-    super.key,
-    this.width = 200,
-    this.amplitude = 8,
-    this.asset = 'assets/images/test_illustration.svg',
-  });
-  final double width;
-  final double amplitude;
-  final String asset;
-
-  @override
-  State<FloatingIllustration> createState() => _FloatingIllustrationState();
-}
-
-class _FloatingIllustrationState extends State<FloatingIllustration>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Respect the system "reduce motion" setting.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.width,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: widget.width * 0.85,
-            height: widget.width * 0.85,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.18),
-                  AppColors.primary.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _c,
-            builder: (context, child) => Transform.translate(
-              offset: Offset(
-                0,
-                widget.amplitude *
-                    (Curves.easeInOut.transform(_c.value) * 2 - 1),
-              ),
-              child: child,
-            ),
-            child: SvgPicture.asset(widget.asset, width: widget.width),
-          ),
-        ],
       ),
     );
   }

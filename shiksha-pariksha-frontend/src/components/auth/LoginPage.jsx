@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import cgLogo from '../../assets/cglogo.png';
 import './LoginPage.css';
 
-const PencilScene = lazy(() => import('./PencilScene'));
+const LoginScene = lazy(() => import('./LoginScene'));
 
 const ROLES = [
   { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'All VSK staff: take tests, practise and track progress' },
@@ -44,13 +44,13 @@ const SHEET = [1, 3, 0, 2, 1];
 const KEYS = ['A', 'B', 'C', 'D'];
 
 const FACTS = [
-  { hi: 'हिंदी और English, दोनों में प्रश्न', en: 'Every question in Hindi and English' },
+  { hi: 'हिंदी + English प्रश्न', en: 'Every question in Hindi and English' },
   { hi: 'असली परीक्षा जैसा टाइमर', en: 'Timer and question palette like the real exam' },
   { hi: 'हर उत्तर का स्पष्टीकरण', en: 'Explanations and subject-wise results' },
 ];
 
 function useDesktop() {
-  const query = '(min-width: 961px)';
+  const query = '(min-width: 1101px)';
   const [desktop, setDesktop] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
@@ -159,6 +159,28 @@ function OmrSheet({ tilt }) {
 
 const HEADLINE = 'असली परीक्षा जैसा अभ्यास'.split(' ');
 
+/* The mobile app is on its way: a phone whose answer sheet fills itself. */
+function AppSoon({ reduce, delay }) {
+  return (
+    <motion.aside
+      className="lp-app"
+      aria-label="Mobile app coming soon"
+      initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}
+    >
+      <span className="lp-app-phone" aria-hidden="true">
+        <i /><i /><i /><i />
+      </span>
+      <span className="lp-app-text">
+        <strong>मोबाइल ऐप जल्द आ रहा है</strong>
+        <small>अब अभ्यास आपके फ़ोन पर भी, कहीं भी, कभी भी।</small>
+      </span>
+      <span className="lp-app-tag">जल्द</span>
+    </motion.aside>
+  );
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, ssoError } = useAuth();
@@ -215,13 +237,15 @@ export default function LoginPage() {
 
   return (
     <div className="lp" style={{ '--accent': current.accent }}>
+      {/* ── Full-screen 3D exam desk (desktop) ───────────────────── */}
+      {desktop && (
+        <Suspense fallback={null}>
+          <LoginScene />
+        </Suspense>
+      )}
+
       {/* ── Left: what this place is ─────────────────────────────── */}
       <section className="lp-story">
-        {desktop && (
-          <Suspense fallback={null}>
-            <PencilScene />
-          </Suspense>
-        )}
         <motion.div
           className="lp-brand"
           initial={reduce ? false : { opacity: 0, y: -10 }}
@@ -258,37 +282,40 @@ export default function LoginPage() {
             Timed CTET and CGTET mock tests in Hindi and English, with a full result after every attempt.
           </motion.p>
 
-          <OmrSheet tilt={desktop ? -1.5 : 0} />
-
           <ul className="lp-facts">
             {FACTS.map((f, i) => (
               <motion.li
                 key={f.en}
-                initial={reduce ? false : { opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 2.6 + i * 0.12, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                title={f.en}
+                initial={reduce ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.7 + i * 0.1, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               >
-                <span className="lp-tick"><Check size={13} strokeWidth={3} /></span>
-                <span>
-                  <span className="lp-fact-hi">{f.hi}</span>
-                  <span className="lp-fact-en">{f.en}</span>
-                </span>
+                <span className="lp-tick"><Check size={12} strokeWidth={3} /></span>
+                {f.hi}
               </motion.li>
             ))}
           </ul>
+
+          {!desktop && <AppSoon reduce={reduce} delay={0.4} />}
+
+          <OmrSheet tilt={desktop ? -2 : 0} />
         </div>
 
         <p className="lp-credit">A VSK education initiative, Chhattisgarh</p>
       </section>
 
-      {/* ── Right: sign in ───────────────────────────────────────── */}
+      {/* ── Right: floating sign-in card ─────────────────────────── */}
       <main className="lp-auth">
+        {desktop && <AppSoon reduce={reduce} delay={0.9} />}
+
         <motion.div
           className="lp-card"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          initial={reduce ? false : desktop ? { opacity: 0, x: 60, rotateY: -14, scale: 0.96 } : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, x: 0, y: 0, rotateY: 0, scale: 1 }}
+          transition={{ delay: desktop ? 0.35 : 0.1, type: 'spring', stiffness: 120, damping: 18 }}
         >
+          <span className="lp-card-glow" aria-hidden="true" />
           <div className="lp-brand lp-brand-mobile">
             <span className="lp-cg"><img src={cgLogo} alt="छत्तीसगढ़ शासन" width="44" height="44" /></span>
             <span>

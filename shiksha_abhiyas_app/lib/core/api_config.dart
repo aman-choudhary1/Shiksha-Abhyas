@@ -14,8 +14,8 @@ class ApiConfig {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return isAndroid
-        // ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
-        ? 'http://10.62.1.112:4000/$apiVersion'
+        ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
+        // ? 'http://10.62.1.112:4000/$apiVersion'
         // ? 'http://192.168.1.7:4000/$apiVersion'
         : 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }
@@ -43,6 +43,11 @@ class ApiConfig {
 
   /// Report a mistake in a question (POST), or list my reports (GET).
   static String reports(String role) => "/$role/reports";
+
+  /// Practice without a timer: subjects/topics, a set of questions, one answer check.
+  static String practiceOverview(String role) => "/$role/practice/overview";
+  static String practiceQuestions(String role) => "/$role/practice/questions";
+  static String practiceCheck(String role) => "/$role/practice/check";
   static String attemptSubmit(String role, int id) =>
       "/$role/attempts/$id/submit";
 

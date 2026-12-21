@@ -6,90 +6,11 @@ import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
 import 'plus_api.dart';
 
-/// The blue header band that gives every screen the same identity.
-/// The login's blue gradient (avatars, nav, main buttons).
-const plusBandGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [AppColors.primary, AppColors.primaryEnd],
-);
-
-/// Soft header: sky blue, lavender and a touch of peach, as on the login.
-const plusHeaderGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFFD9E6FF), Color(0xFFE6EEFF), Color(0xFFFFEEE2)],
-  stops: [0.0, 0.55, 1.0],
-);
-
-/// Page background: the same colours, gently fading from top to bottom.
-const plusPageGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [Color(0xFFF1F5FF), Color(0xFFF8FAFE), Color(0xFFFBFCFF)],
-  stops: [0.0, 0.35, 1.0],
-);
-
-/// The colour the page fades to at the bottom (the nav bar blends into it).
-const plusBg = Color(0xFFFBFCFF);
-
-/// Header band: the soft login gradient with faint rings, dark text on top.
-class PlusBand extends StatelessWidget {
-  const PlusBand({
-    super.key,
-    required this.child,
-    this.bottom = 18,
-    this.horizontal = 16,
-  });
-  final Widget child;
-  final double bottom;
-  final double horizontal;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: plusHeaderGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-      ),
-      child: CustomPaint(
-        painter: const _Rings(),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontal,
-            MediaQuery.paddingOf(context).top + 10,
-            horizontal,
-            bottom,
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-class _Rings extends CustomPainter {
-  const _Rings();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..color = AppColors.primary.withValues(alpha: 0.14);
-    final c = Offset(size.width * 0.92, size.height * 0.12);
-    for (final r in [60.0, 100.0, 140.0]) {
-      canvas.drawCircle(c, r, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
+export 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
 /// Frame for a screen opened from the portal: blue band with a back button
 /// and title, then the content.
@@ -656,71 +577,7 @@ Color plusAccent(String key) => switch (key.toLowerCase()) {
   _ => AppColors.primary,
 };
 
-/// A card with a soft solid tint of [color] and a thin matching border.
-/// Clean and flat: colour comes from the fill, not from decoration.
-class TintCard extends StatelessWidget {
-  const TintCard({
-    super.key,
-    required this.color,
-    required this.child,
-    this.onTap,
-    this.padding = const EdgeInsets.all(14),
-    this.radius = 18,
-  });
-  final Color color;
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Color.alphaBlend(color.withValues(alpha: 0.09), Colors.white),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: color.withValues(alpha: 0.22)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-  }
-}
-
-/// White rounded chip with a coloured icon; sits on a pastel card.
-class IconBubble extends StatelessWidget {
-  const IconBubble(this.icon, this.color, {super.key, this.size = 44});
-  final IconData icon;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.sz(size);
-    return Container(
-      width: s,
-      height: s,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(s * 0.32),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Icon(icon, size: s * 0.5, color: color),
-    );
-  }
-}
-
-/// Plain white card with a thin border and a soft shadow, for headers and
-/// summaries.
+/// The glowing card in the brand blue, for headers and summaries.
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -731,16 +588,6 @@ class SoftCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      GlowCard(color: AppColors.primary, padding: padding, child: child);
 }
