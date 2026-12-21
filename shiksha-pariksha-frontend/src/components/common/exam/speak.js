@@ -54,6 +54,7 @@ function utterance(text, lang, rate) {
   if (voice) u.voice = voice;
   u.lang = voice?.lang || (lang === 'hi' ? 'hi-IN' : 'en-IN');
   u.rate = rate;
+  u.pitch = 1.02; // same pace and pitch as the attendance assistant
   return u;
 }
 
@@ -98,7 +99,7 @@ export function narrate(text, { lang, rate = 1, muted = false, onProgress, onEnd
   start = setTimeout(() => {
     if (!audible) { pace(); return; }
     stopSpeaking();
-    const u = utterance(text, lang, rate * 0.94);
+    const u = utterance(text, lang, rate);
     u.onstart = pace;
     u.onboundary = (e) => { exact = true; if (!over) onProgress?.(e.charIndex / u.text.length); };
     u.onend = finish;
@@ -124,6 +125,6 @@ export function speakAll(items, pref) {
   stopSpeaking();
   items.forEach((item) => {
     const lang = spokenLang(item, pref);
-    window.speechSynthesis.speak(utterance(item[lang] || item.hi, lang, 0.92));
+    window.speechSynthesis.speak(utterance(item[lang] || item.hi, lang, 1));
   });
 }
