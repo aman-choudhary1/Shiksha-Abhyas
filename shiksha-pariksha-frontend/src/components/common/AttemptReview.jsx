@@ -83,7 +83,7 @@ export default function AttemptReview({ role = 'student' }) {
               <RotateCcw size={15} /> Retake
             </button>
             {count('wrong') > 0 && (
-              <button type="button" className="btn btn-primary" onClick={() => navigate(`/${role}/practice`)}>
+              <button type="button" className="btn btn-primary" onClick={() => navigate(role === 'student' ? '/student/mistakes' : `/${role}/practice`)}>
                 Practise wrong questions
               </button>
             )}
@@ -108,7 +108,7 @@ export default function AttemptReview({ role = 'student' }) {
           <LangSwitch lang={lang} onChange={setLang} />
           <TextSize scale={scale} onChange={setScale} />
         </div>
-        <ReviewList rows={review} lang={lang} attemptId={attempt.id} />
+        <ReviewList rows={review} lang={lang} attemptId={attempt.id} role={role} />
       </div>
     </div>
   );

@@ -34,6 +34,14 @@ router.get('/practice/questions', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET practice/mistakes — wrong answers with the correct one, for revision
+router.get('/practice/mistakes', async (req, res, next) => {
+  try {
+    const data = await PracticeService.getMistakes(req.user.id, req.user.role);
+    return ApiResponse.success(res, data, 'Mistakes fetched');
+  } catch (err) { next(err); }
+});
+
 // POST practice/check { question_id, selected_key }
 router.post('/practice/check', async (req, res, next) => {
   try {

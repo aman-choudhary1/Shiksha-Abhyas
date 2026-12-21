@@ -4,6 +4,7 @@ import { EmptyState } from '../../ui/Layout';
 import Bilingual from './QuestionText';
 import { ReviewQuestion } from './QuestionBody';
 import Explanation from './Explanation';
+import SolutionCoach from './SolutionCoach';
 import { statusOf } from './reviewStatus';
 import ReportQuestion, { ReportStatus, useMyReports } from './ReportQuestion';
 import '../TakeTest.css';
@@ -21,9 +22,10 @@ const NAMES = { correct: 'Correct', wrong: 'Wrong', skipped: 'Skipped' };
 /**
  * Question-by-question review.
  * rows: [{ question_id, question_text_en, question_text_hi, options, selected_key, correct_key,
- *          is_correct, subject_name, topic, explanation_en, explanation_hi }]
+ *          is_correct, subject_name, topic, explanation_en, explanation_hi, has_solution }]
+ * With role="student", questions that have a solution can be explained by Vidya.
  */
-export default function ReviewList({ rows, lang, title = 'Answer review', attemptId }) {
+export default function ReviewList({ rows, lang, title = 'Answer review', attemptId, role, filters = true }) {
   const reports = useMyReports();
   const [filter, setFilter] = useState(() => (rows.some((r) => statusOf(r) === 'wrong') ? 'wrong' : 'all'));
   const [subject, setSubject] = useState('');
@@ -49,13 +51,13 @@ export default function ReviewList({ rows, lang, title = 'Answer review', attemp
               {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           )}
-          <div className="filter-chips" style={{ marginBottom: 0 }}>
+          {filters && <div className="filter-chips" style={{ marginBottom: 0 }}>
             {FILTERS.map((f) => (
               <button key={f.id} type="button" className={`filter-chip ${filter === f.id ? 'active' : ''}`} onClick={() => { setFilter(f.id); setLimit(PAGE); }}>
                 {f.label} <span className="text-dim">{count(f.id)}</span>
               </button>
             ))}
-          </div>
+          </div>}
         </div>
       </header>
 
@@ -90,6 +92,14 @@ export default function ReviewList({ rows, lang, title = 'Answer review', attemp
               })}
             </ul>
             <Explanation en={r.explanation_en} hi={r.explanation_hi} lang={lang} />
+            {role === 'student' && r.has_solution && (
+              <SolutionCoach
+                role={role}
+                question={{ id: r.question_id, question_text_en: r.question_text_en, question_text_hi: r.question_text_hi }}
+                lang={lang}
+                reviewing
+              />
+            )}
             <ReportStatus report={reports.get(r.question_id)} />
           </article>
         ))}

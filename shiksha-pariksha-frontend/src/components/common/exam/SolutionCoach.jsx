@@ -5,13 +5,18 @@ import VidyaTutor from './VidyaTutor';
 import VidyaAvatar from './VidyaAvatar';
 import './SolutionCoach.css';
 
+const AFTER_REVIEW = {
+  en: 'That is the whole solution. Try this question once more on your own.',
+  hi: 'पूरा हल यही है। अब यह सवाल एक बार खुद करके देखिए।',
+};
+
 const CLOSING = {
   en: 'That is the whole solution. Now choose your answer. You can do it.',
   hi: 'पूरा हल यही है। अब अपना जवाब चुनिए। आप कर सकते हैं।',
 };
 
 /* "I don't know how to solve this": Vidya explains it aloud, step by step */
-export default function SolutionCoach({ role, question, lang }) {
+export default function SolutionCoach({ role, question, lang, reviewing = false }) {
   const [solution, setSolution] = useState(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -51,7 +56,7 @@ export default function SolutionCoach({ role, question, lang }) {
           hints={solution.hints}
           steps={solution.steps}
           verified={solution.verified}
-          closing={CLOSING}
+          closing={reviewing ? AFTER_REVIEW : CLOSING}
           lang={lang}
           onClose={() => setOpen(false)}
         />

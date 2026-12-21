@@ -20,7 +20,7 @@ const CLOSING = {
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /* Moves through the questions of one subject */
-export default function WrittenSession({ slots, startKey, onMarked, onExit }) {
+export default function WrittenSession({ slots, startKey, onMarked, onExit, backLabel = 'Back to the paper' }) {
   const prefs = useExamPrefs();
   const [index, setIndex] = useState(() => Math.max(0, slots.findIndex((s) => s.key === startKey)));
   const [choice, setChoice] = useState(0);
@@ -40,7 +40,7 @@ export default function WrittenSession({ slots, startKey, onMarked, onExit }) {
     <Fullscreen scale={prefs.scale}>
       <header className="exam-header">
         <div className="exam-heading">
-          <button type="button" className="exam-icon-btn" onClick={onExit} title="Back to the paper" aria-label="Back to the paper">
+          <button type="button" className="exam-icon-btn" onClick={onExit} title={backLabel} aria-label={backLabel}>
             <LogOut size={17} />
           </button>
           <div style={{ minWidth: 0 }}>
@@ -74,7 +74,7 @@ export default function WrittenSession({ slots, startKey, onMarked, onExit }) {
             <ArrowLeft size={15} /> Previous
           </button>
           <button type="button" className="btn btn-primary footer-next" onClick={() => (index === slots.length - 1 ? onExit() : go(index + 1))}>
-            {index === slots.length - 1 ? 'Back to the paper' : 'Next question'} <ArrowRight size={15} />
+            {index === slots.length - 1 ? backLabel : 'Next question'} <ArrowRight size={15} />
           </button>
         </footer>
       </main>

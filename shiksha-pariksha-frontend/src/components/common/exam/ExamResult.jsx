@@ -118,7 +118,7 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
         </div>
 
         <SubjectBreakdown rows={rows} />
-        <ReviewList rows={rows} lang={lang} attemptId={result.attemptId} />
+        <ReviewList rows={rows} lang={lang} attemptId={result.attemptId} role={role} />
       </div>
     </div>
   );

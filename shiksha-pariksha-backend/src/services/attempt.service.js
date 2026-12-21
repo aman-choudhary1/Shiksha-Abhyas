@@ -290,6 +290,7 @@ class AttemptService {
          s.name AS subject_name,
          aa.selected_key,
          aa.is_correct,
+         EXISTS (SELECT 1 FROM question_solutions qs WHERE qs.question_id = q.id) AS has_solution,
          (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct = true LIMIT 1) AS correct_key,
          (SELECT json_agg(json_build_object('key', o.option_key, 'text_en', o.option_text_en, 'text_hi', o.option_text_hi)
                           ORDER BY o.option_key)

@@ -90,7 +90,7 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
                 </div>
               </div>
             </section>
-            {rows.length > 0 && <ReviewList rows={rows} lang={lang} title="What you answered" />}
+            {rows.length > 0 && <ReviewList rows={rows} lang={lang} title="What you answered" role={role} />}
           </div>
         </div>
       </Fullscreen>

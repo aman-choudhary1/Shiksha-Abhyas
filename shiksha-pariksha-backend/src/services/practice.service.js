@@ -9,17 +9,17 @@ const MAX_QUESTIONS = 50;
  */
 const WRONG_CTE = `
   history AS (
-    SELECT aa.question_id, aa.is_correct, aa.answered_at
+    SELECT aa.question_id, aa.selected_key, aa.is_correct, aa.answered_at
       FROM attempt_answers aa
       JOIN test_attempts ta ON ta.id = aa.attempt_id
      WHERE ta.user_id = $1 AND ta.status <> 'in_progress'
     UNION ALL
-    SELECT question_id, is_correct, answered_at
+    SELECT question_id, selected_key, is_correct, answered_at
       FROM practice_answers
      WHERE user_id = $1
   ),
   latest AS (
-    SELECT DISTINCT ON (question_id) question_id, is_correct, answered_at
+    SELECT DISTINCT ON (question_id) question_id, selected_key, is_correct, answered_at
       FROM history
      ORDER BY question_id, answered_at DESC
   )`;
@@ -126,6 +126,29 @@ class PracticeService {
       params
     );
     return { mode, questions: res.rows };
+  }
+
+  /** Every question whose latest answer was wrong, newest first, ready to be reviewed */
+  static async getMistakes(userId, role) {
+    const res = await db.query(
+      `WITH ${WRONG_CTE}
+       SELECT q.id AS question_id, q.question_text_en, q.question_text_hi, q.topic,
+              q.explanation_en, q.explanation_hi, s.name AS subject_name,
+              l.selected_key, l.is_correct,
+              EXISTS (SELECT 1 FROM question_solutions qs WHERE qs.question_id = q.id) AS has_solution,
+              (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct LIMIT 1) AS correct_key,
+              (SELECT json_agg(json_build_object('key', o.option_key, 'text_en', o.option_text_en, 'text_hi', o.option_text_hi)
+                               ORDER BY o.option_key)
+                 FROM question_options o WHERE o.question_id = q.id) AS options
+         FROM latest l
+         JOIN questions q ON q.id = l.question_id
+         JOIN subjects s ON s.id = q.subject_id
+        WHERE l.is_correct = false AND ${audience(role)} AND ${NOT_IN_RUNNING_TEST}
+        ORDER BY l.answered_at DESC
+        LIMIT 200`,
+      [userId]
+    );
+    return { questions: res.rows };
   }
 
   /** Check one practice answer, remember it, and explain the correct one */

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { LayoutDashboard, Target, Trophy, BookOpenCheck, PenLine } from 'lucide-react';
+import { LayoutDashboard, Target, Trophy, BookOpenCheck, PenLine, RotateCcw } from 'lucide-react';
 import PortalShell from '../common/PortalShell';
 import LearnerDashboard from '../common/LearnerDashboard';
 import TestList from '../common/TestList';
@@ -9,12 +9,14 @@ import MyResults from '../common/MyResults';
 import Practice from '../common/Practice';
 import AttemptReview from '../common/AttemptReview';
 import WrittenHome from './written/WrittenHome';
+import Mistakes from './Mistakes';
 
 const NAV = [
   { to: '/student', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/student/tests', icon: Target, label: 'Practice Tests' },
   { to: '/student/practice', icon: BookOpenCheck, label: 'Practice' },
   { to: '/student/written', icon: PenLine, label: 'Written Practice' },
+  { to: '/student/mistakes', icon: RotateCcw, label: 'My Mistakes' },
   { to: '/student/results', icon: Trophy, label: 'My Results' },
 ];
 
@@ -42,6 +44,7 @@ export default function StudentPortal() {
         <Route path="tests/:testId/take" element={<TakeTest role="student" />} />
         <Route path="practice" element={<Practice role="student" />} />
         <Route path="written" element={<WrittenHome />} />
+        <Route path="mistakes" element={<Mistakes />} />
         <Route path="results" element={<MyResults role="student" />} />
         <Route path="results/:attemptId" element={<AttemptReview role="student" />} />
       </Routes>
