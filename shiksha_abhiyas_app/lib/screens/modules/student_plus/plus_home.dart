@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -510,120 +508,93 @@ class _Hero extends StatelessWidget {
       color: AppColors.border,
     );
 
-    // Frosted glass over the soft sky gradient, like the login chips.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.92),
-                Colors.white.withValues(alpha: 0.70),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.4),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.16),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return GlowCard(
+      color: AppColors.primary,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  IconBubble(
-                    LucideIcons.calendarCheck,
-                    const Color(0xFF2FA86A),
-                    size: 34,
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Attendance Summary',
-                      style: TextStyle(
-                        fontFamily: AppText.heading,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'As on ${formatShortDate(DateTime.now())}',
-                    style: AppText.small,
-                  ),
-                ],
+              IconBubble(
+                LucideIcons.calendarCheck,
+                const Color(0xFF2FA86A),
+                size: 34,
               ),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  ScoreRing(
-                    pct ?? 0,
-                    size: 62,
-                    thickness: 9,
-                    color: pct == null ? AppColors.border : AppColors.primary,
-                    trackColor: const Color(0xFFDDE8FA),
-                    fontSize: 15,
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Attendance Summary',
+                  style: TextStyle(
+                    fontFamily: AppText.heading,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
                   ),
-                  const SizedBox(width: 12),
-                  metric(
-                    const Color(0xFF3B5BDB),
-                    'Total days',
-                    days == 0 ? '—' : '$days',
-                  ),
-                  divider(),
-                  metric(
-                    const Color(0xFF1E9E5A),
-                    'Present',
-                    days == 0 ? '—' : '$present',
-                  ),
-                  divider(),
-                  metric(
-                    absent > 0
-                        ? const Color(0xFFD93A50)
-                        : const Color(0xFF8A94A6),
-                    'Absent',
-                    days == 0 ? '—' : '$absent',
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 14),
-              _TodayChip(today),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ThemeButton(
-                      label: 'View details',
-                      icon: LucideIcons.chartNoAxesColumn,
-                      filled: true,
-                      onTap: onTap,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _ThemeButton(
-                      label: 'Calendar',
-                      icon: LucideIcons.calendarDays,
-                      onTap: () => _push(context, const CalendarScreen()),
-                    ),
-                  ),
-                ],
+              Text(
+                'As on ${formatShortDate(DateTime.now())}',
+                style: AppText.small,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ScoreRing(
+                pct ?? 0,
+                size: 62,
+                thickness: 9,
+                color: pct == null ? AppColors.border : AppColors.primary,
+                trackColor: const Color(0xFFDDE8FA),
+                fontSize: 15,
+              ),
+              const SizedBox(width: 12),
+              metric(
+                const Color(0xFF3B5BDB),
+                'Total days',
+                days == 0 ? '—' : '$days',
+              ),
+              divider(),
+              metric(
+                const Color(0xFF1E9E5A),
+                'Present',
+                days == 0 ? '—' : '$present',
+              ),
+              divider(),
+              metric(
+                absent > 0 ? const Color(0xFFD93A50) : const Color(0xFF8A94A6),
+                'Absent',
+                days == 0 ? '—' : '$absent',
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _TodayChip(today),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _ThemeButton(
+                  label: 'View details',
+                  icon: LucideIcons.chartNoAxesColumn,
+                  filled: true,
+                  onTap: onTap,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ThemeButton(
+                  label: 'Calendar',
+                  icon: LucideIcons.calendarDays,
+                  onTap: () => _push(context, const CalendarScreen()),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -849,51 +820,32 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = plusAccent(label);
-    // Opaque pastels (a tint of the colour over white), so they stay clean.
-    final light = Color.alphaBlend(color.withValues(alpha: 0.07), Colors.white);
-    final deeper = Color.alphaBlend(
-      color.withValues(alpha: 0.16),
-      Colors.white,
-    );
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [light, deeper],
+    return GlowCard(
+      color: color,
+      radius: 20,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconBubble(
+            icon,
+            color,
+            size: iconSize / context.rs,
+          ), // the tile scales itself
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: lines,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.label.copyWith(
+              color: AppColors.ink,
+              fontSize: fontSize,
+              height: 1.2,
             ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: color.withValues(alpha: 0.15)),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconBubble(
-                icon,
-                color,
-                size: iconSize / context.rs,
-              ), // the chip scales itself
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: lines,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.label.copyWith(
-                  color: AppColors.ink,
-                  fontSize: fontSize,
-                  height: 1.2,
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -911,14 +863,7 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Container(
-            width: 4,
-            height: 20,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          GemIcon(icon, color, size: 30),
           const SizedBox(width: 10),
           Text(title, style: AppText.h2.copyWith(fontSize: 18)),
         ],

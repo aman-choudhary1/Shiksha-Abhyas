@@ -1,6 +1,6 @@
 {
   "graftReads": 0,
-  "sourceReads": 18,
+  "sourceReads": 26,
   "savedTokens": 0,
   "injectedPointers": [
     "shiksha-pariksha-frontend/src/components/common/MyResults.jsx:L200-L200",
@@ -8,10 +8,10 @@
     "shiksha-pariksha-frontend/src/components/admin/ExcelImport.jsx:L323-L358"
   ],
   "nudges": 2,
-  "promptAsks": 11,
-  "lastBillingUuid": "2f1d76ec-7ce5-4a55-bd35-53ec6cfa0b28",
-  "inputCostMicros": 11584964,
-  "inputTokensBilled": 27426306,
+  "promptAsks": 12,
+  "lastBillingUuid": "36c576a1-289b-4b80-8c83-63f0ed9d4d1b",
+  "inputCostMicros": 12283818,
+  "inputTokensBilled": 30408280,
   "host": "claude-code",
   "summarized": true
 }

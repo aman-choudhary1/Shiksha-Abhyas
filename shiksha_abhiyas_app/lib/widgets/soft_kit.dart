@@ -85,8 +85,7 @@ class _Rings extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// A card with a soft solid tint of [color] and a thin matching border.
-/// Clean and flat: colour comes from the fill, not from decoration.
+/// The app's glowing card under its older name (Student Plus screens).
 class TintCard extends StatelessWidget {
   const TintCard({
     super.key,
@@ -94,7 +93,7 @@ class TintCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(14),
-    this.radius = 18,
+    this.radius = 22,
   });
   final Color color;
   final Widget child;
@@ -103,23 +102,16 @@ class TintCard extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Color.alphaBlend(color.withValues(alpha: 0.09), Colors.white),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: BorderSide(color: color.withValues(alpha: 0.22)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GlowCard(
+    color: color,
+    onTap: onTap,
+    padding: padding,
+    radius: radius,
+    child: child,
+  );
 }
 
-/// White rounded chip with a coloured icon; sits on a pastel card.
+/// The app's solid icon tile under its older name (Student Plus screens).
 class IconBubble extends StatelessWidget {
   const IconBubble(this.icon, this.color, {super.key, this.size = 44});
   final IconData icon;
@@ -127,25 +119,7 @@ class IconBubble extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final s = context.sz(size);
-    return Container(
-      width: s,
-      height: s,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(s * 0.32),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Icon(icon, size: s * 0.5, color: color),
-    );
-  }
+  Widget build(BuildContext context) => GemIcon(icon, color, size: size);
 }
 
 /// Frosted white panel that sits on a header band (summaries, hero cards).
