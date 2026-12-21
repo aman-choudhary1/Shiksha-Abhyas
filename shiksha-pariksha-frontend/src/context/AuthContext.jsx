@@ -7,6 +7,7 @@ import { createVskSso } from '../services/vskSso';
 // the router can drop ?code= from the URL, and only when there is no session here.
 // Off unless VITE_VSK_SSO_URL is set at build time.
 const sso = createVskSso('shiksha_abhyas');
+sso.watch(() => ['sp_token', 'sp_user'].forEach((k) => localStorage.removeItem(k))); // signed out or switched on another portal
 const ssoStart = localStorage.getItem('sp_token')
   ? null
   : sso.start((code) => api.post('/auth/sso', { code }).then((res) => res.data.data));

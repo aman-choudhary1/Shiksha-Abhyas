@@ -10,6 +10,9 @@ const IDP = String(import.meta.env.VITE_VSK_SSO_URL || '').replace(/\/+$/, '');
 const STATE_KEY = 'vsk_sso_state';
 const TRIED_KEY = 'vsk_sso_tried_at';
 const RETRY_MS = 30 * 1000; // a tab asks again at most this often, so a "not signed in" answer can't loop
+// Portals on one origin share localStorage: this value changes on every VSK
+// sign-in and sign-out, and a portal whose session came from an older one drops it.
+const EPOCH_KEY = 'vsk_sso_epoch';
 
 export function createVskSso(clientId) {
   const returnUrl = () => window.location.origin + import.meta.env.BASE_URL;
@@ -27,6 +30,24 @@ export function createVskSso(clientId) {
     if (sameHost()) return fetch(url(path, params), { credentials: 'include', mode: 'no-cors' }).then(() => {}, () => {});
     window.location.assign(url(path, params));
     return new Promise(() => {});
+  };
+
+  // Which sign-in this portal's session belongs to. Absent for local-only
+  // accounts, which are never dropped.
+  const ownKey = `${EPOCH_KEY}:${clientId}`;
+  const newEpoch = () => `${Date.now()}-${Math.random()}`;
+  const announce = () => {
+    const v = newEpoch();
+    localStorage.setItem(ownKey, v); // first: other tabs of this portal must not look stale
+    localStorage.setItem(EPOCH_KEY, v);
+  };
+  const join = () => {
+    if (!localStorage.getItem(EPOCH_KEY)) localStorage.setItem(EPOCH_KEY, newEpoch());
+    localStorage.setItem(ownKey, localStorage.getItem(EPOCH_KEY));
+  };
+  const stale = () => {
+    const mine = localStorage.getItem(ownKey);
+    return Boolean(mine) && mine !== localStorage.getItem(EPOCH_KEY);
   };
 
   // The one-time code coming back from /authorize, 'redirecting' while the
@@ -64,20 +85,50 @@ export function createVskSso(clientId) {
       if (!IDP) return null;
       if (!started) {
         const code = takeCode();
-        started = code === 'redirecting' ? new Promise(() => {}) : code ? Promise.resolve(code).then(exchange) : Promise.resolve(null);
+        started = code === 'redirecting' ? new Promise(() => {}) : code ? Promise.resolve(code).then(exchange).then((r) => { join(); return r; }) : Promise.resolve(null);
       }
       return started;
     },
 
     // After a password login, once the session is saved: `code` is the login's sso_bind_code.
-    bind: (code) => (IDP && code ? ping('bind', { code }) : Promise.resolve()),
+    bind: async (code) => {
+      if (!IDP) return;
+      if (!code) { localStorage.removeItem(ownKey); return; }
+      // Another host leaves the page inside ping, so announce before it there.
+      if (!sameHost()) announce();
+      await ping('bind', { code });
+      announce();
+    },
+
+    // Call at module load, before start(). `clear` removes this portal's session.
+    // Runs it when someone signed out, or signed in as someone else, in another
+    // portal; the reload then signs in as the current user, or shows login.
+    watch(clear) {
+      if (!IDP) return;
+      const drop = () => {
+        localStorage.removeItem(ownKey);
+        sessionStorage.removeItem(TRIED_KEY);
+        clear();
+      };
+      if (stale()) drop();
+      window.addEventListener('storage', (e) => {
+        if (e.key !== EPOCH_KEY || !stale()) return;
+        drop();
+        window.location.assign(returnUrl());
+      });
+    },
 
     // On Sign out, after the local session is cleared: the next portal opened
     // asks for a password again. Also stops this tab asking straight back.
-    logout() {
-      if (!IDP) return Promise.resolve();
+    // Other portals are told only after the IdP has ended the sign-in, or
+    // they would sign straight back in.
+    async logout() {
+      if (!IDP) return;
       sessionStorage.setItem(TRIED_KEY, String(Date.now()));
-      return ping('logout');
+      localStorage.removeItem(ownKey);
+      if (!sameHost()) localStorage.setItem(EPOCH_KEY, newEpoch());
+      await ping('logout');
+      localStorage.setItem(EPOCH_KEY, newEpoch());
     },
   };
 }
