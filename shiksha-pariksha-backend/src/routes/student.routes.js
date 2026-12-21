@@ -1,6 +1,7 @@
 const express = require('express');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 const AttemptService = require('../services/attempt.service');
+const WrittenService = require('../services/written.service');
 const ApiResponse    = require('../utils/apiResponse');
 const db             = require('../config/db');
 
@@ -98,6 +99,28 @@ router.get('/results', async (req, res, next) => {
     const { page = 1, limit = 10 } = req.query;
     const data = await AttemptService.getUserResults(req.user.id, parseInt(page), parseInt(limit));
     return ApiResponse.success(res, data, 'Results fetched');
+  } catch (err) { next(err); }
+});
+
+// GET /api/student/written — written questions with the latest self-marked score
+router.get('/written', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await WrittenService.list(req.user.id), 'Written questions fetched');
+  } catch (err) { next(err); }
+});
+
+// GET /api/student/written/:id — hints, model answer and marking points
+router.get('/written/:id', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await WrittenService.get(req.user.id, req.params.id), 'Question fetched');
+  } catch (err) { next(err); }
+});
+
+// POST /api/student/written/:id/mark { ticked: [0, 2] }
+router.post('/written/:id/mark', async (req, res, next) => {
+  try {
+    const data = await WrittenService.mark(req.user.id, req.params.id, req.body.ticked);
+    return ApiResponse.success(res, data, 'Marks saved');
   } catch (err) { next(err); }
 });
 

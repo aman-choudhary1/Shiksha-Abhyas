@@ -37,6 +37,14 @@ const NOT_IN_RUNNING_TEST = `
        AND tq.question_id = q.id
   )`;
 
+/*
+ * Teachers practise the exam bank (no class); a student sees only their own class.
+ * $1 is the user id. The role comes from the verified login, never from the request.
+ */
+const audience = (role) => (role === 'student'
+  ? `q.class_level = COALESCE((SELECT class_level FROM student_profiles WHERE user_id = $1), 10)`
+  : 'q.class_level IS NULL');
+
 function fail(message, statusCode) {
   const err = new Error(message);
   err.statusCode = statusCode;
@@ -50,7 +58,7 @@ const toId = (value) => {
 
 class PracticeService {
   /** Subjects with their topics, question counts and the user's wrong questions */
-  static async getOverview(userId) {
+  static async getOverview(userId, role) {
     const res = await db.query(
       `WITH ${WRONG_CTE}
        SELECT s.id AS subject_id, s.name AS subject, q.topic,
@@ -60,6 +68,7 @@ class PracticeService {
          FROM questions q
          JOIN subjects s ON s.id = q.subject_id
     LEFT JOIN latest l   ON l.question_id = q.id
+        WHERE ${audience(role)}
         GROUP BY s.id, s.name, q.topic
         ORDER BY s.name, q.topic NULLS LAST`,
       [userId]
@@ -85,13 +94,13 @@ class PracticeService {
   }
 
   /** A set of practice questions, without the answers */
-  static async getQuestions(userId, { mode = 'topic', subject_id: subjectId, topic, limit = 10 } = {}) {
+  static async getQuestions(userId, role, { mode = 'topic', subject_id: subjectId, topic, limit = 10 } = {}) {
     if (!['topic', 'wrong'].includes(mode)) throw fail('mode must be "topic" or "wrong"', 400);
     const subject = toId(subjectId);
     if (mode === 'topic' && !subject) throw fail('subject_id is required', 400);
 
     const params = [userId];
-    const where = [NOT_IN_RUNNING_TEST];
+    const where = [NOT_IN_RUNNING_TEST, audience(role)];
     if (mode === 'wrong') where.push('l.is_correct = false');
     if (subject) { params.push(subject); where.push(`q.subject_id = $${params.length}`); }
     if (topic) { params.push(String(topic)); where.push(`q.topic = $${params.length}`); }
@@ -104,6 +113,7 @@ class PracticeService {
       `WITH ${WRONG_CTE}
        SELECT q.id, q.question_text_en, q.question_text_hi, q.question_number, q.topic,
               s.name AS subject_name,
+              EXISTS (SELECT 1 FROM question_solutions qs WHERE qs.question_id = q.id) AS has_solution,
               (SELECT json_agg(json_build_object('key', o.option_key, 'text_en', o.option_text_en, 'text_hi', o.option_text_hi)
                                ORDER BY o.option_key)
                  FROM question_options o WHERE o.question_id = q.id) AS options
@@ -119,7 +129,7 @@ class PracticeService {
   }
 
   /** Check one practice answer, remember it, and explain the correct one */
-  static async checkAnswer(userId, questionId, selectedKey) {
+  static async checkAnswer(userId, role, questionId, selectedKey) {
     const id = toId(questionId);
     const key = String(selectedKey || '').toUpperCase();
     if (!id || !['A', 'B', 'C', 'D'].includes(key)) throw fail('question_id and selected_key (A-D) are required', 400);
@@ -129,7 +139,7 @@ class PracticeService {
               (SELECT option_key FROM question_options WHERE question_id = q.id AND is_correct LIMIT 1) AS correct_key,
               ${NOT_IN_RUNNING_TEST} AS allowed
          FROM questions q
-        WHERE q.id = $2`,
+        WHERE q.id = $2 AND ${audience(role)}`,
       [userId, id]
     );
     const q = res.rows[0];
@@ -148,6 +158,23 @@ class PracticeService {
       explanation_en: q.explanation_en,
       explanation_hi: q.explanation_hi,
     };
+  }
+
+  /** Hints and worked steps for one question, never for a test that is running */
+  static async getSolution(userId, role, questionId) {
+    const id = toId(questionId);
+    if (!id) throw fail('Question not found', 404);
+    const res = await db.query(
+      `SELECT qs.hints, qs.steps, qs.verified, ${NOT_IN_RUNNING_TEST} AS allowed
+         FROM questions q
+         JOIN question_solutions qs ON qs.question_id = q.id
+        WHERE q.id = $2 AND ${audience(role)}`,
+      [userId, id]
+    );
+    const row = res.rows[0];
+    if (!row) throw fail('No solution has been added for this question yet', 404);
+    if (!row.allowed) throw fail('This question is part of a test you are taking now', 403);
+    return { hints: row.hints, steps: row.steps, verified: row.verified };
   }
 }
 

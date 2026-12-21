@@ -20,12 +20,15 @@ import './LoginPage.css';
 
 const LoginScene = lazy(() => import('./LoginScene'));
 
+// Student sign-in is a demo for now: on in development, elsewhere only when switched on
+const STUDENT_LOGIN = import.meta.env.DEV || import.meta.env.VITE_STUDENT_LOGIN === 'true';
+
 const ROLES = [
   { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'Practise for CTET / CGTET and track progress' },
   { id: 'admin', label: 'Admin', hindi: 'प्रशासक', Icon: ShieldCheck, accent: '#BE123C', hint: 'Questions, tests and users' },
   {
-    id: 'student', label: 'Student', hindi: 'छात्र', Icon: GraduationCap, accent: '#4F46E5', soon: true,
-    hint: '',
+    id: 'student', label: 'Student', hindi: 'छात्र', Icon: GraduationCap, accent: '#4F46E5', soon: !STUDENT_LOGIN,
+    hint: STUDENT_LOGIN ? 'Class 10 practice with step-by-step help' : '',
     soonHi: 'छात्र पोर्टल जल्द आ रहा है',
     soonEn: 'Student sign-in opens soon.',
     perks: ['Full mock tests with a real exam timer', 'Topic-wise practice with explanations', 'Your results and progress in one place'],
@@ -324,7 +327,7 @@ export default function LoginPage() {
           </div>
 
           <h1 className="lp-title">Sign in</h1>
-          <p className="lp-sub">Teachers and admins can sign in now.</p>
+          <p className="lp-sub">{STUDENT_LOGIN ? 'Teachers, admins and Class 10 students can sign in.' : 'Teachers and admins can sign in now.'}</p>
 
           <div className="lp-roles" role="radiogroup" aria-label="I am a">
             {ROLES.map((r) => {

@@ -21,7 +21,7 @@ router.get('/attempts/:id/review', async (req, res, next) => {
 // GET practice/overview — subjects, topics and wrong-question counts
 router.get('/practice/overview', async (req, res, next) => {
   try {
-    const data = await PracticeService.getOverview(req.user.id);
+    const data = await PracticeService.getOverview(req.user.id, req.user.role);
     return ApiResponse.success(res, data, 'Practice overview fetched');
   } catch (err) { next(err); }
 });
@@ -29,7 +29,7 @@ router.get('/practice/overview', async (req, res, next) => {
 // GET practice/questions?mode=topic|wrong&subject_id=&topic=&limit=
 router.get('/practice/questions', async (req, res, next) => {
   try {
-    const data = await PracticeService.getQuestions(req.user.id, req.query);
+    const data = await PracticeService.getQuestions(req.user.id, req.user.role, req.query);
     return ApiResponse.success(res, data, 'Questions fetched');
   } catch (err) { next(err); }
 });
@@ -37,8 +37,16 @@ router.get('/practice/questions', async (req, res, next) => {
 // POST practice/check { question_id, selected_key }
 router.post('/practice/check', async (req, res, next) => {
   try {
-    const data = await PracticeService.checkAnswer(req.user.id, req.body.question_id, req.body.selected_key);
+    const data = await PracticeService.checkAnswer(req.user.id, req.user.role, req.body.question_id, req.body.selected_key);
     return ApiResponse.success(res, data, 'Answer checked');
+  } catch (err) { next(err); }
+});
+
+// GET practice/solution/:id — hints and worked steps
+router.get('/practice/solution/:id', async (req, res, next) => {
+  try {
+    const data = await PracticeService.getSolution(req.user.id, req.user.role, req.params.id);
+    return ApiResponse.success(res, data, 'Solution fetched');
   } catch (err) { next(err); }
 });
 

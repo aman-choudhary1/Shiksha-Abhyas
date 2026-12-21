@@ -9,6 +9,8 @@
     "migrate": "node migrations/run_migrations.js",
     "seed": "node scripts/seed_demo_users.js",
     "seed:student-plus": "node scripts/seed_student_plus.js",
+    "seed:class10": "node scripts/seed_class10_demo.js",
+    "seed:written": "node scripts/seed_class10_written.js",
     "setup:student-plus": "npm run migrate && npm run seed && npm run seed:student-plus",
     "create:user": "node scripts/create_user.js",
     "template": "node scripts/generate_template.js",

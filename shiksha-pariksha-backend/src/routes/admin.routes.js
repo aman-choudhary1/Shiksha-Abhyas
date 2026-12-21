@@ -498,7 +498,8 @@ router.delete('/exams/:id', async (req, res, next) => {
       `DELETE FROM subjects s
         WHERE NOT EXISTS (SELECT 1 FROM questions q        WHERE q.subject_id = s.id)
           AND NOT EXISTS (SELECT 1 FROM study_materials m  WHERE m.subject_id = s.id)
-          AND NOT EXISTS (SELECT 1 FROM practice_tests pt  WHERE pt.subject_id = s.id)`
+          AND NOT EXISTS (SELECT 1 FROM practice_tests pt  WHERE pt.subject_id = s.id)
+          AND NOT EXISTS (SELECT 1 FROM written_questions w WHERE w.subject_id = s.id)`
     );
 
     await client.query('COMMIT');

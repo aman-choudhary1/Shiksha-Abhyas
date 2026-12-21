@@ -1,0 +1,149 @@
+/* Written practice with Vidya. Ink for the paper, red pen for marking. */
+
+.vd, .vd-work {
+  --vd-ink: #221F57;
+  --vd-ink-2: #2E2A72;
+  --vd-accent: #4F46E5;
+  --vd-pen: #C62A47;
+  --vd-rule: #DCE3F7;
+}
+
+/* ── Paper overview ──────────────────────────────────────────── */
+.vd-hero { display: flex; align-items: center; gap: 22px; padding: 28px 30px; border-radius: 22px; color: #FFFFFF; background: linear-gradient(120deg, var(--vd-ink) 0%, var(--vd-ink-2) 70%, #3D36A8 100%); }
+.vd-hero .vd-avatar { flex-shrink: 0; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.1); border-radius: 50%; }
+.vd-hero-copy { flex: 1; min-width: 0; }
+.vd-hero h1 { color: #FFFFFF; font-size: 1.55rem; line-height: 1.25; }
+.vd-hero p { margin-top: 4px; color: #C9C7F2; font-size: 0.98rem; }
+.vd-go { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; min-height: 44px; padding: 8px 18px; border: none; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.93rem; color: var(--vd-ink); background: #FFFFFF; }
+.vd-go span { padding: 2px 9px; border-radius: 99px; font-size: 0.74rem; background: #EEEDFF; color: var(--vd-accent); }
+.vd-go:hover { background: #F1F0FF; }
+.vd-tally { flex-shrink: 0; text-align: right; }
+.vd-tally strong { display: block; font-family: var(--font-heading); font-size: 3rem; line-height: 1; }
+.vd-tally span { display: block; font-size: 0.9rem; color: #C9C7F2; }
+.vd-tally small { display: block; margin-top: 8px; font-size: 0.76rem; color: #C9C7F2; }
+
+.vd-subjects { display: flex; align-items: center; gap: 8px; margin: 22px 0 6px; flex-wrap: wrap; }
+.vd-subjects button { min-height: 40px; padding: 0 20px; border-radius: 99px; border: 1px solid var(--clr-border-strong); background: #FFFFFF; cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--clr-text-muted); }
+.vd-subjects button.active { background: var(--vd-ink); border-color: var(--vd-ink); color: #FFFFFF; }
+.vd-source { margin-left: auto; font-size: 0.8rem; color: var(--clr-text-dim); }
+
+.vd-section { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; padding: 20px 0; border-top: 1px solid var(--clr-border); }
+.vd-section:first-child { border-top: none; }
+.vd-section h2 { font-size: 1.02rem; }
+.vd-section header p { font-size: 0.8rem; color: var(--clr-text-dim); }
+.vd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
+.vd-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 76px; padding: 12px 14px; text-align: left; border: 1px solid var(--clr-border); border-radius: 14px; background: #FFFFFF; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.vd-tile:hover { border-color: var(--vd-accent); box-shadow: var(--shadow-hover); }
+.vd-tile b { font-family: var(--font-heading); font-size: 1.05rem; color: var(--vd-ink); }
+.vd-tile span { font-size: 0.77rem; line-height: 1.35; color: var(--clr-text-dim); }
+.vd-tile em { position: absolute; top: 10px; right: 10px; padding: 1px 8px; border-radius: 50%/50%; border: 1.5px solid var(--vd-pen); color: var(--vd-pen); font-style: normal; font-weight: 800; font-size: 0.76rem; transform: rotate(-6deg); }
+.vd-tile.is-full { background: #F3FBF7; border-color: #BFE8D5; }
+.vd-tile.is-part { background: #FFFBF0; border-color: #F5DFA6; }
+.vd-note { margin-top: 14px; font-size: 0.77rem; color: var(--clr-text-dim); }
+
+/* ── One question ────────────────────────────────────────────── */
+.exam-root .exam-scroll.vd-scroll { padding: 22px 24px 28px; }
+.vd-work { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 20px; align-items: start; max-width: 1240px; margin: 0 auto; }
+.vd-loading, .vd-failed { padding: 40px; text-align: center; color: var(--clr-text-dim); }
+.vd-failed { color: var(--clr-danger); }
+
+.vd-sheet { padding: 26px 30px 30px; border: 1px solid var(--vd-rule); border-radius: 18px; background: #FFFFFF; box-shadow: 0 10px 30px rgba(34, 31, 87, 0.07); }
+.vd-or { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.vd-or button { min-height: 36px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--clr-border-strong); background: #FFFFFF; cursor: pointer; font-weight: 700; font-size: 0.84rem; color: var(--clr-text-muted); }
+.vd-or button.active { border-color: var(--vd-accent); background: #EEEDFF; color: var(--vd-accent); }
+.vd-or span { margin-left: 6px; font-size: 0.82rem; color: var(--clr-text-dim); }
+
+/* marks sit in the right margin, as on the board paper */
+.vd-question { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; font-size: calc(1.22rem * var(--q-scale, 1)); line-height: 1.65; font-weight: 600; color: var(--vd-ink); }
+.vd-margin { align-self: start; min-width: 40px; padding: 2px 8px; text-align: center; border-left: 2px solid #F0C3CB; font-family: var(--font-heading); font-weight: 800; color: var(--vd-pen); }
+
+.vd-table { margin-top: 18px; overflow-x: auto; }
+.vd-table table { width: 100%; border-collapse: collapse; font-size: calc(0.92rem * var(--q-scale, 1)); }
+.vd-table th, .vd-table td { border: 1px solid var(--clr-border-strong); padding: 8px 10px; text-align: center; }
+.vd-table th { background: #F5F6FE; text-align: left; min-width: 110px; }
+.vd-table .bi { overflow-wrap: normal; }
+
+.vd-ruled { margin-top: 24px; height: 230px; padding-top: 6px; text-align: center; color: #9C9AB8; font-size: 0.9rem; background: repeating-linear-gradient(transparent 0 37px, var(--vd-rule) 37px 38px); }
+
+.vd-answer { margin-top: 24px; padding-top: 18px; border-top: 2px dashed var(--vd-rule); }
+.vd-answer h2 { margin-bottom: 8px; font-size: 0.95rem; color: var(--vd-accent); }
+.vd-line { padding: 9px 0; font-size: calc(1.04rem * var(--q-scale, 1)); line-height: 1.7; border-bottom: 1px solid var(--vd-rule); }
+
+/* ── Vidya ───────────────────────────────────────────────────── */
+.vd-panel { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 18px; background: #F1F1FE; border: 1px solid #DEDCFA; scroll-margin-top: 8px; }
+.vd-who { display: flex; align-items: center; gap: 11px; }
+.vd-who strong { display: block; color: var(--vd-ink); font-size: 1rem; }
+.vd-who strong span { font-weight: 600; color: var(--vd-accent); margin-left: 4px; }
+.vd-who small { display: block; font-size: 0.75rem; color: var(--clr-text-dim); }
+.vd-voice { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--clr-border-strong); background: #FFFFFF; cursor: pointer; font-size: 0.76rem; font-weight: 600; color: var(--clr-text-dim); }
+.vd-voice.is-on { border-color: var(--vd-accent); color: var(--vd-accent); }
+
+.vd-steps { display: flex; list-style: none; gap: 6px; }
+.vd-steps li { flex: 1; display: flex; align-items: center; gap: 6px; padding-bottom: 7px; border-bottom: 3px solid #DCDAF5; font-size: 0.78rem; font-weight: 700; color: var(--clr-text-dim); }
+.vd-steps li span { width: 19px; height: 19px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #DCDAF5; font-size: 0.68rem; }
+.vd-steps li.is-now { color: var(--vd-ink); border-color: var(--vd-accent); }
+.vd-steps li.is-now span, .vd-steps li.is-past span { background: var(--vd-accent); color: #FFFFFF; }
+.vd-steps li.is-past { border-color: var(--vd-accent); }
+
+.vd-say { padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF; font-size: 0.89rem; line-height: 1.55; color: var(--vd-ink); }
+.vd-say .hindi { margin-top: 2px; color: var(--clr-text-muted); }
+.vd-say.is-hint { display: flex; gap: 10px; background: #FFF8E6; }
+.vd-say.is-hint svg { flex-shrink: 0; margin-top: 3px; color: #B7791F; }
+
+.vd-facts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.75rem; color: var(--clr-text-dim); }
+.vd-facts span { padding: 5px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.7); }
+.vd-facts b { color: var(--vd-ink); font-variant-numeric: tabular-nums; }
+
+.vd-actions { display: flex; flex-direction: column; gap: 8px; }
+.vd-primary, .vd-quiet, .vd-listen { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 16px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.87rem; }
+.vd-primary { border: none; background: var(--vd-accent); color: #FFFFFF; }
+.vd-primary:hover:not(:disabled) { background: #4338CA; }
+.vd-primary:disabled { opacity: 0.6; cursor: default; }
+.vd-quiet, .vd-listen { border: 1px solid #CFCCF5; background: #FFFFFF; color: var(--vd-accent); }
+.vd-quiet:hover, .vd-listen:hover { border-color: var(--vd-accent); }
+
+.vd-points { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.vd-points label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 11px 12px; border-radius: 12px; border: 1.5px solid transparent; background: #FFFFFF; cursor: pointer; font-size: calc(0.87rem * var(--q-scale, 1)); }
+.vd-points label.is-on { border-color: var(--vd-pen); }
+.vd-points input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vd-points input:focus-visible + .vd-box { outline: 2px solid var(--vd-accent); outline-offset: 2px; }
+.vd-box { width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--clr-border-strong); background: #FFFFFF; }
+.vd-box svg { display: block; width: 26px; height: 26px; margin: -5px 0 0 0; overflow: visible; }
+.vd-box path { fill: none; stroke: var(--vd-pen); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 34; stroke-dashoffset: 34; transition: stroke-dashoffset 0.25s ease; }
+.vd-points label.is-on .vd-box path { stroke-dashoffset: 0; }
+.vd-points em { font-style: normal; font-weight: 800; color: var(--vd-pen); font-size: 0.82rem; }
+
+/* the score, circled the way a teacher writes it on the copy */
+.vd-score { display: flex; align-items: center; gap: 16px; }
+.vd-score .vd-primary { flex: 1; }
+.vd-circle { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 72px; height: 64px; border: 2.5px solid var(--vd-pen); border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; transform: rotate(-5deg); color: var(--vd-pen); font-family: var(--font-heading); line-height: 1.05; }
+.vd-circle b { font-size: 1.35rem; }
+.vd-circle i { font-style: normal; font-size: 0.85rem; font-weight: 700; border-top: 2px solid var(--vd-pen); min-width: 26px; text-align: center; }
+
+@media (max-width: 900px) {
+  .vd-work { grid-template-columns: minmax(0, 1fr); }
+  .vd-panel { position: static; }
+  .vd-ruled { height: 76px; }
+}
+
+@media (max-width: 700px) {
+  .vd-hero { flex-wrap: wrap; gap: 14px; padding: 20px 18px; }
+  .vd-hero .vd-avatar { width: 46px; height: 46px; }
+  .vd-hero-copy { flex-basis: calc(100% - 60px); }
+  .vd-hero h1 { font-size: 1.22rem; }
+  .vd-tally { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; }
+  .vd-tally strong { font-size: 1.8rem; }
+  .vd-tally small { margin: 0 0 0 auto; }
+  .vd-source { margin-left: 0; width: 100%; }
+  .vd-section { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .vd-section header { display: flex; align-items: baseline; justify-content: space-between; }
+  .vd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exam-root .exam-scroll.vd-scroll { padding: 12px; }
+  .vd-sheet { padding: 18px 16px 20px; }
+  .vd-question { gap: 10px; font-size: calc(1.08rem * var(--q-scale, 1)); }
+  .vd-margin { min-width: 30px; padding: 2px 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-box path { transition: none; }
+}

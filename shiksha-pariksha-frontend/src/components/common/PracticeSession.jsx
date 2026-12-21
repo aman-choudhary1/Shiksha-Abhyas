@@ -10,6 +10,7 @@ import ReviewList from './exam/ReviewList';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
 import useExamPrefs from './exam/useExamPrefs';
 import ReportQuestion from './exam/ReportQuestion';
+import SolutionCoach from './exam/SolutionCoach';
 import { ScoreRing } from '../ui/Charts';
 import { useToast } from '../ui/Feedback';
 
@@ -149,6 +150,8 @@ export default function PracticeSession({ role, title, questions, onExit, onAgai
                 );
               })}
             </div>
+
+            {q.has_solution && <SolutionCoach key={q.id} role={role} questionId={q.id} lang={lang} />}
 
             {answer && (
               <div role="status">
