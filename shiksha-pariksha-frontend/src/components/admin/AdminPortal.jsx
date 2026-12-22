@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -26,6 +26,7 @@ import ImportHistory from './ImportHistory';
 import QuestionBank from './QuestionBank';
 import QuestionReports from './QuestionReports';
 import UserManager from './UserManager';
+import TvDashboard from './tv/TvDashboard';
 import './QuestionReports.css';
 
 const NAV = [
@@ -73,11 +74,15 @@ function usePendingUsers() {
 export default function AdminPortal() {
   const openReports = useOpenReports();
   const pendingUsers = usePendingUsers();
+  const { pathname } = useLocation();
   const navItems = NAV.map((n) => {
     if (n.to === '/admin/reports') return { ...n, badge: openReports };
     if (n.to === '/admin/users') return { ...n, badge: pendingUsers };
     return n;
   });
+  // TV mode fills the screen on its own, without the menu and top bar
+  if (/\/admin\/tv\/?$/.test(pathname)) return <TvDashboard />;
+
   return (
     <PortalShell
       role="admin"
