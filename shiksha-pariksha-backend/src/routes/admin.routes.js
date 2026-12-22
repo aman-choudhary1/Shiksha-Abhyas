@@ -9,6 +9,7 @@ const db          = require('../config/db');
 const QuestionImportService = require('../services/questionImport.service');
 const QuestionDetails = require('../services/questionDetails.service');
 const ReportService = require('../services/report.service');
+const AnalyticsService = require('../services/analytics.service');
 
 const router = express.Router();
 
@@ -99,6 +100,13 @@ router.get('/dashboard', async (req, res, next) => {
       scoreBands: labels.map((label, i) => ({ label, count: bands.rows.find((b) => b.band === i)?.count || 0 })),
       recentAttempts: recent.rows,
     }, 'Dashboard fetched');
+  } catch (err) { next(err); }
+});
+
+// GET /admin/analytics?from=&to=&role=&subject_id=&test_id= — sign-ins, activity and results
+router.get('/analytics', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await AnalyticsService.overview(req.query), 'Analytics fetched');
   } catch (err) { next(err); }
 });
 
