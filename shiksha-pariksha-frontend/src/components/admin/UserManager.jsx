@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BadgeCheck, Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Copy, KeyRound,
   Mail, Phone, Plus, RefreshCw, RotateCcw, Save, School, ShieldCheck, Trash2, UserCheck,
-  UserPlus, Users, UserX, X, XCircle,
+  UserPlus, Users, UserX, X, XCircle, Zap,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -409,7 +409,7 @@ function UserDrawer({ id, meId, onClose, onChanged }) {
                 <div><dt>Account made</dt><dd>{formatDate(user.created_at, true)}</dd></div>
                 <div><dt>How</dt><dd>{SOURCE_LABEL[user.source]}</dd></div>
                 {user.reviewed_at && user.status !== 'rejected' && (
-                  <div><dt>Approved</dt><dd>{formatDate(user.reviewed_at, true)}{user.reviewed_by_name ? ` by ${user.reviewed_by_name}` : ''}</dd></div>
+                  <div><dt>Approved</dt><dd>{formatDate(user.reviewed_at, true)}{user.reviewed_by_name ? ` by ${user.reviewed_by_name}` : user.review_note === 'Auto-approved' ? ' (automatically)' : ''}</dd></div>
                 )}
               </dl>
             </section>
@@ -443,6 +443,93 @@ function UserDrawer({ id, meId, onClose, onChanged }) {
       </AnimatePresence>
     </>,
     document.body,
+  );
+}
+
+/* How new registrations are let in: wait for an admin, or approved straight away */
+function ApprovalMode({ pending, onChanged }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [mode, setMode] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get('/admin/settings/registration')
+      .then((r) => setMode(r.data.data))
+      .catch(() => setMode(false));
+  }, []);
+
+  if (mode === false) return null;
+  const auto = !!mode?.auto_approve;
+
+  const pick = async (next) => {
+    if (!mode || next === auto || busy) return;
+    const ok = await confirm(next ? {
+      title: 'Turn on auto approve?',
+      message: 'Every new registration will be approved straight away and can sign in at once, until you switch back to manual approval.',
+      confirmLabel: 'Turn on auto approve',
+    } : {
+      title: 'Switch back to manual approval?',
+      message: 'New registrations will wait on this page until you approve them. Accounts approved so far stay approved.',
+      confirmLabel: 'Use manual approval',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const { data } = await api.put('/admin/settings/registration', { auto_approve: next });
+      setMode(data.data);
+      toast.success(next ? 'Auto approve is on. New registrations can sign in at once.' : 'Manual approval is on. New registrations will wait for you.');
+    } catch (err) {
+      toast.error(errMsg(err, 'Could not change the approval mode'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const approveWaiting = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post('/admin/users/approve-pending');
+      const n = data.data.changed;
+      toast.success(`${n} waiting ${n === 1 ? 'registration' : 'registrations'} approved`);
+      onChanged();
+    } catch (err) {
+      toast.error(errMsg(err, 'Could not approve'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={`um-mode ${auto ? 'is-auto' : ''}`} aria-busy={!mode || busy}>
+      <span className="um-mode-icon" aria-hidden="true">{auto ? <Zap size={20} /> : <ShieldCheck size={20} />}</span>
+      <div className="um-mode-copy">
+        <b>{!mode ? 'Approval mode' : auto ? 'Auto approve is on' : 'Manual approval is on'}</b>
+        <span>
+          {auto
+            ? 'New registrations are approved straight away and can sign in at once.'
+            : 'New registrations wait here until you approve them.'}
+          {mode?.updated_by_name && <> Changed {timeAgo(mode.updated_at)} by {mode.updated_by_name}.</>}
+        </span>
+      </div>
+      <div className="um-mode-switch" role="radiogroup" aria-label="Approval mode for new registrations">
+        <button type="button" role="radio" aria-checked={mode ? !auto : false} disabled={!mode || busy} className={mode && !auto ? 'is-on' : ''} onClick={() => pick(false)}>
+          <ShieldCheck size={15} /> Manual
+        </button>
+        <button type="button" role="radio" aria-checked={auto} disabled={!mode || busy} className={auto ? 'is-on' : ''} onClick={() => pick(true)}>
+          <Zap size={15} /> Auto approve
+        </button>
+      </div>
+      {auto && pending > 0 && (
+        <div className="um-mode-extra">
+          <Clock3 size={15} aria-hidden="true" />
+          <span>{pending} {pending === 1 ? 'registration' : 'registrations'} from before {pending === 1 ? 'is' : 'are'} still waiting.</span>
+          <button type="button" className="btn btn-success btn-sm" disabled={busy} onClick={approveWaiting}>
+            <Check size={14} /> Approve {pending === 1 ? 'it' : `all ${pending}`}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -544,6 +631,8 @@ export default function UserManager() {
           </>
         )}
       />
+
+      <ApprovalMode pending={counts.pending || 0} onChanged={changed} />
 
       <div className="um-tiles" role="tablist" aria-label="Account status">
         {TILES.map((t) => {
