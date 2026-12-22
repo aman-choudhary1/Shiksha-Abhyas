@@ -84,21 +84,22 @@ class AuthController {
     }
   }
 
+  /** POST /auth/register/check { phone } — is this mobile number already ours? */
+  static async registerCheck(req, res, next) {
+    try {
+      const result = await AuthService.registrationStatus(req.body?.phone);
+      return ApiResponse.success(res, result, 'Checked');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST /auth/register { full_name, phone, password } — a teacher account that waits for approval */
   static async register(req, res, next) {
     try {
-      const { full_name, email, phone, password, role } = req.body;
-      if (!full_name || !password || !role) {
-        return ApiResponse.error(res, 'full_name, password, and role are required', 400);
-      }
-      if (!email && !phone) {
-        return ApiResponse.error(res, 'At least one of email or phone is required', 400);
-      }
-      if (password.length < 6) {
-        return ApiResponse.error(res, 'Password must be at least 6 characters', 400);
-      }
-
-      const user = await AuthService.register({ full_name, email, phone, password, role });
-      return ApiResponse.created(res, user, 'Account created successfully');
+      const { full_name, phone, password } = req.body || {};
+      const user = await AuthService.register({ full_name, phone, password });
+      return ApiResponse.created(res, user, 'Registration received. An admin will approve it.');
     } catch (err) {
       next(err);
     }
@@ -106,15 +107,7 @@ class AuthController {
 
   static async adminCreateUser(req, res, next) {
     try {
-      const { full_name, email, phone, password, role } = req.body;
-      if (!full_name || !password || !role) {
-        return ApiResponse.error(res, 'full_name, password, and role are required', 400);
-      }
-
-      const user = await AuthService.adminCreateUser(
-        { full_name, email, phone, password, role },
-        req.user.id
-      );
+      const user = await AuthService.adminCreateUser(req.body || {}, req.user.id);
       return ApiResponse.created(res, user, 'User created successfully');
     } catch (err) {
       next(err);

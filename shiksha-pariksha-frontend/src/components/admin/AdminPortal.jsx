@@ -10,6 +10,7 @@ import {
   Settings,
   Database,
   MessageSquareWarning,
+  Users,
 } from 'lucide-react';
 import api from '../../services/api';
 import PortalShell from '../common/PortalShell';
@@ -24,10 +25,12 @@ import NotificationsManager from './NotificationsManager';
 import ImportHistory from './ImportHistory';
 import QuestionBank from './QuestionBank';
 import QuestionReports from './QuestionReports';
+import UserManager from './UserManager';
 import './QuestionReports.css';
 
 const NAV = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/import', icon: FileSpreadsheet, label: 'Import Questions' },
   { to: '/admin/questions', icon: Database, label: 'Question Bank' },
   { to: '/admin/reports', icon: MessageSquareWarning, label: 'Reported Questions' },
@@ -52,9 +55,29 @@ function useOpenReports() {
   return count;
 }
 
+/* Registrations waiting for approval, shown as a badge on Users */
+function usePendingUsers() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const load = () => api.get('/admin/users/summary')
+      .then((r) => setCount(r.data.data?.pending || 0))
+      .catch(() => {});
+    load();
+    const timer = setInterval(load, 120000);
+    window.addEventListener('sp:users-changed', load);
+    return () => { clearInterval(timer); window.removeEventListener('sp:users-changed', load); };
+  }, []);
+  return count;
+}
+
 export default function AdminPortal() {
   const openReports = useOpenReports();
-  const navItems = NAV.map((n) => (n.to === '/admin/reports' ? { ...n, badge: openReports } : n));
+  const pendingUsers = usePendingUsers();
+  const navItems = NAV.map((n) => {
+    if (n.to === '/admin/reports') return { ...n, badge: openReports };
+    if (n.to === '/admin/users') return { ...n, badge: pendingUsers };
+    return n;
+  });
   return (
     <PortalShell
       role="admin"
@@ -68,6 +91,7 @@ export default function AdminPortal() {
     >
       <Routes>
         <Route index element={<AdminDashboard />} />
+        <Route path="users" element={<UserManager />} />
         <Route path="tests" element={<ManageTests />} />
         <Route path="tests/create" element={<CreateTest />} />
         <Route path="import" element={<ExcelImport />} />

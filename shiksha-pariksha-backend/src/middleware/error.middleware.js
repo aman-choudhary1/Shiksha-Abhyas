@@ -8,6 +8,10 @@ function errorHandler(err, req, res, next) {
     console.error(`[ERROR] ${req.method} ${req.path}:`, err.stack || err.message);
   }
 
+  // A client error may carry a machine-readable code (e.g. APPROVAL_PENDING) for the UI
+  if (status < 500 && typeof err.code === 'string' && /^[A-Z_]+$/.test(err.code)) {
+    return res.status(status).json({ success: false, message, code: err.code });
+  }
   return ApiResponse.error(res, message, status, err.errors || null);
 }
 
