@@ -10,6 +10,12 @@
 .an-sub { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.8rem; font-weight: 700; color: var(--clr-text-muted); }
 .an-sub-gap { margin-top: 20px; }
 
+/* ── Page header (one line) ───────────────────────────────── */
+.an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.an-head h1 { font-size: 1.45rem; line-height: 1.2; color: var(--an-ink); }
+.an-head p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; font-size: 0.82rem; color: var(--clr-text-dim); }
+.an-head-actions { display: flex; gap: 8px; }
+
 /* ── Filter bar ───────────────────────────────────────────── */
 .an-filters {
   position: sticky; top: 0; z-index: 20;
@@ -31,32 +37,78 @@
 .an-dates label { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--clr-text-dim); }
 .an-dates input { height: 36px; padding: 0 8px; width: 150px; }
 .an-selects { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
-.an-selects select { height: 38px; min-width: 0; max-width: 210px; font-size: 0.84rem; }
+.an-selects select { height: 38px; min-width: 130px; max-width: 200px; flex: 1 1 150px; font-size: 0.84rem; }
 .an-filter-icon { color: var(--clr-text-faint); }
 .an-refresh { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 0.76rem; color: var(--clr-text-dim); white-space: nowrap; }
 
-/* ── KPI tiles ────────────────────────────────────────────── */
-.an-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+/* ── KPI cards (same look as the Shiksha Drishti dashboard) ────── */
+.an-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .an-kpi {
-  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
-  padding: 14px 14px 0; border-radius: 16px; background: #FFFFFF;
-  border: 1px solid var(--clr-border); box-shadow: var(--shadow-card);
+  --c: #4F46E5; --c2: #818CF8;
+  position: relative; overflow: hidden; isolation: isolate; min-height: 168px;
+  display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px;
+  border-radius: 20px; background: #FFFFFF; border: 1px solid #E8EDF4;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
 }
-.an-kpi::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); opacity: 0.85; }
-.an-kpi header { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: var(--clr-text-muted); }
-.an-kpi-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; color: var(--c); background: color-mix(in srgb, var(--c) 11%, #FFFFFF); }
-.an-kpi-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-family: var(--font-heading); font-size: 1.75rem; font-weight: 800; line-height: 1.1; color: var(--an-ink); font-variant-numeric: tabular-nums; }
-.an-kpi p { font-size: 0.74rem; line-height: 1.35; color: var(--clr-text-dim); min-height: 2em; }
-.an-spark { display: block; width: calc(100% + 28px); height: 32px; margin: 2px -14px 0; }
-.an-spark.is-empty { height: 14px; }
+.an-kpi:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--c) 35%, #E8EDF4); box-shadow: 0 18px 36px -16px color-mix(in srgb, var(--c) 45%, transparent); }
+.an-kpi::before {
+  content: ''; position: absolute; z-index: 0; width: 160px; height: 160px; right: -60px; top: -70px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent) 0%, transparent 70%);
+  transition: transform 0.35s ease;
+}
+.an-kpi:hover::before { transform: scale(1.25); }
+.an-kpi::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--c), var(--c2)); }
+.an-kpi > :not(.an-wave-box) { position: relative; z-index: 1; }
 
-.an-delta { display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; border-radius: 99px; font-family: var(--font-body, inherit); font-size: 0.72rem; font-weight: 700; }
-.an-delta.is-up { color: #047857; background: #E7F8F0; }
-.an-delta.is-down { color: #B91C1C; background: #FDECEC; }
-.an-delta.is-flat { color: var(--clr-text-dim); background: #F1F1F7; }
+/* Liquid wave: its level follows the card's bar */
+.an-wave-box { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.an-wave {
+  position: absolute; left: 0; width: 100%; height: calc(100% + 20px); opacity: 0.2;
+  background: linear-gradient(180deg, var(--c2) 0%, color-mix(in srgb, var(--c) 55%, transparent) 100%);
+  transition: top 1.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 20' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,10 Q25,0 50,10 T100,10 L100,20 L0,20 Z' fill='black'/%3E%3C/svg%3E"), linear-gradient(black, black);
+  mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 20' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,10 Q25,0 50,10 T100,10 L100,20 L0,20 Z' fill='black'/%3E%3C/svg%3E"), linear-gradient(black, black);
+  -webkit-mask-size: 120px 20px, 100% calc(100% - 19px); mask-size: 120px 20px, 100% calc(100% - 19px);
+  -webkit-mask-repeat: repeat-x, no-repeat; mask-repeat: repeat-x, no-repeat;
+  -webkit-mask-position: 0 0, 0 19px; mask-position: 0 0, 0 19px;
+  animation: anWave 3.5s infinite linear;
+}
+.an-kpi:hover .an-wave { opacity: 0.32; animation-duration: 2.2s; }
+@keyframes anWave {
+  from { -webkit-mask-position: 0 0, 0 19px; mask-position: 0 0, 0 19px; }
+  to { -webkit-mask-position: 120px 0, 0 19px; mask-position: 120px 0, 0 19px; }
+}
+
+.an-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.an-kpi-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; color: #FFFFFF;
+  background: linear-gradient(135deg, var(--c), var(--c2));
+  box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--c) 70%, transparent);
+  transition: transform 0.25s ease;
+}
+.an-kpi:hover .an-kpi-icon { transform: rotate(-6deg) scale(1.06); }
+.an-kpi-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-kpi-value {
+  margin-top: -6px; font-family: var(--font-heading); font-size: clamp(1.55rem, 1.9vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
+  color: color-mix(in srgb, var(--c) 55%, #0F172A); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.an-kpi-bar { height: 5px; border-radius: 999px; background: #EEF2F7; overflow: hidden; }
+.an-kpi-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--c), var(--c2)); transform-origin: left; animation: growX 1.1s cubic-bezier(0.22, 1, 0.36, 1) both 0.2s; }
+.an-kpi-sub { margin-top: auto; font-size: 0.74rem; font-weight: 600; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.an-delta { display: inline-flex; align-items: center; gap: 2px; padding: 4px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; white-space: nowrap; border: 1px solid transparent; }
+.an-delta.is-up { color: #047857; background: #ECFDF5; border-color: #C6F0DD; }
+.an-delta.is-down { color: #B91C1C; background: #FEF2F2; border-color: #F8D4D4; }
+.an-delta.is-flat { color: #64748B; background: #F5F6FA; border-color: #E6E8F0; }
 
 /* ── Layout rows ──────────────────────────────────────────── */
-.an-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
+.an-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: stretch; }
+/* Cards in a row share one height; their content fills it */
+.an-row > .card { display: flex; flex-direction: column; }
+.an-row > .card > .card-body, .an-row > .card > div:last-child { flex: 1; display: flex; flex-direction: column; }
+.an-row > .card .chart-empty { flex: 1; display: grid; place-items: center; min-height: 140px; }
+.an-row > .card .an-table-wrap { flex: 1; }
 .an-row-wide { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
 .an-row > .card, .an .mb-4 { min-width: 0; }
 
@@ -183,7 +235,7 @@
 .an-tiles { margin-top: 4px; }
 
 /* ── Responsive ───────────────────────────────────────────── */
-@media (max-width: 1400px) { .an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1500px) { .an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1100px) {
   .an-row, .an-row-wide { grid-template-columns: minmax(0, 1fr); }
   .an-refresh { margin-left: 0; }
@@ -197,12 +249,17 @@
   .an-dates label { flex: 1; }
   .an-dates input { width: 100%; }
   .an-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .an-kpi-value { font-size: 1.4rem; }
+  .an-kpi { min-height: 150px; padding: 14px 14px 13px; gap: 8px; border-radius: 18px; }
+  .an-kpi-icon { width: 36px; height: 36px; border-radius: 11px; }
+  .an-kpi-value { font-size: 1.35rem; }
+  .an-kpi-sub { white-space: normal; font-size: 0.7rem; }
+  .an-head-actions { width: 100%; }
+  .an-head-actions .btn { flex: 1; }
   .an-heat-row { grid-template-columns: 28px repeat(24, minmax(0, 1fr)); gap: 2px; }
   .an-heat-cell { min-height: 8px; border-radius: 2px; }
   .an-heat-hours span:nth-child(3n+2) { visibility: hidden; }
   .an-bank { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .an-funnel-bar, .an-heat-cell { animation: none; transition: none; }
+  .an-funnel-bar, .an-heat-cell, .an-wave, .an-kpi-bar span, .an-kpi { animation: none; transition: none; }
 }

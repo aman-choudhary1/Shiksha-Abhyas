@@ -63,6 +63,29 @@ export function Delta({ now, prev, points = false, invert = false }) {
   );
 }
 
+/* A number that counts up once when it first appears */
+export function CountUp({ value, suffix = '' }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(0);
+  useEffect(() => {
+    const target = Number(value) || 0;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setShown(target); return undefined; }
+    const start = performance.now();
+    const begin = from.current;
+    let frame;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 900);
+      const v = begin + (target - begin) * (1 - (1 - t) ** 3);
+      setShown(Number.isInteger(target) ? Math.round(v) : Math.round(v * 10) / 10);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else from.current = target;
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{fmt(shown)}{suffix}</>;
+}
+
 /* Small line for a KPI tile */
 export function Spark({ values, color }) {
   if (!values?.length || values.every((v) => !v)) return <div className="an-spark is-empty" />;
