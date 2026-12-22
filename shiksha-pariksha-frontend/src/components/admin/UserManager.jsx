@@ -14,8 +14,12 @@ import { useToast, useConfirm } from '../ui/Feedback';
 import { formatDate, timeAgo } from '../../utils/format';
 import './UserManager.css';
 
-const ROLE_LABEL = { teacher: 'Teacher', student: 'Student', parent: 'Parent', student_plus: 'Student+', admin: 'Admin' };
+const ROLE_LABEL = { teacher: 'Teacher', student: 'Student', parent: 'Parent', student_plus: 'Student+', district: 'District officer', admin: 'Admin' };
+// Roles an admin can give; a district officer comes from VSK with their district
 const ROLE_OPTIONS = ['teacher', 'student', 'parent', 'student_plus', 'admin'];
+const FILTER_ROLES = ['teacher', 'student', 'parent', 'student_plus', 'district', 'admin'];
+const ROLE_BADGE = { student_plus: 'badge-student', district: 'badge-info' };
+const roleBadge = (r) => ROLE_BADGE[r] || `badge-${r}`;
 const SOURCE_LABEL = { vsk: 'VSK', self: 'Self-registered', admin: 'Added by admin' };
 const STATUS = {
   pending:  { label: 'Waiting approval', badge: 'badge-warning', Icon: Clock3 },
@@ -323,7 +327,7 @@ function UserDrawer({ id, meId, onClose, onChanged }) {
                 <p>{contactOf(user)}</p>
                 <div className="um-d-tags">
                   <StatusBadge status={user.status} />
-                  <span className={`badge badge-${user.role === 'student_plus' ? 'student' : user.role}`}>{ROLE_LABEL[user.role] || user.role}</span>
+                  <span className={`badge ${roleBadge(user.role)}`}>{ROLE_LABEL[user.role] || user.role}</span>
                   <span className={`um-src src-${user.source}`}>{SOURCE_LABEL[user.source]}</span>
                 </div>
               </div>
@@ -373,8 +377,8 @@ function UserDrawer({ id, meId, onClose, onChanged }) {
               </div>
               <div className="um-two">
                 <label className="um-field"><span className="form-label">Role</span>
-                  <select className="input-field" value={edit.role} disabled={isMe} onChange={(e) => setEdit((v) => ({ ...v, role: e.target.value }))}>
-                    {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                  <select className="input-field" value={edit.role} disabled={isMe || !ROLE_OPTIONS.includes(user.role)} onChange={(e) => setEdit((v) => ({ ...v, role: e.target.value }))}>
+                    {(ROLE_OPTIONS.includes(user.role) ? ROLE_OPTIONS : [user.role, ...ROLE_OPTIONS]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r] || r}</option>)}
                   </select>
                 </label>
                 <label className="um-field"><span className="form-label">School UDISE</span>
@@ -671,7 +675,7 @@ export default function UserManager() {
         <div className="um-selects">
           <select className="input-field" value={role} onChange={(e) => update({ role: e.target.value, page: 1 })} aria-label="Role">
             <option value="all">All roles</option>
-            {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            {FILTER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
           <select className="input-field" value={source} onChange={(e) => update({ source: e.target.value, page: 1 })} aria-label="How the account was made">
             <option value="all">Any source</option>
@@ -742,7 +746,7 @@ export default function UserManager() {
                       </span>
                     </button>
                   </td>
-                  <td className="um-hide-sm"><span className={`badge badge-${u.role === 'student_plus' ? 'student' : u.role}`}>{ROLE_LABEL[u.role] || u.role}</span></td>
+                  <td className="um-hide-sm"><span className={`badge ${roleBadge(u.role)}`}>{ROLE_LABEL[u.role] || u.role}</span></td>
                   <td className="um-hide-md"><span className={`um-src src-${u.source}`}>{SOURCE_LABEL[u.source]}</span></td>
                   <td className="um-hide-md um-dim">{u.udise_code ? <><School size={12} /> {u.udise_code}</> : '—'}</td>
                   <td className="um-hide-sm"><StatusBadge status={u.status} /></td>

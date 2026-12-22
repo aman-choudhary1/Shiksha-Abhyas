@@ -3,7 +3,9 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { normalizePhone, PHONE_DIGITS_SQL } = require('../utils/phone');
 
-const ROLES = ['teacher', 'student', 'parent', 'student_plus', 'admin'];
+const ROLES = ['teacher', 'student', 'parent', 'student_plus', 'district', 'admin'];
+// 'district' comes from VSK with the officer's district; an admin cannot hand it out here
+const ASSIGNABLE = ['teacher', 'student', 'parent', 'student_plus', 'admin'];
 const STATUSES = ['pending', 'active', 'inactive', 'rejected'];
 const SOURCES = ['vsk', 'self', 'admin'];
 const SORTS = {
@@ -209,7 +211,7 @@ class UsersService {
   /** Admin adds an account; it can sign in at once */
   static async create(fields, adminId) {
     const full_name = cleanName(fields.full_name);
-    const role = oneOf(fields.role, ROLES, 'role') || 'teacher';
+    const role = oneOf(fields.role, ASSIGNABLE, 'role') || 'teacher';
     const phone = cleanPhone(fields.phone);
     const email = cleanEmail(fields.email);
     const udise_code = cleanUdise(fields.udise_code);
@@ -246,8 +248,11 @@ class UsersService {
     if (fields.role !== undefined) {
       const role = oneOf(fields.role, ROLES, 'role');
       if (!role) throw fail(400, 'Invalid role');
-      if (Number(id) === Number(adminId) && role !== row.role) throw fail(400, 'You cannot change your own role');
-      put('role', role);
+      if (role !== row.role) {
+        if (Number(id) === Number(adminId)) throw fail(400, 'You cannot change your own role');
+        if (!ASSIGNABLE.includes(role)) throw fail(400, 'District officer accounts come from VSK sign-in');
+        put('role', role);
+      }
     }
     if (fields.phone !== undefined || fields.email !== undefined) {
       if (row.sso_sub) throw fail(400, 'A VSK account signs in with its teacher code; its contact details come from VSK');

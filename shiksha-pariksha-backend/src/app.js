@@ -106,6 +106,7 @@ app.get(['/api/question-imports/template', '/api/admin/question-imports/template
 
 // ── Routes ────────────────────────────────────────────────────
 app.use('/api/auth',    authRoutes);
+app.use('/api/reports', require('./routes/reports.routes'));
 app.use('/api/admin/student-plus', studentPlusAdminRoutes);
 app.use('/api/admin',   adminRoutes);
 app.use('/api/teacher', teacherRoutes);
