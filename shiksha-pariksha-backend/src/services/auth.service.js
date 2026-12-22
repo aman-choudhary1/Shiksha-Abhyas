@@ -2,10 +2,14 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { signAccessToken, generateRefreshToken, hashRefreshToken, refreshExpiryMs } = require('../utils/jwt.utils');
 const vsk = require('./vskSso.service');
+const SettingsService = require('./settings.service');
 const { normalizePhone, PHONE_DIGITS_SQL } = require('../utils/phone');
 
 const invalid = () => Object.assign(new Error('Invalid credentials'), { statusCode: 401 });
 const fail = (statusCode, message, code) => Object.assign(new Error(message), { statusCode, code });
+
+/* review_note of an account approved by the auto-approve setting */
+const AUTO_NOTE = 'Auto-approved';
 
 const PENDING_MSG = 'आपका पंजीकरण admin की स्वीकृति की प्रतीक्षा में है। स्वीकृति के बाद आप login कर सकेंगे। (Your registration is waiting for admin approval.)';
 const REJECTED_MSG = 'आपका पंजीकरण स्वीकृत नहीं हुआ। कृपया admin से संपर्क करें। (Your registration was not approved.)';
@@ -172,8 +176,8 @@ class AuthService {
   }
 
   /**
-   * Self-registration: a teacher without a VSK login. Name, mobile and password only;
-   * the account waits for an admin to approve it.
+   * Self-registration: a teacher without a VSK login. Name, mobile and password only.
+   * The account waits for an admin, unless the admin has turned on auto-approve.
    */
   static async register({ full_name, phone: rawPhone, password }) {
     const name = String(full_name || '').replace(/\s+/g, ' ').trim();
@@ -186,12 +190,14 @@ class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(String(password), 12);
+    const auto = await SettingsService.autoApprove();
     try {
       const ins = await db.query(
-        `INSERT INTO users (full_name, phone, password_hash, role, approval_status, self_registered)
-         VALUES ($1, $2, $3, 'teacher', 'pending', TRUE)
+        `INSERT INTO users (full_name, phone, password_hash, role, approval_status, self_registered,
+                            reviewed_at, review_note)
+         VALUES ($1, $2, $3, 'teacher', $4, TRUE, $5, $6)
          RETURNING id, full_name, phone, role, approval_status`,
-        [name, phone, passwordHash]
+        [name, phone, passwordHash, auto ? 'approved' : 'pending', auto ? new Date() : null, auto ? AUTO_NOTE : null]
       );
       return ins.rows[0];
     } catch (err) {

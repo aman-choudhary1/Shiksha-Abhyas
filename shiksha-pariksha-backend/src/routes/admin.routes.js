@@ -11,6 +11,7 @@ const QuestionDetails = require('../services/questionDetails.service');
 const ReportService = require('../services/report.service');
 const AnalyticsService = require('../services/analytics.service');
 const UsersService = require('../services/users.service');
+const SettingsService = require('../services/settings.service');
 
 const router = express.Router();
 
@@ -618,6 +619,26 @@ router.get('/users/summary', async (req, res, next) => {
 router.post('/users', async (req, res, next) => {
   try {
     return ApiResponse.created(res, await UsersService.create(req.body || {}, req.user.id), 'User created');
+  } catch (err) { next(err); }
+});
+
+// Approval mode for new registrations: { auto_approve: true | false }
+router.get('/settings/registration', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await SettingsService.registration(), 'Registration settings');
+  } catch (err) { next(err); }
+});
+
+router.put('/settings/registration', async (req, res, next) => {
+  try {
+    const out = await SettingsService.setAutoApprove(req.body?.auto_approve, req.user.id);
+    return ApiResponse.success(res, out, out.auto_approve ? 'Auto approve is on' : 'Manual approval is on');
+  } catch (err) { next(err); }
+});
+
+router.post('/users/approve-pending', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await UsersService.approveAllPending(req.user.id), 'Approved');
   } catch (err) { next(err); }
 });
 

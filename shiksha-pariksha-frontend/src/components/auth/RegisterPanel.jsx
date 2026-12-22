@@ -54,7 +54,7 @@ const FOUND = {
 };
 
 function Steps({ step }) {
-  const at = step === 'phone' ? 0 : step === 'details' ? 1 : 2;
+  const at = step === 'phone' ? 0 : step === 'details' ? 1 : 3;
   return (
     <ol className="rg-steps" aria-label="पंजीकरण के चरण">
       {['मोबाइल नंबर', 'नाम और पासवर्ड', 'स्वीकृति'].map((label, i) => (
@@ -79,6 +79,7 @@ export default function RegisterPanel({ onExit }) {
   const [form, setForm] = useState({ name: '', password: '' });
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [approved, setApproved] = useState(false); // auto-approve was on: can sign in at once
   const [error, setError] = useState('');
   const nameRef = useRef(null);
 
@@ -117,7 +118,8 @@ export default function RegisterPanel({ onExit }) {
     setBusy(true);
     setError('');
     try {
-      await api.post('/auth/register', { full_name: name, phone, password: form.password });
+      const { data } = await api.post('/auth/register', { full_name: name, phone, password: form.password });
+      setApproved(data.data?.approval_status === 'approved');
       setStep('done');
     } catch (err) {
       if (err.response?.data?.code === 'ALREADY_REGISTERED') {
@@ -292,10 +294,14 @@ export default function RegisterPanel({ onExit }) {
             transition={{ type: 'spring', stiffness: 220, damping: 20 }}
           >
             <span className="rg-result-icon"><CheckCircle2 size={28} strokeWidth={2.2} /></span>
-            <h2>पंजीकरण हो गया!</h2>
+            <h2>{approved ? 'आपका खाता तैयार है!' : 'पंजीकरण हो गया!'}</h2>
             <p className="rg-result-phone">+91 {pretty(phone)}</p>
-            <p>Admin आपका खाता स्वीकृत करेंगे। स्वीकृति के बाद इसी मोबाइल नंबर और अपने पासवर्ड से login करें।</p>
-            <button type="button" className="lp-submit" onClick={() => onExit(phone)}>Login पेज पर जाएँ</button>
+            <p>
+              {approved
+                ? 'अब इसी मोबाइल नंबर और अपने पासवर्ड से login करें और अभ्यास शुरू करें।'
+                : 'Admin आपका खाता स्वीकृत करेंगे। स्वीकृति के बाद इसी मोबाइल नंबर और अपने पासवर्ड से login करें।'}
+            </p>
+            <button type="button" className="lp-submit" onClick={() => onExit(phone)}>{approved ? 'अभी Login करें' : 'Login पेज पर जाएँ'}</button>
           </motion.section>
         )}
       </AnimatePresence>

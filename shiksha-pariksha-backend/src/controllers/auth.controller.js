@@ -99,7 +99,11 @@ class AuthController {
     try {
       const { full_name, phone, password } = req.body || {};
       const user = await AuthService.register({ full_name, phone, password });
-      return ApiResponse.created(res, user, 'Registration received. An admin will approve it.');
+      return ApiResponse.created(
+        res,
+        user,
+        user.approval_status === 'approved' ? 'Account created. You can sign in now.' : 'Registration received. An admin will approve it.'
+      );
     } catch (err) {
       next(err);
     }

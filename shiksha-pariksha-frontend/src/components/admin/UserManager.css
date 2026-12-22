@@ -1,5 +1,62 @@
 /* ── Users: approvals and account control ───────────────────────── */
 
+/* approval mode: manual or auto approve */
+.um-mode {
+  --tone: #4F46E5;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--tone) 8%, transparent) 0%, transparent 60%),
+    var(--clr-surface);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.um-mode.is-auto { --tone: #059669; border-color: #A7F3D0; }
+.um-mode-icon {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--tone), color-mix(in srgb, var(--tone) 55%, #FFFFFF));
+  color: #FFFFFF;
+}
+.um-mode-copy { display: grid; gap: 2px; min-width: 0; }
+.um-mode-copy b { font-size: 0.95rem; color: color-mix(in srgb, var(--tone) 55%, #0F172A); }
+.um-mode-copy span { color: var(--clr-text-dim); font-size: 0.82rem; line-height: 1.45; }
+.um-mode-switch {
+  display: inline-flex; gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #EEEDF7;
+}
+.um-mode-switch button {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 14px;
+  border: 0; border-radius: 9px;
+  background: transparent;
+  color: var(--clr-text-muted);
+  font: inherit; font-size: 0.84rem; font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.um-mode-switch button:hover:not(:disabled):not(.is-on) { color: var(--clr-text); }
+.um-mode-switch button.is-on { background: var(--clr-surface); color: var(--tone); box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.25); }
+.um-mode.is-auto .um-mode-switch button.is-on { background: #059669; color: #FFFFFF; }
+.um-mode-switch button:disabled { cursor: default; }
+.um-mode-switch button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.um-mode-extra {
+  grid-column: 2 / -1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 8px; padding-top: 10px;
+  border-top: 1px dashed #A7F3D0;
+  color: #065F46; font-size: 0.84rem;
+}
+.um-mode-extra span { flex: 1; min-width: 180px; }
+
 /* status tiles double as tabs */
 .um-tiles {
   display: grid;
@@ -295,6 +352,10 @@
   .um-tile-n { font-size: 1.35rem; }
   .um-tile-hint { display: none; }
   .um-tile:last-child { grid-column: span 2; }
+  .um-mode { grid-template-columns: auto 1fr; }
+  .um-mode-switch { grid-column: 1 / -1; display: flex; margin-top: 8px; }
+  .um-mode-switch button { flex: 1; justify-content: center; }
+  .um-mode-extra { grid-column: 1 / -1; }
   .um-only-sm { display: block; margin-top: 4px; }
   .um-manage { display: none; }
   .um-table th, .um-table td { padding-left: 10px; padding-right: 10px; }

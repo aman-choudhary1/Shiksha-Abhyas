@@ -301,6 +301,17 @@ class UsersService {
     return { action, changed: r.rowCount, skipped: list.length - targets.length };
   }
 
+  /** Approve every registration that is still waiting */
+  static async approveAllPending(adminId) {
+    const r = await db.query(
+      `UPDATE users SET approval_status = 'approved', is_active = TRUE, reviewed_by = $1,
+              reviewed_at = NOW(), review_note = NULL, updated_at = NOW()
+        WHERE approval_status = 'pending'`,
+      [adminId]
+    );
+    return { action: 'approve', changed: r.rowCount, skipped: 0 };
+  }
+
   /** Set a new password (or make one up) and sign the user out everywhere */
   static async resetPassword(id, password) {
     const r = await db.query('SELECT id, sso_sub FROM users WHERE id = $1', [id]);
