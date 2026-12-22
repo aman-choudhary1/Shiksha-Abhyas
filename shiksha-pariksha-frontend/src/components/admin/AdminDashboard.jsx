@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity, ArrowRight, BarChart3, BellPlus, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, Clock,
   Download, FileSpreadsheet, Filter, Flag, Gauge, GraduationCap, HelpCircle, Languages, LogIn, Monitor,
-  PlusCircle, RefreshCw, RotateCcw, School, Target, Trophy, UploadCloud, UserPlus, Users, Zap,
+  PlusCircle, RefreshCw, RotateCcw, School, Target, Trophy, Tv, UploadCloud, UserPlus, Users, Zap,
 } from 'lucide-react';
 import api from '../../services/api';
 import { BarList, ColumnChart, SegmentBar } from '../ui/Charts';
@@ -178,6 +178,18 @@ export default function AdminDashboard() {
           </p>
         </div>
         <div className="an-head-actions">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm an-tv-btn"
+            title="Open a full-screen view for a TV or projector"
+            onClick={() => {
+              // Full screen needs the click itself; the TV page keeps it after the route change
+              document.documentElement.requestFullscreen?.().catch(() => {});
+              navigate('/admin/tv');
+            }}
+          >
+            <Tv size={14} /> TV mode
+          </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/admin/tests/create')}>
             <PlusCircle size={14} /> Create test
           </button>
