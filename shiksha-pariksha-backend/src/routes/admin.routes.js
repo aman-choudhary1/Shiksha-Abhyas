@@ -10,6 +10,7 @@ const QuestionImportService = require('../services/questionImport.service');
 const QuestionDetails = require('../services/questionDetails.service');
 const ReportService = require('../services/report.service');
 const AnalyticsService = require('../services/analytics.service');
+const UsersService = require('../services/users.service');
 
 const router = express.Router();
 
@@ -604,26 +605,68 @@ router.delete('/notifications/:id', async (req, res, next) => {
 // ── USER MANAGEMENT ───────────────────────────────────────────
 router.get('/users', async (req, res, next) => {
   try {
-    const { role } = req.query;
-    const r = await db.query(
-      `SELECT id, full_name, email, phone, role, is_active, created_at
-         FROM users
-        WHERE ($1::text IS NULL OR role = $1)
-        ORDER BY created_at DESC`,
-      [role || null]
-    );
-    return ApiResponse.success(res, r.rows, 'Users fetched');
+    return ApiResponse.success(res, await UsersService.list(req.query), 'Users fetched');
   } catch (err) { next(err); }
 });
 
-router.patch('/users/:id/toggle', async (req, res, next) => {
+router.get('/users/summary', async (req, res, next) => {
   try {
-    const r = await db.query(
-      `UPDATE users SET is_active = NOT is_active WHERE id = $1 RETURNING id, is_active, full_name`,
-      [req.params.id]
-    );
+    return ApiResponse.success(res, await UsersService.counts(), 'User counts');
+  } catch (err) { next(err); }
+});
+
+router.post('/users', async (req, res, next) => {
+  try {
+    return ApiResponse.created(res, await UsersService.create(req.body || {}, req.user.id), 'User created');
+  } catch (err) { next(err); }
+});
+
+// Approve / reject / activate / deactivate many at once: { ids: [...], action, note }
+router.post('/users/bulk', async (req, res, next) => {
+  try {
+    const { ids, action, note } = req.body || {};
+    return ApiResponse.success(res, await UsersService.apply(ids, action, req.user.id, note), 'Done');
+  } catch (err) { next(err); }
+});
+
+router.get('/users/:id(\\d+)', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await UsersService.get(req.params.id), 'User fetched');
+  } catch (err) { next(err); }
+});
+
+router.patch('/users/:id(\\d+)', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await UsersService.update(req.params.id, req.body || {}, req.user.id), 'User updated');
+  } catch (err) { next(err); }
+});
+
+router.post('/users/:id(\\d+)/:action(approve|reject|activate|deactivate)', async (req, res, next) => {
+  try {
+    const result = await UsersService.apply([req.params.id], req.params.action, req.user.id, req.body?.note);
+    return ApiResponse.success(res, result, 'Done');
+  } catch (err) { next(err); }
+});
+
+// Old menu toggle, kept for older clients
+router.patch('/users/:id(\\d+)/toggle', async (req, res, next) => {
+  try {
+    const r = await db.query('SELECT is_active FROM users WHERE id = $1', [req.params.id]);
     if (!r.rowCount) return ApiResponse.notFound(res, 'User not found');
-    return ApiResponse.success(res, r.rows[0], `User ${r.rows[0].is_active ? 'activated' : 'deactivated'}`);
+    const action = r.rows[0].is_active ? 'deactivate' : 'activate';
+    return ApiResponse.success(res, await UsersService.apply([req.params.id], action, req.user.id), 'Done');
+  } catch (err) { next(err); }
+});
+
+router.post('/users/:id(\\d+)/password', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await UsersService.resetPassword(req.params.id, req.body?.password), 'Password changed');
+  } catch (err) { next(err); }
+});
+
+router.delete('/users/:id(\\d+)', async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, await UsersService.remove(req.params.id, req.user.id), 'User deleted');
   } catch (err) { next(err); }
 });
 

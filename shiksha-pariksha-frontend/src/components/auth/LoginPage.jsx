@@ -13,10 +13,13 @@ import {
   AlertCircle,
   Check,
   Sparkles,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import cgLogo from '../../assets/cglogo.png';
 import './LoginPage.css';
+
+import RegisterPanel from './RegisterPanel';
 
 const LoginScene = lazy(() => import('./LoginScene'));
 
@@ -193,6 +196,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [touched, setTouched] = useState(false);
+  // Teachers without a VSK login register here; the account waits for admin approval
+  const [mode, setMode] = useState('login');
   // A VSK browser sign-in that failed (e.g. not a teacher account) explains itself until the next try
   const shownError = error || (touched ? '' : ssoError);
 
@@ -203,6 +208,19 @@ export default function LoginPage() {
   const pickRole = (id) => {
     setRole(id);
     setError('');
+  };
+
+  const openRegister = () => {
+    setRole('teacher');
+    setError('');
+    setMode('register');
+  };
+
+  // Back from registration; a known mobile number is filled in for sign-in
+  const closeRegister = (phone) => {
+    setMode('login');
+    if (phone) setForm({ identifier: phone, password: '' });
+    setTimeout(() => document.getElementById(phone ? 'password' : 'identifier')?.focus(), 80);
   };
 
   const handleSubmit = async (e) => {
@@ -326,6 +344,14 @@ export default function LoginPage() {
             </span>
           </div>
 
+          {mode === 'register' ? (
+            <>
+              <h1 className="lp-title">नया खाता बनाएँ</h1>
+              <p className="lp-sub">उन शिक्षकों के लिए जिनका VSK login नहीं है। बस नाम, मोबाइल नंबर और पासवर्ड।</p>
+              <RegisterPanel onExit={closeRegister} />
+            </>
+          ) : (
+          <>
           <h1 className="lp-title">Sign in</h1>
           <p className="lp-sub">{STUDENT_LOGIN ? 'Teachers, admins and Class 10 students can sign in.' : 'Teachers and admins can sign in now.'}</p>
 
@@ -428,7 +454,7 @@ export default function LoginPage() {
                     <input
                       id="identifier"
                       type="text"
-                      placeholder={role === 'teacher' ? 'Teacher code from VSK attendance' : 'name@example.com'}
+                      placeholder={role === 'teacher' ? 'VSK teacher code or mobile number' : 'name@example.com'}
                       value={form.identifier}
                       onChange={(e) => setForm((f) => ({ ...f, identifier: e.target.value }))}
                       autoComplete="username"
@@ -487,6 +513,19 @@ export default function LoginPage() {
                 </button>
               </form>
 
+              {role === 'teacher' && (
+                <div className="rg-cta">
+                  <span className="rg-cta-or"><span>या</span></span>
+                  <button type="button" className="rg-cta-btn" onClick={openRegister} id="open-register">
+                    <UserPlus size={18} aria-hidden="true" />
+                    <span>
+                      <strong>VSK login नहीं है? नया खाता बनाएँ</strong>
+                      <small>मोबाइल नंबर से पंजीकरण, admin की स्वीकृति के बाद login</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+
               {showDemo && (
                 <div className="lp-demo">
                   <span>
@@ -506,6 +545,8 @@ export default function LoginPage() {
               </motion.div>
             )}
           </AnimatePresence>
+          </>
+          )}
         </motion.div>
 
         <p className="lp-foot">© 2026 Shiksha Abhyas, a VSK education initiative</p>

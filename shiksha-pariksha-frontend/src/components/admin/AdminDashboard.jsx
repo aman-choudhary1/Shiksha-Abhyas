@@ -101,6 +101,15 @@ export default function AdminDashboard() {
     api.get('/admin/dashboard').then((r) => setBank(r.data.data)).catch(() => setBank(false));
   }, []);
 
+  // Registrations waiting for approval: a reminder above the filters
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    const load = () => api.get('/admin/users/summary').then((r) => setPending(r.data.data?.pending || 0)).catch(() => {});
+    load();
+    window.addEventListener('sp:users-changed', load);
+    return () => window.removeEventListener('sp:users-changed', load);
+  }, [tick]);
+
   const s = data?.summary;
   const series = data?.series || [];
   const spark = (key) => series.map((d) => d[key]);
@@ -177,6 +186,17 @@ export default function AdminDashboard() {
           </button>
         </div>
       </header>
+
+      {pending > 0 && (
+        <button type="button" className="an-pending" onClick={() => navigate('/admin/users?status=pending')}>
+          <span className="an-pending-icon"><UserPlus size={16} /></span>
+          <span>
+            <b>{fmt(pending)} new {pending === 1 ? 'registration is' : 'registrations are'} waiting for approval</b>
+            <small>Teachers without a VSK login who signed up with their mobile number</small>
+          </span>
+          <span className="an-pending-go">Review <ArrowRight size={14} /></span>
+        </button>
+      )}
 
       {/* Filters: kept in the address bar, so a filtered view can be bookmarked or shared */}
       <div className="an-filters" role="region" aria-label="Dashboard filters">
