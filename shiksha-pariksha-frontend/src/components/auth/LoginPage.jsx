@@ -14,6 +14,7 @@ import {
   Check,
   Sparkles,
   UserPlus,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import cgLogo from '../../assets/cglogo.png';
@@ -344,7 +345,7 @@ export default function LoginPage() {
           {mode === 'register' ? (
             <>
               <h1 className="lp-title">नया खाता बनाएँ</h1>
-              <p className="lp-sub">बस नाम, मोबाइल नंबर और पासवर्ड। एक मिनट में पंजीकरण, फिर TET की तैयारी शुरू।</p>
+              <p className="lp-sub">VSK में खाता नहीं है? कोई बात नहीं। बस नाम, मोबाइल नंबर और पासवर्ड से पंजीकरण करें और TET की तैयारी शुरू करें।</p>
               <RegisterPanel onExit={closeRegister} />
             </>
           ) : (
@@ -514,11 +515,12 @@ export default function LoginPage() {
                 <div className="rg-cta">
                   <span className="rg-cta-or"><span>या</span></span>
                   <button type="button" className="rg-cta-btn" onClick={openRegister} id="open-register">
-                    <UserPlus size={18} aria-hidden="true" />
-                    <span>
-                      <strong>नया खाता बनाएँ</strong>
-                      <small>मोबाइल नंबर से पंजीकरण करें और अभ्यास शुरू करें</small>
+                    <span className="rg-cta-icon" aria-hidden="true"><UserPlus size={18} /></span>
+                    <span className="rg-cta-text">
+                      <strong>VSK में खाता नहीं है?</strong>
+                      <small>मोबाइल नंबर से एक मिनट में अपना खाता बनाएँ</small>
                     </span>
+                    <span className="rg-cta-pill">Sign up <ArrowRight size={14} aria-hidden="true" /></span>
                   </button>
                 </div>
               )}

@@ -1079,3 +1079,33 @@
   .rg-step-label { font-size: 0.7rem; }
   .rg-cta-btn small { display: none; }
 }
+
+/* Sign-up option: icon tile, two lines, a pill that says what happens */
+.rg-cta-btn { padding: 12px 12px 12px 12px; }
+.rg-cta-icon {
+  flex-shrink: 0;
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2563EB, #60A5FA);
+  color: #FFFFFF;
+  box-shadow: 0 8px 16px -10px #2563EB;
+}
+.rg-cta-text { flex: 1; min-width: 0; }
+.rg-cta-btn .rg-cta-text strong { color: var(--text); }
+.rg-cta-pill {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-family: var(--font-heading);
+  font-size: 0.82rem; font-weight: 700;
+  transition: gap 0.15s ease, filter 0.15s ease;
+}
+.rg-cta-btn:hover .rg-cta-pill { gap: 8px; filter: brightness(1.08); }
+@media (max-width: 520px) {
+  .rg-cta-btn small { display: block; }
+  .rg-cta-pill { padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .rg-cta-pill { transition: none; } }
