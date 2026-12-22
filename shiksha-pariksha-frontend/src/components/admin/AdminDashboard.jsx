@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Activity, ArrowRight, BarChart3, BellPlus, CalendarRange, ClipboardCheck, ClipboardList, Clock,
+  Activity, ArrowRight, BarChart3, BellPlus, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, Clock,
   Download, FileSpreadsheet, Filter, Flag, Gauge, GraduationCap, HelpCircle, Languages, LogIn, Monitor,
   PlusCircle, RefreshCw, RotateCcw, School, Target, Trophy, UploadCloud, UserPlus, Users, Zap,
 } from 'lucide-react';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
-import Hero from '../ui/Hero';
 import { BarList, ColumnChart, SegmentBar } from '../ui/Charts';
 import { Panel, SkeletonList } from '../ui/Layout';
 import { timeAgo } from '../../utils/format';
-import { Delta, Funnel, Heatmap, ScoreCell, SortTable, Spark, TrendChart, fmt } from './analytics/AnalyticsCharts';
+import { CountUp, Delta, Funnel, Heatmap, ScoreCell, SortTable, TrendChart, fmt } from './analytics/AnalyticsCharts';
 import './analytics/analytics.css';
 
 const PERIODS = [
@@ -64,7 +62,6 @@ function downloadCsv(name, columns, rows) {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const range = rangeOf(params);
   const role = params.get('role') || '';
@@ -114,18 +111,21 @@ export default function AdminDashboard() {
   const tracking = s?.trackingSince ? new Date(s.trackingSince) : null;
   const trackingLate = !tracking || tracking > new Date(`${range.from}T00:00:00+05:30`);
 
+  const share = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const kpis = s ? [
-    { icon: Users, label: 'Active people', value: s.activeUsers, prev: s.prevActiveUsers, color: '#4F46E5', spark: spark('login_users'),
-      hint: `${fmt(s.registered)} accounts in all` },
-    { icon: LogIn, label: 'Sign-ins', value: s.logins, prev: s.prevLogins, color: '#D97706', spark: spark('logins'),
+    { icon: Users, label: 'Active people', value: s.activeUsers, prev: s.prevActiveUsers, color: '#4F46E5', color2: '#818CF8',
+      progress: share(s.activeUsers, s.registered), hint: `${share(s.activeUsers, s.registered)}% of ${fmt(s.registered)} accounts` },
+    { icon: LogIn, label: 'Sign-ins', value: s.logins, prev: s.prevLogins, color: '#D97706', color2: '#FBBF24',
+      progress: share(s.everLoggedIn, s.registered),
       hint: s.activeUsers ? `${(s.logins / Math.max(1, s.activeUsers)).toFixed(1)} per active person` : 'No sign-ins yet' },
-    { icon: ClipboardCheck, label: 'Tests submitted', value: s.submitted, prev: s.prevSubmitted, color: '#0D9488', spark: spark('submitted'),
-      hint: `${fmt(s.takers)} people took a test` },
-    { icon: Target, label: 'Average score', value: s.avgScore, suffix: '%', prev: s.prevAvgScore, points: true, color: '#7C3AED', spark: spark('avg_score'),
-      hint: s.passRate === null ? 'No tests submitted' : `${s.passRate}% scored 40% or more` },
-    { icon: Gauge, label: 'Tests finished', value: s.completionRate, suffix: '%', color: '#0284C7',
-      hint: `${fmt(s.startedDone)} of ${fmt(s.started)} started tests` },
-    { icon: Zap, label: 'Practice answers', value: s.practice, prev: s.prevPractice, color: '#DB2777', spark: spark('practice'),
+    { icon: ClipboardCheck, label: 'Tests submitted', value: s.submitted, prev: s.prevSubmitted, color: '#0D9488', color2: '#2DD4BF',
+      progress: share(s.takers, s.activeUsers), hint: `${fmt(s.takers)} ${s.takers === 1 ? 'person' : 'people'} took a test` },
+    { icon: Target, label: 'Average score', value: s.avgScore, suffix: '%', prev: s.prevAvgScore, points: true, color: '#7C3AED', color2: '#A78BFA',
+      progress: s.avgScore ?? 0, hint: s.passRate === null ? 'No tests submitted' : `${s.passRate}% scored 40% or more` },
+    { icon: Gauge, label: 'Tests finished', value: s.completionRate, suffix: '%', color: '#0284C7', color2: '#38BDF8',
+      progress: s.completionRate ?? 0, hint: `${fmt(s.startedDone)} of ${fmt(s.started)} started tests` },
+    { icon: Zap, label: 'Practice answers', value: s.practice, prev: s.prevPractice, color: '#DB2777', color2: '#F472B6',
+      progress: s.practiceAccuracy ?? 0,
       hint: s.practiceAccuracy === null ? 'No practice yet' : `${s.practiceAccuracy}% correct · ${fmt(s.practisers)} people` },
   ] : [];
 
@@ -159,28 +159,24 @@ export default function AdminDashboard() {
 
   return (
     <div className="fade-up an">
-      <Hero
-        name={user?.name}
-        subtitle={!s ? 'Loading your overview…' : (
-          `${fmt(s.activeUsers)} ${s.activeUsers === 1 ? 'person was' : 'people were'} active and ${fmt(s.submitted)} test${s.submitted === 1 ? ' was' : 's were'} submitted, ${range.period === 'today' ? 'today' : `from ${rangeText}`}.`
-        )}
-        actions={
-          <>
-            <button type="button" className="btn btn-hero" onClick={() => navigate('/admin/import')}>
-              <FileSpreadsheet size={15} /> Import Excel
-            </button>
-            <button type="button" className="btn btn-hero-ghost" onClick={() => navigate('/admin/tests/create')}>
-              <PlusCircle size={15} /> Create test
-            </button>
-          </>
-        }
-        aside={s && (
-          <div className="hero-stats">
-            <button type="button" className="hero-stat" onClick={() => navigate('/admin/tests')}><strong>{fmt(s.liveTests)}</strong><span>Live tests</span></button>
-            <button type="button" className="hero-stat" onClick={() => navigate('/admin/reports')}><strong>{fmt(s.openReports)}</strong><span>Open reports</span></button>
-          </div>
-        )}
-      />
+      <header className="an-head">
+        <div className="an-head-copy">
+          <h1>Dashboard</h1>
+          <p>
+            <CalendarDays size={13} aria-hidden="true" />
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}
+            {s && <> · {fmt(s.activeUsers)} active, {fmt(s.submitted)} test{s.submitted === 1 ? '' : 's'} submitted {range.period === 'today' ? 'today' : `from ${rangeText}`}</>}
+          </p>
+        </div>
+        <div className="an-head-actions">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/admin/tests/create')}>
+            <PlusCircle size={14} /> Create test
+          </button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/admin/import')}>
+            <FileSpreadsheet size={14} /> Import Excel
+          </button>
+        </div>
+      </header>
 
       {/* Filters: kept in the address bar, so a filtered view can be bookmarked or shared */}
       <div className="an-filters" role="region" aria-label="Dashboard filters">
@@ -245,17 +241,20 @@ export default function AdminDashboard() {
 
       <div className={`an-body ${loading && data ? 'is-loading' : ''}`}>
         <div className="an-kpis">
-          {!s ? Array.from({ length: 6 }, (_, i) => <div key={i} className="an-kpi skeleton" style={{ height: 136 }} />) : kpis.map((k) => {
+          {!s ? Array.from({ length: 6 }, (_, i) => <div key={i} className="an-kpi skeleton" style={{ height: 168 }} />) : kpis.map((k) => {
             const Icon = k.icon;
+            const level = Math.max(8, Math.min(92, k.progress || 0));
             return (
-              <article key={k.label} className="an-kpi" style={{ '--c': k.color }}>
-                <header><span className="an-kpi-icon"><Icon size={16} /></span>{k.label}</header>
-                <div className="an-kpi-value">
-                  {k.value === null ? '—' : `${fmt(k.value)}${k.suffix || ''}`}
+              <article key={k.label} className="an-kpi" style={{ '--c': k.color, '--c2': k.color2 }}>
+                <div className="an-wave-box" aria-hidden="true"><div className="an-wave" style={{ top: `${100 - level}%` }} /></div>
+                <div className="an-kpi-top">
+                  <span className="an-kpi-icon" aria-hidden="true"><Icon size={21} /></span>
                   {k.prev !== undefined && <Delta now={k.value} prev={k.prev} points={k.points} />}
                 </div>
-                <p>{k.hint}</p>
-                {k.spark && <Spark values={k.spark} color={k.color} />}
+                <div className="an-kpi-label">{k.label}</div>
+                <div className="an-kpi-value">{k.value === null ? '—' : <CountUp value={k.value} suffix={k.suffix} />}</div>
+                <div className="an-kpi-bar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.min(100, k.progress || 0))}%` }} /></div>
+                <div className="an-kpi-sub" title={k.hint}>{k.hint}</div>
               </article>
             );
           })}
@@ -290,7 +289,7 @@ export default function AdminDashboard() {
               <div className="an-alerts">
                 <span><b>{fmt(s.neverLoggedIn)}</b> never signed in</span>
                 <span><b>{fmt(s.dormant)}</b> not seen for 30 days</span>
-                <span><b>{fmt(s.inProgress)}</b> tests open right now</span>
+                <span><b>{fmt(s.inProgress)}</b> {s.inProgress === 1 ? 'test' : 'tests'} open right now</span>
               </div>
             )}
           </Panel>
@@ -409,7 +408,7 @@ export default function AdminDashboard() {
               <div className="card-body"><div className="chart-empty">Not enough answers yet.</div></div>
             ) : (
               <ol className="an-hard">
-                {data.hardest.map((q) => (
+                {data.hardest.slice(0, 6).map((q) => (
                   <li key={q.question_id}>
                     <span className="an-hard-pct" style={{ '--p': `${q.accuracy}%` }}>{Math.round(q.accuracy)}%</span>
                     <div>
@@ -443,32 +442,6 @@ export default function AdminDashboard() {
             )}
           </Panel>
 
-          <Panel
-            title="Schools"
-            subtitle={data?.schools[0] ? `Teachers by school UDISE code · ${fmt(data.schools[0].schools)} schools in all` : 'Teachers by school UDISE code, from VSK'}
-            icon={School}
-            flush
-          >
-            {!data ? <div className="card-body"><SkeletonList rows={5} /></div> : (
-              <SortTable
-                rowKey="udise_code"
-                rows={data.schools}
-                limit={10}
-                initial={{ key: 'submitted', dir: 'desc' }}
-                empty="No teacher has signed in with VSK yet."
-                columns={[
-                  { key: 'udise_code', label: 'UDISE code', value: (r) => r.udise_code, render: (r) => <span className="an-mono">{r.udise_code}</span> },
-                  { key: 'teachers', label: 'Teachers', align: 'right' },
-                  { key: 'active', label: 'Active', align: 'right' },
-                  { key: 'submitted', label: 'Tests', align: 'right' },
-                  { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
-                ]}
-              />
-            )}
-          </Panel>
-        </div>
-
-        <div className="an-row">
           <Panel title="Latest activity" subtitle="Sign-ins, submitted tests and new accounts" icon={Activity} flush>
             {!data ? <div className="card-body"><SkeletonList rows={6} height={36} /></div> : !data.recent.length ? (
               <div className="card-body"><div className="chart-empty">Nothing happened in this period.</div></div>
@@ -495,6 +468,32 @@ export default function AdminDashboard() {
             )}
           </Panel>
 
+        </div>
+
+        <div className="an-row">
+          <Panel
+            title="Schools"
+            subtitle={data?.schools[0] ? `Teachers by school UDISE code · ${fmt(data.schools[0].schools)} schools in all` : 'Teachers by school UDISE code, from VSK'}
+            icon={School}
+            flush
+          >
+            {!data ? <div className="card-body"><SkeletonList rows={5} /></div> : (
+              <SortTable
+                rowKey="udise_code"
+                rows={data.schools}
+                limit={10}
+                initial={{ key: 'submitted', dir: 'desc' }}
+                empty="No teacher has signed in with VSK yet."
+                columns={[
+                  { key: 'udise_code', label: 'UDISE code', value: (r) => r.udise_code, render: (r) => <span className="an-mono">{r.udise_code}</span> },
+                  { key: 'teachers', label: 'Teachers', align: 'right' },
+                  { key: 'active', label: 'Active', align: 'right' },
+                  { key: 'submitted', label: 'Tests', align: 'right' },
+                  { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
+                ]}
+              />
+            )}
+          </Panel>
           <Panel title="Question bank" subtitle="All questions, not affected by the filters" icon={CalendarRange}>
             {bank === null ? <SkeletonList rows={4} height={30} /> : !bank ? (
               <div className="chart-empty">Could not load the question bank.</div>
