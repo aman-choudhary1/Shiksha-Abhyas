@@ -347,7 +347,7 @@ export default function LoginPage() {
           {mode === 'register' ? (
             <>
               <h1 className="lp-title">नया खाता बनाएँ</h1>
-              <p className="lp-sub">उन शिक्षकों के लिए जिनका VSK login नहीं है। बस नाम, मोबाइल नंबर और पासवर्ड।</p>
+              <p className="lp-sub">बस नाम, मोबाइल नंबर और पासवर्ड। एक मिनट में पंजीकरण, फिर TET की तैयारी शुरू।</p>
               <RegisterPanel onExit={closeRegister} />
             </>
           ) : (
@@ -519,8 +519,8 @@ export default function LoginPage() {
                   <button type="button" className="rg-cta-btn" onClick={openRegister} id="open-register">
                     <UserPlus size={18} aria-hidden="true" />
                     <span>
-                      <strong>VSK login नहीं है? नया खाता बनाएँ</strong>
-                      <small>मोबाइल नंबर से पंजीकरण, admin की स्वीकृति के बाद login</small>
+                      <strong>नया खाता बनाएँ</strong>
+                      <small>मोबाइल नंबर से पंजीकरण करें और अभ्यास शुरू करें</small>
                     </span>
                   </button>
                 </div>

@@ -193,7 +193,7 @@ export default function RegisterPanel({ onExit }) {
             </button>
             <p className="rg-vsk">
               <KeyRound size={15} aria-hidden="true" />
-              <span>VSK attendance में आपका teacher code है? तो register न करें, सीधे teacher code और VSK पासवर्ड से login करें।</span>
+              <span>VSK teacher code पहले से है? तो पंजीकरण की ज़रूरत नहीं, उसी code और VSK पासवर्ड से सीधे login करें।</span>
             </p>
           </motion.form>
         )}
