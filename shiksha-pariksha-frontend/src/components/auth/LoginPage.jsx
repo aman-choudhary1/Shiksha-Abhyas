@@ -160,14 +160,14 @@ function OmrSheet({ tilt }) {
   );
 }
 
-const HEADLINE = 'असली परीक्षा जैसा अभ्यास'.split(' ');
+const HEADLINE = 'TET परीक्षा हेतु अभ्यास'.split(' ');
 
 /* The mobile app is on its way: a phone whose answer sheet fills itself. */
 function AppSoon({ reduce, delay }) {
   return (
     <motion.aside
       className="lp-app"
-      aria-label="Mobile app coming soon"
+      aria-label="मोबाइल ऐप शीघ्र ही जारी किया जाएगा"
       initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}
@@ -176,10 +176,10 @@ function AppSoon({ reduce, delay }) {
         <i /><i /><i /><i />
       </span>
       <span className="lp-app-text">
-        <strong>मोबाइल ऐप जल्द आ रहा है</strong>
+        <strong>मोबाइल ऐप शीघ्र ही जारी किया जाएगा</strong>
         <small>अब अभ्यास आपके फ़ोन पर भी, कहीं भी, कभी भी।</small>
       </span>
-      <span className="lp-app-tag">जल्द</span>
+      <span className="lp-app-tag">शीघ्र</span>
     </motion.aside>
   );
 }
@@ -281,7 +281,7 @@ export default function LoginPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.55, duration: 0.6 }}
           >
-            Timed CTET and CGTET mock tests in Hindi and English, with a full result after every attempt.
+            समग्र शिक्षा एवं SCERT का संयुक्त प्रयास
           </motion.p>
 
           <ul className="lp-facts">
