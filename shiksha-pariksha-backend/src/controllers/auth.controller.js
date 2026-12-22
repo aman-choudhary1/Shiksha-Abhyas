@@ -14,6 +14,14 @@ const COOKIE_OPTIONS = {
   path:     COOKIE_PATH,
 };
 
+// Device class for the sign-in history; the browser string itself is not stored
+function deviceOf(req) {
+  const ua = String(req.get('user-agent') || '');
+  if (/iPad|Tablet|PlayBook|Silk|Android(?!.*Mobile)/i.test(ua)) return 'tablet';
+  if (/Mobi|iPhone|iPod|Android|Dart\//i.test(ua)) return 'mobile';
+  return 'desktop';
+}
+
 class AuthController {
   static async login(req, res, next) {
     try {
@@ -22,7 +30,7 @@ class AuthController {
         return ApiResponse.error(res, 'identifier (email/phone) and password are required', 400);
       }
 
-      const result = await AuthService.login(String(identifier).trim(), String(password), req.ip);
+      const result = await AuthService.login(String(identifier).trim(), String(password), req.ip, deviceOf(req));
 
       // Set refresh token as httpOnly cookie
       res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
@@ -45,7 +53,7 @@ class AuthController {
       if (!code || typeof code !== 'string' || code.length > 512) {
         return ApiResponse.error(res, 'code is required', 400);
       }
-      const result = await AuthService.loginWithVskCode(code, req.ip);
+      const result = await AuthService.loginWithVskCode(code, req.ip, deviceOf(req));
       res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
       return ApiResponse.success(res, { accessToken: result.accessToken, user: result.user }, 'Login successful');
     } catch (err) {

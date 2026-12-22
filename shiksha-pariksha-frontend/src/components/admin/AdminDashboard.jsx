@@ -1,136 +1,169 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Activity,
-  ArrowRight,
-  BarChart3,
-  BellPlus,
-  BookOpen,
-  BookOpenCheck,
-  CalendarRange,
-  Check,
-  ClipboardList,
-  FileSpreadsheet,
-  GraduationCap,
-  HelpCircle,
-  History,
-  Languages,
-  Layers,
-  PlusCircle,
-  Trophy,
-  UploadCloud,
-  Users,
+  Activity, ArrowRight, BarChart3, BellPlus, CalendarRange, ClipboardCheck, ClipboardList, Clock,
+  Download, FileSpreadsheet, Filter, Flag, Gauge, GraduationCap, HelpCircle, Languages, LogIn, Monitor,
+  PlusCircle, RefreshCw, RotateCcw, School, Target, Trophy, UploadCloud, UserPlus, Users, Zap,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import KpiCard from '../common/KpiCard';
 import Hero from '../ui/Hero';
 import { BarList, ColumnChart, SegmentBar } from '../ui/Charts';
-import { Panel, EmptyState, SkeletonList } from '../ui/Layout';
+import { Panel, SkeletonList } from '../ui/Layout';
 import { timeAgo } from '../../utils/format';
+import { Delta, Funnel, Heatmap, ScoreCell, SortTable, Spark, TrendChart, fmt } from './analytics/AnalyticsCharts';
+import './analytics/analytics.css';
 
-const IMPORT_STATUS = {
-  completed: { cls: 'badge-success', label: 'Completed' },
-  completed_with_errors: { cls: 'badge-warning', label: 'With errors' },
-  failed: { cls: 'badge-danger', label: 'Failed' },
-  processing: { cls: 'badge-info', label: 'Processing' },
-};
+const PERIODS = [
+  { id: 'today', label: 'Today', days: 1 },
+  { id: '7', label: '7 days', days: 7 },
+  { id: '30', label: '30 days', days: 30 },
+  { id: '90', label: '90 days', days: 90 },
+  { id: '365', label: '1 year', days: 365 },
+  { id: 'custom', label: 'Custom' },
+];
+const ROLE_NAMES = { teacher: 'Teachers', student: 'Students', parent: 'Parents', student_plus: 'Student Plus' };
+const ROLE_COLORS = { teacher: '#059669', student: '#4F46E5', parent: '#EA580C', student_plus: '#9333EA' };
+const METHODS = { password: 'Email or phone', vsk_password: 'VSK teacher code', vsk_sso: 'VSK single sign-on' };
+const DEVICE_COLORS = { mobile: '#4F46E5', desktop: '#0D9488', tablet: '#D97706' };
+const SERIES = [
+  { key: 'login_users', label: 'People signed in', color: '#4F46E5' },
+  { key: 'submitted', label: 'Tests submitted', color: '#0D9488' },
+  { key: 'logins', label: 'Sign-ins', color: '#D97706' },
+  { key: 'new_users', label: 'New accounts', color: '#DB2777' },
+];
 
-const dayLabel = (iso, long) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', long ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
+/* Dates are India time, whatever the admin's computer is set to */
+const todayIst = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+const shiftDate = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const niceDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-function ViewAll({ to, label = 'View all' }) {
-  const navigate = useNavigate();
-  return (
-    <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(to)}>
-      {label} <ArrowRight size={13} />
-    </button>
-  );
+function rangeOf(params) {
+  const period = params.get('period') || '30';
+  if (period === 'custom') {
+    const to = params.get('to') || todayIst();
+    return { period, from: params.get('from') || shiftDate(to, -29), to };
+  }
+  const p = PERIODS.find((x) => x.id === period) || PERIODS[2];
+  const to = todayIst();
+  return { period: p.id, from: shiftDate(to, -(p.days - 1)), to };
+}
+
+function downloadCsv(name, columns, rows) {
+  const esc = (v) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [columns.map((c) => esc(c.label)), ...rows.map((r) => columns.map((c) => esc(c.csv ? c.csv(r) : r[c.key])))]
+    .map((line) => line.join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [charts, setCharts] = useState(null);
-  const [tests, setTests] = useState([]);
-  const [imports, setImports] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const range = rangeOf(params);
+  const role = params.get('role') || '';
+  const subject = params.get('subject') || '';
+  const test = params.get('test') || '';
 
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [updated, setUpdated] = useState(null);
+  const [bank, setBank] = useState(null);
+  const [tick, setTick] = useState(0);
+
+  const set = (patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setParams(next, { replace: true });
+  };
+
+  const query = useMemo(() => ({
+    from: range.from, to: range.to,
+    ...(role && { role }), ...(subject && { subject_id: subject }), ...(test && { test_id: test }),
+  }), [range.from, range.to, role, subject, test]);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    return api.get('/admin/analytics', { params: query })
+      .then((r) => { setData(r.data.data); setError(''); setUpdated(new Date()); })
+      .catch((err) => setError(err.response?.data?.message || 'Could not load the dashboard. Check that the server is running and try again.'))
+      .finally(() => setLoading(false));
+  }, [query]);
+
+  useEffect(() => { load(); }, [load, tick]);
+
+  // The question bank changes rarely: load it once
   useEffect(() => {
-    const fail = () => setFailed(true);
-    Promise.all([
-      api.get('/admin/stats').then((r) => setStats(r.data.data)).catch(fail),
-      api.get('/admin/dashboard').then((r) => setCharts(r.data.data)).catch(fail),
-      api.get('/admin/tests').then((r) => setTests(r.data.data || [])).catch(fail),
-      api.get('/admin/question-imports/history').then((r) => setImports(r.data.data || [])).catch(fail),
-    ]).finally(() => setLoading(false));
+    api.get('/admin/dashboard').then((r) => setBank(r.data.data)).catch(() => setBank(false));
   }, []);
 
-  const questions = stats?.questions ?? 0;
-  const published = stats?.tests?.published ?? 0;
-  const totalTests = stats?.tests?.total ?? 0;
-  const papers = charts?.years.reduce((sum, y) => sum + y.papers, 0) ?? 0;
-  const subjects = charts?.subjects ?? [];
-  const activity = charts?.activity ?? [];
-  const recentActivity = activity.reduce((sum, d) => sum + d.count, 0);
-  const attempts = charts?.attempts;
-  const lang = charts?.language;
+  const s = data?.summary;
+  const series = data?.series || [];
+  const spark = (key) => series.map((d) => d[key]);
+  const options = data?.options || { subjects: [], tests: [], roles: [] };
+  const testChoices = subject ? options.tests.filter((t) => String(t.subject_id) === subject) : options.tests;
+  const filtered = Boolean(role || subject || test);
+  const rangeText = range.from === range.to ? niceDate(range.from) : `${niceDate(range.from)} to ${niceDate(range.to)}`;
+  const tracking = s?.trackingSince ? new Date(s.trackingSince) : null;
+  const trackingLate = !tracking || tracking > new Date(`${range.from}T00:00:00+05:30`);
 
-  const kpis = [
-    {
-      icon: HelpCircle, label: 'Questions', value: questions, accent: '#5F63EA',
-      sub: `${papers} paper${papers === 1 ? '' : 's'} · ${subjects.length} subject${subjects.length === 1 ? '' : 's'}`,
-      onClick: () => navigate('/admin/questions'),
-    },
-    {
-      icon: ClipboardList, label: 'Practice tests', value: totalTests, accent: '#059669',
-      sub: `${published} published · ${totalTests - published} draft`,
-      progress: totalTests ? (published / totalTests) * 100 : 0,
-      onClick: () => navigate('/admin/tests'),
-    },
-    {
-      icon: GraduationCap, label: 'Students', value: Number(stats?.users?.students ?? 0), accent: '#0284C7',
-      sub: `${attempts?.learners ?? 0} learner${attempts?.learners === 1 ? '' : 's'} attempted a test`,
-    },
-    {
-      icon: Activity, label: 'Test attempts', value: attempts?.total ?? 0, accent: '#D97706',
-      sub: `${recentActivity} in the last 14 days`,
-      spark: activity.map((d) => d.count),
-    },
-  ];
+  const kpis = s ? [
+    { icon: Users, label: 'Active people', value: s.activeUsers, prev: s.prevActiveUsers, color: '#4F46E5', spark: spark('login_users'),
+      hint: `${fmt(s.registered)} accounts in all` },
+    { icon: LogIn, label: 'Sign-ins', value: s.logins, prev: s.prevLogins, color: '#D97706', spark: spark('logins'),
+      hint: s.activeUsers ? `${(s.logins / Math.max(1, s.activeUsers)).toFixed(1)} per active person` : 'No sign-ins yet' },
+    { icon: ClipboardCheck, label: 'Tests submitted', value: s.submitted, prev: s.prevSubmitted, color: '#0D9488', spark: spark('submitted'),
+      hint: `${fmt(s.takers)} people took a test` },
+    { icon: Target, label: 'Average score', value: s.avgScore, suffix: '%', prev: s.prevAvgScore, points: true, color: '#7C3AED', spark: spark('avg_score'),
+      hint: s.passRate === null ? 'No tests submitted' : `${s.passRate}% scored 40% or more` },
+    { icon: Gauge, label: 'Tests finished', value: s.completionRate, suffix: '%', color: '#0284C7',
+      hint: `${fmt(s.startedDone)} of ${fmt(s.started)} started tests` },
+    { icon: Zap, label: 'Practice answers', value: s.practice, prev: s.prevPractice, color: '#DB2777', spark: spark('practice'),
+      hint: s.practiceAccuracy === null ? 'No practice yet' : `${s.practiceAccuracy}% correct · ${fmt(s.practisers)} people` },
+  ] : [];
 
-  const actions = [
-    { icon: FileSpreadsheet, title: 'Import questions', sub: 'Upload an Excel sheet', path: '/admin/import', accent: '#5F63EA' },
-    { icon: PlusCircle, title: 'Create a test', sub: 'Build from a paper', path: '/admin/tests/create', accent: '#059669' },
-    { icon: UploadCloud, title: 'Upload material', sub: 'PDFs & revision notes', path: '/admin/materials', accent: '#D97706' },
-    { icon: BellPlus, title: 'Post a notice', sub: 'Announce to portals', path: '/admin/notifications', accent: '#E11D48' },
+  const testColumns = [
+    { key: 'title', label: 'Test', value: (r) => r.title, render: (r) => (
+      <span className="an-test-name">
+        <b>{r.title}</b>
+        <small>{[r.subject, `${r.questions} questions`, r.is_published ? 'Published' : 'Draft'].filter(Boolean).join(' · ')}</small>
+      </span>
+    ), csv: (r) => r.title },
+    { key: 'subject', label: 'Subject', csvOnly: true },
+    { key: 'submitted', label: 'Submitted', align: 'right' },
+    { key: 'takers', label: 'People', align: 'right' },
+    { key: 'completion', label: 'Finished', align: 'right', render: (r) => (r.completion === null ? '—' : `${Math.round(r.completion)}%`) },
+    { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
+    { key: 'best', label: 'Best', align: 'right', render: (r) => (r.best === null ? '—' : `${Math.round(r.best)}%`) },
+    { key: 'avg_minutes', label: 'Minutes', align: 'right', render: (r) => (r.avg_minutes === null ? '—' : r.avg_minutes) },
   ];
-
-  const people = [
-    { icon: BookOpenCheck, label: 'Teachers', value: Number(stats?.users?.teachers ?? 0), accent: '#0891B2' },
-    { icon: Users, label: 'Parents', value: Number(stats?.users?.parents ?? 0), accent: '#D97706' },
-    { icon: BookOpen, label: 'Study materials', value: stats?.materials ?? 0, accent: '#E11D48' },
-    { icon: Layers, label: 'Exam papers', value: papers, accent: '#5F63EA' },
+  const learnerColumns = [
+    { key: 'full_name', label: 'Name', value: (r) => r.full_name, render: (r) => (
+      <span className="an-person">
+        <span className="an-avatar" style={{ background: ROLE_COLORS[r.role] || '#64748B' }}>{r.full_name?.charAt(0) || '?'}</span>
+        <span><b>{r.full_name}</b><small>{ROLE_NAMES[r.role] || r.role}</small></span>
+      </span>
+    ) },
+    { key: 'role', label: 'Role', csvOnly: true },
+    { key: 'submitted', label: 'Tests', align: 'right' },
+    { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
+    { key: 'best', label: 'Best', align: 'right', render: (r) => `${Math.round(r.best ?? 0)}%` },
   ];
-
-  const steps = [
-    { title: 'Import questions', text: 'Upload your Excel question sheet.', done: questions > 0, path: '/admin/import', cta: 'Import' },
-    { title: 'Create a test', text: 'Pick a paper and build a mock test.', done: totalTests > 0, path: '/admin/tests/create', cta: 'Create' },
-    { title: 'Publish it', text: 'Students see only published tests.', done: published > 0, path: '/admin/tests', cta: 'Publish' },
-  ];
-  const nextStep = steps.findIndex((s) => !s.done);
 
   return (
-    <div className="fade-up">
+    <div className="fade-up an">
       <Hero
         name={user?.name}
-        subtitle={loading
-          ? 'Loading your overview…'
-          : questions === 0
-            ? 'Your question bank is empty. Import an Excel sheet to get started.'
-            : `${questions.toLocaleString('en-IN')} questions are ready across ${papers} exam paper${papers === 1 ? '' : 's'}.`}
+        subtitle={!s ? 'Loading your overview…' : (
+          `${fmt(s.activeUsers)} ${s.activeUsers === 1 ? 'person was' : 'people were'} active and ${fmt(s.submitted)} test${s.submitted === 1 ? ' was' : 's were'} submitted, ${range.period === 'today' ? 'today' : `from ${rangeText}`}.`
+        )}
         actions={
           <>
             <button type="button" className="btn btn-hero" onClick={() => navigate('/admin/import')}>
@@ -141,231 +174,365 @@ export default function AdminDashboard() {
             </button>
           </>
         }
-        aside={!loading && (
+        aside={s && (
           <div className="hero-stats">
-            <div className="hero-stat"><strong>{published}</strong><span>Live tests</span></div>
-            <div className="hero-stat"><strong>{attempts?.avg_percentage != null ? `${attempts.avg_percentage}%` : '—'}</strong><span>Average score</span></div>
+            <button type="button" className="hero-stat" onClick={() => navigate('/admin/tests')}><strong>{fmt(s.liveTests)}</strong><span>Live tests</span></button>
+            <button type="button" className="hero-stat" onClick={() => navigate('/admin/reports')}><strong>{fmt(s.openReports)}</strong><span>Open reports</span></button>
           </div>
         )}
       />
 
-      {failed && !loading && (
+      {/* Filters: kept in the address bar, so a filtered view can be bookmarked or shared */}
+      <div className="an-filters" role="region" aria-label="Dashboard filters">
+        <div className="an-periods" role="group" aria-label="Period">
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={range.period === p.id ? 'is-on' : ''}
+              aria-pressed={range.period === p.id}
+              onClick={() => set(p.id === 'custom'
+                ? { period: 'custom', from: range.from, to: range.to }
+                : { period: p.id === '30' ? '' : p.id, from: '', to: '' })}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        {range.period === 'custom' && (
+          <div className="an-dates">
+            <label><span>From</span>
+              <input type="date" className="input-field" value={range.from} max={range.to} onChange={(e) => e.target.value && set({ from: e.target.value })} />
+            </label>
+            <label><span>To</span>
+              <input type="date" className="input-field" value={range.to} min={range.from} max={todayIst()} onChange={(e) => e.target.value && set({ to: e.target.value })} />
+            </label>
+          </div>
+        )}
+        <div className="an-selects">
+          <Filter size={15} className="an-filter-icon" aria-hidden="true" />
+          <select className="input-field" value={role} onChange={(e) => set({ role: e.target.value })} aria-label="Role">
+            <option value="">Everyone</option>
+            {Object.keys(ROLE_NAMES).filter((r) => options.roles.includes(r) || r === role).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
+          </select>
+          <select className="input-field" value={subject} onChange={(e) => set({ subject: e.target.value, test: '' })} aria-label="Subject">
+            <option value="">All subjects</option>
+            {options.subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          <select className="input-field" value={test} onChange={(e) => set({ test: e.target.value })} aria-label="Test">
+            <option value="">All tests</option>
+            {testChoices.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+          </select>
+          {filtered && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ role: '', subject: '', test: '' })}>
+              <RotateCcw size={13} /> Clear
+            </button>
+          )}
+        </div>
+        <div className="an-refresh">
+          <span>{loading ? 'Updating…' : updated ? `Updated ${updated.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : ''}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTick((t) => t + 1)} disabled={loading} aria-label="Refresh">
+            <RefreshCw size={14} className={loading ? 'spin-icon' : ''} />
+          </button>
+        </div>
+      </div>
+
+      {error && (
         <div className="form-error mb-4" role="alert">
-          Some dashboard data could not be loaded. Check that the backend is running, then refresh.
+          {error} <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTick((t) => t + 1)}>Try again</button>
         </div>
       )}
 
-      <div className="stats-grid stats-grid-4 mb-4">
-        {kpis.map((k, i) => <KpiCard key={k.label} {...k} index={i} loading={loading} />)}
-      </div>
-
-      <div className="tiles">
-        {actions.map((a, i) => {
-          const ActionIcon = a.icon;
-          return (
-            <button
-              key={a.title}
-              type="button"
-              className="tile"
-              style={{ '--tile-accent': a.accent, animationDelay: `${180 + i * 50}ms` }}
-              onClick={() => navigate(a.path)}
-            >
-              <span className="tile-icon"><ActionIcon size={18} /></span>
-              <span className="tile-copy">
-                <span className="tile-title">{a.title}</span>
-                <span className="tile-sub">{a.sub}</span>
-              </span>
-              <ArrowRight size={15} className="tile-go" />
-            </button>
-          );
-        })}
-      </div>
-
-      {!loading && !failed && nextStep !== -1 && (
-        <Panel title="Getting started" subtitle={`${steps.filter((s) => s.done).length} of ${steps.length} steps done`} className="mb-4">
-          <div className="steps">
-            {steps.map((s, i) => (
-              <div key={s.title} className={`step ${s.done ? 'is-done' : i === nextStep ? 'is-next' : ''}`}>
-                <span className="step-num">{s.done ? <Check size={15} /> : i + 1}</span>
-                <div>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                  {i === nextStep && (
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(s.path)}>
-                      {s.cta} <ArrowRight size={13} />
-                    </button>
-                  )}
+      <div className={`an-body ${loading && data ? 'is-loading' : ''}`}>
+        <div className="an-kpis">
+          {!s ? Array.from({ length: 6 }, (_, i) => <div key={i} className="an-kpi skeleton" style={{ height: 136 }} />) : kpis.map((k) => {
+            const Icon = k.icon;
+            return (
+              <article key={k.label} className="an-kpi" style={{ '--c': k.color }}>
+                <header><span className="an-kpi-icon"><Icon size={16} /></span>{k.label}</header>
+                <div className="an-kpi-value">
+                  {k.value === null ? '—' : `${fmt(k.value)}${k.suffix || ''}`}
+                  {k.prev !== undefined && <Delta now={k.value} prev={k.prev} points={k.points} />}
                 </div>
+                <p>{k.hint}</p>
+                {k.spark && <Spark values={k.spark} color={k.color} />}
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="an-row an-row-wide">
+          <Panel
+            title="Activity over time"
+            subtitle={`${data ? { hour: 'Each hour', day: 'Each day', week: 'Each week', month: 'Each month' }[data.filters.bucket] : ''}, India time. Click a name to hide its line.`}
+            icon={Activity}
+          >
+            {!data ? <SkeletonList rows={1} height={260} /> : <TrendChart data={series} series={SERIES} bucket={data.filters.bucket} />}
+            {data && trackingLate && (
+              <p className="an-note">
+                {tracking
+                  ? `Sign-ins are recorded from ${tracking.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. Tests and practice are shown for the whole period.`
+                  : 'Sign-ins are recorded from the next sign-in onwards. Tests and practice are shown for the whole period.'}
+              </p>
+            )}
+          </Panel>
+
+          <Panel title="From account to test" subtitle="How many people reach each step" icon={Users}>
+            {!s ? <SkeletonList rows={4} height={40} /> : (
+              <Funnel steps={[
+                { label: 'Accounts', value: s.registered, note: `${fmt(s.newUsers)} new in this period` },
+                { label: 'Signed in at least once', value: s.everLoggedIn },
+                { label: 'Active in this period', value: s.activeUsers },
+                { label: 'Submitted a test', value: s.takers },
+              ]} />
+            )}
+            {s && (
+              <div className="an-alerts">
+                <span><b>{fmt(s.neverLoggedIn)}</b> never signed in</span>
+                <span><b>{fmt(s.dormant)}</b> not seen for 30 days</span>
+                <span><b>{fmt(s.inProgress)}</b> tests open right now</span>
               </div>
-            ))}
-          </div>
-        </Panel>
-      )}
+            )}
+          </Panel>
+        </div>
 
-      <div className="chart-grid">
-        <Panel title="Questions by subject" subtitle="Where your question bank is strong or thin" icon={BarChart3}>
-          {loading ? <SkeletonList rows={5} height={30} /> : subjects.length === 0 ? (
-            <div className="chart-empty">Appears after your first import.</div>
-          ) : (
-            <BarList items={subjects.map((s) => ({
-              label: s.name,
-              value: s.count,
-              note: `${Math.round((s.count / Math.max(1, questions)) * 100)}%`,
-            }))} />
-          )}
-        </Panel>
-
-        <div className="stack">
-          <Panel title="Questions by exam year" icon={CalendarRange}>
-            {loading ? <SkeletonList rows={3} height={46} /> : !charts?.years.length ? (
-              <div className="chart-empty">Appears after your first import.</div>
-            ) : (
-              <ColumnChart
-                ariaLabel="Questions by exam year"
-                height={150}
-                unit=" Qs"
-                data={charts.years.map((y) => ({
-                  label: y.year ? String(y.year) : 'No year',
-                  tooltip: `${y.year || 'No year'} · ${y.papers} paper${y.papers === 1 ? '' : 's'}`,
-                  value: y.count,
-                }))}
+        <div className="an-row">
+          <Panel title="People by role" subtitle="Accounts, activity and results side by side" icon={GraduationCap} flush>
+            {!data ? <div className="card-body"><SkeletonList rows={3} /></div> : (
+              <SortTable
+                rowKey="role"
+                rows={data.roles}
+                initial={{ key: 'registered', dir: 'desc' }}
+                empty="No accounts yet."
+                columns={[
+                  { key: 'role', label: 'Role', value: (r) => ROLE_NAMES[r.role] || r.role, render: (r) => (
+                    <span className="an-role"><i style={{ background: ROLE_COLORS[r.role] }} />{ROLE_NAMES[r.role] || r.role}</span>
+                  ) },
+                  { key: 'registered', label: 'Accounts', align: 'right', render: (r) => (
+                    <span>{fmt(r.registered)}{r.new_users > 0 && <small className="an-plus"> +{fmt(r.new_users)}</small>}</span>
+                  ) },
+                  { key: 'active_users', label: 'Active', align: 'right', render: (r) => (
+                    <span>{fmt(r.active_users)} <small className="an-dim">{r.registered ? `${Math.round((r.active_users / r.registered) * 100)}%` : ''}</small></span>
+                  ) },
+                  { key: 'logins', label: 'Sign-ins', align: 'right' },
+                  { key: 'submitted', label: 'Tests', align: 'right' },
+                  { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
+                ]}
               />
             )}
           </Panel>
 
-          <Panel title="Language coverage" subtitle="Which languages each question is written in" icon={Languages}>
-            {loading ? <SkeletonList rows={2} height={30} /> : !questions || !lang ? (
-              <div className="chart-empty">Appears after your first import.</div>
+          <Panel title="How people sign in" subtitle="Device and sign-in method" icon={Monitor}>
+            {!data ? <SkeletonList rows={2} height={40} /> : !data.devices.length ? (
+              <div className="chart-empty">No sign-ins recorded in this period.</div>
             ) : (
-              <SegmentBar segments={[
-                { label: 'English + Hindi', value: lang.bilingual, color: '#5F63EA' },
-                { label: 'English only', value: lang.english_only, color: '#0D9488' },
-                { label: 'Hindi only', value: lang.hindi_only, color: '#D97706' },
-              ]} />
-            )}
-          </Panel>
-        </div>
-      </div>
-
-      <div className="chart-grid">
-        <Panel title="Test activity" subtitle="Attempts submitted per day, last 14 days" icon={Activity}>
-          {loading ? <SkeletonList rows={3} height={46} /> : recentActivity === 0 ? (
-            <div className="chart-empty">No attempts in the last 14 days. Publish a test to see activity here.</div>
-          ) : (
-            <ColumnChart
-              ariaLabel="Test attempts per day"
-              labelEvery={2}
-              data={activity.map((d) => ({ key: d.day, label: dayLabel(d.day), tooltip: dayLabel(d.day, true), value: d.count }))}
-            />
-          )}
-        </Panel>
-
-        <Panel title="Score distribution" subtitle="How many attempts fall in each score range" icon={Trophy}>
-          {loading ? <SkeletonList rows={3} height={46} /> : !attempts?.total ? (
-            <div className="chart-empty">Scores appear after students submit tests.</div>
-          ) : (
-            <ColumnChart
-              ariaLabel="Attempts by score range"
-              data={charts.scoreBands.map((b) => ({ label: b.label, tooltip: `Score ${b.label}`, value: b.count }))}
-            />
-          )}
-        </Panel>
-      </div>
-
-      <div className="dash-grid">
-        <div className="stack">
-          <Panel title="Recent practice tests" icon={ClipboardList} actions={<ViewAll to="/admin/tests" />} flush>
-            {loading ? (
-              <div className="card-body"><SkeletonList rows={4} /></div>
-            ) : tests.length === 0 ? (
-              <EmptyState compact icon={ClipboardList} title="No tests yet" message="Pick an imported exam paper and turn it into a mock test." />
-            ) : (
-              <div className="list">
-                {tests.slice(0, 5).map((t) => (
-                  <button key={t.id} type="button" className="list-row list-row-btn is-clickable" onClick={() => navigate('/admin/tests')}>
-                    <div className="list-icon"><ClipboardList size={15} /></div>
-                    <div className="list-main">
-                      <div className="list-title truncate">{t.title}</div>
-                      <div className="list-sub">{t.question_count || 0} questions · {t.duration_mins} min · {timeAgo(t.created_at)}</div>
-                    </div>
-                    <span className={`badge badge-dot ${t.is_published ? 'badge-success' : 'badge-muted'}`}>
-                      {t.is_published ? 'Published' : 'Draft'}
-                    </span>
-                  </button>
-                ))}
+              <div className="an-split">
+                <div>
+                  <h3 className="an-sub">Device</h3>
+                  <SegmentBar segments={['mobile', 'desktop', 'tablet'].map((k) => ({
+                    label: k[0].toUpperCase() + k.slice(1), value: data.devices.find((d) => d.key === k)?.n || 0, color: DEVICE_COLORS[k],
+                  }))} />
+                </div>
+                <div>
+                  <h3 className="an-sub">Method</h3>
+                  <BarList unit="" items={data.methods.map((m) => ({
+                    label: METHODS[m.key] || m.key, value: m.n,
+                    note: `${Math.round((m.n / Math.max(1, data.methods.reduce((a, b) => a + b.n, 0))) * 100)}%`,
+                  }))} />
+                </div>
               </div>
             )}
           </Panel>
+        </div>
 
-          <Panel title="Recent imports" icon={History} actions={<ViewAll to="/admin/history" label="Full history" />} flush>
-            {loading ? (
-              <div className="card-body"><SkeletonList rows={3} /></div>
-            ) : imports.length === 0 ? (
-              <EmptyState compact icon={FileSpreadsheet} title="No imports yet" message="Your Excel uploads will be listed here." />
+        <div className="an-row">
+          <Panel title="When people use the portal" subtitle="Sign-ins and test starts by weekday and hour, India time" icon={Clock}>
+            {!data ? <SkeletonList rows={1} height={190} /> : <Heatmap cells={data.heatmap} />}
+          </Panel>
+
+          <Panel
+            title="Score distribution"
+            subtitle={s?.submitted ? `${fmt(s.submitted)} submitted tests · average ${s.avgScore}% · ${s.avgMinutes ?? '—'} minutes on average` : 'Submitted tests by score'}
+            icon={Trophy}
+          >
+            {!data ? <SkeletonList rows={1} height={170} /> : !s.submitted ? (
+              <div className="chart-empty">No tests submitted in this period.</div>
             ) : (
-              <div className="list">
-                {imports.slice(0, 4).map((h) => {
-                  const st = IMPORT_STATUS[h.status] || IMPORT_STATUS.processing;
-                  return (
-                    <div key={h.id} className="list-row">
-                      <div className="list-icon" style={{ background: 'var(--clr-success-soft)', color: 'var(--clr-success)' }}>
-                        <FileSpreadsheet size={15} />
-                      </div>
-                      <div className="list-main">
-                        <div className="list-title truncate">{h.file_name}</div>
-                        <div className="list-sub truncate">{h.imported_rows}/{h.total_rows} rows · {timeAgo(h.created_at)}</div>
-                      </div>
-                      <span className={`badge ${st.cls}`}>{st.label}</span>
+              <ColumnChart
+                ariaLabel="Submitted tests by score range"
+                unit=" tests"
+                data={data.scoreBands.map((b) => ({ label: b.label, tooltip: `Score ${b.label}%`, value: b.count }))}
+              />
+            )}
+            {s?.timedOut > 0 && <p className="an-note">{fmt(s.timedOut)} test{s.timedOut === 1 ? ' was' : 's were'} submitted automatically when time ran out.</p>}
+          </Panel>
+        </div>
+
+        <Panel
+          title="Test performance"
+          subtitle="Every test in the filter, with attempts in this period. Click a column to sort."
+          icon={ClipboardList}
+          className="mb-4"
+          flush
+          actions={data?.tests.length > 0 && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadCsv(`tests_${range.from}_${range.to}.csv`, testColumns, data.tests)}>
+              <Download size={14} /> CSV
+            </button>
+          )}
+        >
+          {!data ? <div className="card-body"><SkeletonList rows={5} /></div> : (
+            <SortTable rows={data.tests} columns={testColumns.filter((c) => !c.csvOnly)} initial={{ key: 'submitted', dir: 'desc' }} empty="No tests match these filters." />
+          )}
+        </Panel>
+
+        <div className="an-row">
+          <Panel title="Accuracy by subject" subtitle="Correct answers out of answered questions in submitted tests" icon={BarChart3}>
+            {!data ? <SkeletonList rows={4} height={30} /> : !data.subjects.length ? (
+              <div className="chart-empty">No answers in this period.</div>
+            ) : (
+              <BarList max={100} unit="%" items={data.subjects.map((x) => ({
+                label: x.subject, value: Math.round(x.accuracy), note: `${fmt(x.answered)} answers · ${fmt(x.learners)} people`,
+              }))} />
+            )}
+            {data?.weakTopics.length > 0 && (
+              <>
+                <h3 className="an-sub an-sub-gap">Topics that need attention</h3>
+                <ul className="an-chips">
+                  {data.weakTopics.map((t) => <li key={`${t.subject}-${t.topic}`} title={t.subject}>{t.topic}<b>{Math.round(t.accuracy)}%</b></li>)}
+                </ul>
+              </>
+            )}
+          </Panel>
+
+          <Panel title="Questions most people get wrong" subtitle="At least 3 answers in this period" icon={HelpCircle} flush>
+            {!data ? <div className="card-body"><SkeletonList rows={4} /></div> : !data.hardest.length ? (
+              <div className="card-body"><div className="chart-empty">Not enough answers yet.</div></div>
+            ) : (
+              <ol className="an-hard">
+                {data.hardest.map((q) => (
+                  <li key={q.question_id}>
+                    <span className="an-hard-pct" style={{ '--p': `${q.accuracy}%` }}>{Math.round(q.accuracy)}%</span>
+                    <div>
+                      <p>{q.text}</p>
+                      <small>
+                        {[q.subject, q.topic].filter(Boolean).join(' · ')} · {fmt(q.answered)} answers · correct {q.correct_key}
+                        {q.common_wrong && <>, most chose <b>{q.common_wrong}</b></>}
+                      </small>
                     </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </div>
+
+        <div className="an-row">
+          <Panel
+            title="Most active learners"
+            subtitle="Most tests submitted in this period"
+            icon={Trophy}
+            flush
+            actions={data?.learners.length > 0 && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadCsv(`learners_${range.from}_${range.to}.csv`, learnerColumns, data.learners)}>
+                <Download size={14} /> CSV
+              </button>
+            )}
+          >
+            {!data ? <div className="card-body"><SkeletonList rows={5} /></div> : (
+              <SortTable rows={data.learners} columns={learnerColumns.filter((c) => !c.csvOnly)} initial={{ key: 'submitted', dir: 'desc' }} limit={10} empty="No tests submitted in this period." />
+            )}
+          </Panel>
+
+          <Panel
+            title="Schools"
+            subtitle={data?.schools[0] ? `Teachers by school UDISE code · ${fmt(data.schools[0].schools)} schools in all` : 'Teachers by school UDISE code, from VSK'}
+            icon={School}
+            flush
+          >
+            {!data ? <div className="card-body"><SkeletonList rows={5} /></div> : (
+              <SortTable
+                rowKey="udise_code"
+                rows={data.schools}
+                limit={10}
+                initial={{ key: 'submitted', dir: 'desc' }}
+                empty="No teacher has signed in with VSK yet."
+                columns={[
+                  { key: 'udise_code', label: 'UDISE code', value: (r) => r.udise_code, render: (r) => <span className="an-mono">{r.udise_code}</span> },
+                  { key: 'teachers', label: 'Teachers', align: 'right' },
+                  { key: 'active', label: 'Active', align: 'right' },
+                  { key: 'submitted', label: 'Tests', align: 'right' },
+                  { key: 'avg_score', label: 'Average', align: 'right', render: (r) => <ScoreCell value={r.avg_score} /> },
+                ]}
+              />
+            )}
+          </Panel>
+        </div>
+
+        <div className="an-row">
+          <Panel title="Latest activity" subtitle="Sign-ins, submitted tests and new accounts" icon={Activity} flush>
+            {!data ? <div className="card-body"><SkeletonList rows={6} height={36} /></div> : !data.recent.length ? (
+              <div className="card-body"><div className="chart-empty">Nothing happened in this period.</div></div>
+            ) : (
+              <ul className="an-feed">
+                {data.recent.map((e, i) => {
+                  const Icon = e.kind === 'login' ? LogIn : e.kind === 'test' ? ClipboardCheck : UserPlus;
+                  return (
+                    <li key={`${e.kind}-${e.ts}-${i}`} className={`is-${e.kind}`}>
+                      <span className="an-feed-icon"><Icon size={14} /></span>
+                      <div>
+                        <b>{e.full_name}</b> <small className="an-dim">{ROLE_NAMES[e.role]?.replace(/s$/, '') || e.role}</small>
+                        <p>
+                          {e.kind === 'login' && `Signed in with ${METHODS[e.detail] || e.detail}`}
+                          {e.kind === 'test' && <>Submitted {e.detail} · <b>{Math.round(e.score ?? 0)}%</b></>}
+                          {e.kind === 'joined' && 'Account created'}
+                        </p>
+                      </div>
+                      <time dateTime={e.ts}>{timeAgo(e.ts)}</time>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Question bank" subtitle="All questions, not affected by the filters" icon={CalendarRange}>
+            {bank === null ? <SkeletonList rows={4} height={30} /> : !bank ? (
+              <div className="chart-empty">Could not load the question bank.</div>
+            ) : (
+              <>
+                <div className="an-bank">
+                  <button type="button" onClick={() => navigate('/admin/questions')}><b>{fmt(s?.questions ?? bank.subjects.reduce((a, b) => a + b.count, 0))}</b><span>Questions</span></button>
+                  <button type="button" onClick={() => navigate('/admin/tests')}><b>{fmt(s?.liveTests)}</b><span>Live tests</span></button>
+                  <button type="button" onClick={() => navigate('/admin/reports')}><b>{fmt(s?.openReports)}</b><span><Flag size={11} /> Open reports</span></button>
+                </div>
+                <BarList limit={5} items={bank.subjects.map((x) => ({ label: x.name, value: x.count }))} />
+                <h3 className="an-sub an-sub-gap"><Languages size={13} /> Language</h3>
+                <SegmentBar segments={[
+                  { label: 'English + Hindi', value: bank.language.bilingual, color: '#4F46E5' },
+                  { label: 'English only', value: bank.language.english_only, color: '#0D9488' },
+                  { label: 'Hindi only', value: bank.language.hindi_only, color: '#D97706' },
+                ]} />
+              </>
             )}
           </Panel>
         </div>
 
-        <div className="stack">
-          <Panel title="People and content" icon={Users}>
-            <div className="mini-stats">
-              {people.map((p) => {
-                const PersonIcon = p.icon;
-                return (
-                  <div key={p.label} className="mini-stat">
-                    <span className="list-icon" style={{ background: `color-mix(in srgb, ${p.accent} 12%, #fff)`, color: p.accent }}>
-                      <PersonIcon size={15} />
-                    </span>
-                    <div style={{ minWidth: 0 }}>
-                      <strong>{loading ? '…' : p.value.toLocaleString('en-IN')}</strong>
-                      <span className="mini-label">{p.label}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
-
-          <Panel title="Latest results" icon={Trophy} flush>
-            {loading ? (
-              <div className="card-body"><SkeletonList rows={3} height={36} /></div>
-            ) : !charts?.recentAttempts.length ? (
-              <EmptyState compact icon={Trophy} title="No results yet" message="Submitted tests will show here." />
-            ) : (
-              <div className="list">
-                {charts.recentAttempts.map((a) => (
-                  <div key={a.id} className="list-row">
-                    <div className="avatar" style={{ background: '#5F63EA' }}>{a.full_name?.charAt(0) || '?'}</div>
-                    <div className="list-main">
-                      <div className="list-title truncate">{a.full_name}</div>
-                      <div className="list-sub truncate">{a.title} · {timeAgo(a.submitted_at)}</div>
-                    </div>
-                    <span className={`badge ${a.percentage >= 50 ? 'badge-success' : 'badge-warning'}`}>
-                      {Math.round(a.percentage || 0)}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Panel>
+        <div className="tiles an-tiles">
+          {[
+            { icon: FileSpreadsheet, title: 'Import questions', sub: 'Upload an Excel sheet', path: '/admin/import', accent: '#5F63EA' },
+            { icon: PlusCircle, title: 'Create a test', sub: 'Build from a paper', path: '/admin/tests/create', accent: '#059669' },
+            { icon: UploadCloud, title: 'Upload material', sub: 'PDFs and revision notes', path: '/admin/materials', accent: '#D97706' },
+            { icon: BellPlus, title: 'Post a notice', sub: 'Announce to portals', path: '/admin/notifications', accent: '#E11D48' },
+          ].map((a) => {
+            const Icon = a.icon;
+            return (
+              <button key={a.title} type="button" className="tile" style={{ '--tile-accent': a.accent }} onClick={() => navigate(a.path)}>
+                <span className="tile-icon"><Icon size={18} /></span>
+                <span className="tile-copy"><span className="tile-title">{a.title}</span><span className="tile-sub">{a.sub}</span></span>
+                <ArrowRight size={15} className="tile-go" />
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
