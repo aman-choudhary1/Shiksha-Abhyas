@@ -10,7 +10,7 @@ class AuthService {
    * Login: a local account (email / phone) first; otherwise, or when its password does not
    * match, a VSK teacher code + password checked by the attendance API.
    */
-  static async login(identifier, password, ip) {
+  static async login(identifier, password, ip, device) {
     const result = await db.query(
       `SELECT id, full_name, email, phone, password_hash, role, is_active
          FROM users
@@ -26,13 +26,13 @@ class AuthService {
         err.statusCode = 403;
         throw err;
       }
-      if (await bcrypt.compare(password, local.password_hash)) return AuthService.issueSession(local);
+      if (await bcrypt.compare(password, local.password_hash)) return AuthService.issueSession(local, { method: 'password', device });
     }
 
     if (!vsk.configured() || identifier.includes('@')) throw invalid();
     try {
       const { user, bindCode } = await vsk.loginWithPassword(identifier, password, ip);
-      return { ...(await AuthService.issueSession(user)), ssoBindCode: bindCode };
+      return { ...(await AuthService.issueSession(user, { method: 'vsk_password', device })), ssoBindCode: bindCode };
     } catch (err) {
       // A local account exists and VSK does not know this login either: one plain answer.
       if (err.statusCode === 401) throw invalid();
@@ -41,16 +41,16 @@ class AuthService {
   }
 
   /** Browser sign-in with VSK: redeem the one-time code from /sso/authorize. */
-  static async loginWithVskCode(code, ip) {
+  static async loginWithVskCode(code, ip, device) {
     if (!vsk.configured()) {
       throw Object.assign(new Error('VSK sign-in is not enabled on this server'), { statusCode: 503 });
     }
     const { user } = await vsk.loginWithCode(code, ip);
-    return AuthService.issueSession(user);
+    return AuthService.issueSession(user, { method: 'vsk_sso', device });
   }
 
   /** Access token + stored refresh token for a users row. */
-  static async issueSession(user) {
+  static async issueSession(user, { method = 'password', device = 'desktop' } = {}) {
     const tokenPayload = { id: user.id, role: user.role, name: user.full_name };
     const accessToken = signAccessToken(tokenPayload);
     const { plain: refreshPlain, hash: refreshHash } = generateRefreshToken();
@@ -67,6 +67,11 @@ class AuthService {
       [user.id]
     );
     await db.query(`UPDATE users SET last_login_at = NOW() WHERE id = $1`, [user.id]);
+    // Sign-in history for the admin dashboard; a missing table must never block a login
+    await db.query(
+      'INSERT INTO login_events (user_id, role, method, device) VALUES ($1, $2, $3, $4)',
+      [user.id, user.role, method, device]
+    ).catch((err) => console.warn('login_events not recorded:', err.message));
 
     return {
       accessToken,
