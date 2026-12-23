@@ -383,7 +383,7 @@ export default function TvDashboard() {
   const m = month?.summary;
   const kpis = useMemo(() => (s ? [
     { label: 'Active today', Icon: Users, value: s.activeUsers, prev: s.prevActiveUsers, color: '#818CF8', color2: '#4F46E5', bar: m?.registered ? (s.activeUsers / m.registered) * 100 : 0 },
-    { label: 'Total active people', Icon: UsersRound, value: m?.everLoggedIn ?? 0, sub: <>of <b>{fmt(m?.registered ?? 0)}</b> accounts</>, color: '#4ADE80', color2: '#16A34A', bar: m?.registered ? ((m.everLoggedIn ?? 0) / m.registered) * 100 : 0 },
+    { label: 'Total active people', Icon: UsersRound, value: m?.everLoggedIn ?? 0, sub: <>of <b className="tv-total-pill"><CountUp value={m?.registered ?? 0} /></b> accounts</>, color: '#4ADE80', color2: '#16A34A', bar: m?.registered ? ((m.everLoggedIn ?? 0) / m.registered) * 100 : 0 },
     { label: 'Sign-ins today', Icon: LogIn, value: s.logins, prev: s.prevLogins, color: '#FBBF24', color2: '#D97706' },
     { label: 'Tests submitted', Icon: ClipboardCheck, value: s.submitted, prev: s.prevSubmitted, color: '#2DD4BF', color2: '#0D9488' },
     { label: 'Average score', Icon: Gauge, value: s.avgScore ?? 0, prev: s.avgScore == null ? null : s.prevAvgScore, suffix: '%', color: '#C084FC', color2: '#7C3AED', bar: s.avgScore ?? 0 },

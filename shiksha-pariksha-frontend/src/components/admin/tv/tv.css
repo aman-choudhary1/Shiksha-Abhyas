@@ -181,6 +181,13 @@
 }
 .tv-chg { position: relative; color: var(--dim); font-size: clamp(0.7rem, 0.8vw, 1rem); font-weight: 600; }
 .tv-chg b { color: #E2E8FF; font-weight: 800; font-variant-numeric: tabular-nums; margin-left: 4px; }
+/* Total accounts, highlighted in the Total active people card */
+.tv-chg b.tv-total-pill {
+  display: inline-block; margin: 0 4px; padding: 0.12em 0.55em; border-radius: 99px;
+  font-size: 1.35em; line-height: 1.25; color: #fff;
+  background: linear-gradient(135deg, var(--c2), var(--c));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset, 0 4px 18px -4px var(--c);
+}
 .tv-kpi-bar { position: relative; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .tv-kpi-bar.is-none { background: transparent; }
 .tv-kpi-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--c2), var(--c)); transition: width 1s ease; }
