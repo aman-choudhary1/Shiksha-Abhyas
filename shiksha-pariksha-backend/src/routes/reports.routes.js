@@ -9,6 +9,7 @@ const ExcelJS = require('exceljs');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
 const ApiResponse = require('../utils/apiResponse');
 const db = require('../config/db');
+const AnalyticsService = require('../services/analytics.service');
 
 const router = express.Router();
 router.use(authenticate, authorize('admin', 'district'));
@@ -23,6 +24,15 @@ router.use(async (req, res, next) => {
     req.scopeDistrict = r.rows[0].district_cd;
     return next();
   } catch (err) { return next(err); }
+});
+
+// GET /reports/analytics: the admin dashboard numbers. A district login gets its own district only;
+// an admin can pass ?district= to look at one district.
+router.get('/analytics', async (req, res, next) => {
+  try {
+    const query = req.scopeDistrict ? { ...req.query, district: req.scopeDistrict } : req.query;
+    return ApiResponse.success(res, await AnalyticsService.overview(query), 'Analytics fetched');
+  } catch (err) { next(err); }
 });
 
 const STAFF_GROUPS = ['REGULAR', 'SAGES', 'GUEST', 'NAGAR_NIGAM', 'OTHER'];
