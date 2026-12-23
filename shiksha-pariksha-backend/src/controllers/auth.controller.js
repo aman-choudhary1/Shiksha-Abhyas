@@ -14,6 +14,14 @@ const COOKIE_OPTIONS = {
   path:     COOKIE_PATH,
 };
 
+// Device class for the sign-in history; the browser string itself is not stored
+function deviceOf(req) {
+  const ua = String(req.get('user-agent') || '');
+  if (/iPad|Tablet|PlayBook|Silk|Android(?!.*Mobile)/i.test(ua)) return 'tablet';
+  if (/Mobi|iPhone|iPod|Android|Dart\//i.test(ua)) return 'mobile';
+  return 'desktop';
+}
+
 class AuthController {
   static async login(req, res, next) {
     try {
@@ -22,7 +30,7 @@ class AuthController {
         return ApiResponse.error(res, 'identifier (email/phone) and password are required', 400);
       }
 
-      const result = await AuthService.login(String(identifier).trim(), String(password), req.ip);
+      const result = await AuthService.login(String(identifier).trim(), String(password), req.ip, deviceOf(req));
 
       // Set refresh token as httpOnly cookie
       res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
@@ -45,7 +53,7 @@ class AuthController {
       if (!code || typeof code !== 'string' || code.length > 512) {
         return ApiResponse.error(res, 'code is required', 400);
       }
-      const result = await AuthService.loginWithVskCode(code, req.ip);
+      const result = await AuthService.loginWithVskCode(code, req.ip, deviceOf(req));
       res.cookie(REFRESH_COOKIE, result.refreshToken, COOKIE_OPTIONS);
       return ApiResponse.success(res, { accessToken: result.accessToken, user: result.user }, 'Login successful');
     } catch (err) {
@@ -76,21 +84,26 @@ class AuthController {
     }
   }
 
+  /** POST /auth/register/check { phone } — is this mobile number already ours? */
+  static async registerCheck(req, res, next) {
+    try {
+      const result = await AuthService.registrationStatus(req.body?.phone);
+      return ApiResponse.success(res, result, 'Checked');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** POST /auth/register { full_name, phone, password } — a teacher account that waits for approval */
   static async register(req, res, next) {
     try {
-      const { full_name, email, phone, password, role } = req.body;
-      if (!full_name || !password || !role) {
-        return ApiResponse.error(res, 'full_name, password, and role are required', 400);
-      }
-      if (!email && !phone) {
-        return ApiResponse.error(res, 'At least one of email or phone is required', 400);
-      }
-      if (password.length < 6) {
-        return ApiResponse.error(res, 'Password must be at least 6 characters', 400);
-      }
-
-      const user = await AuthService.register({ full_name, email, phone, password, role });
-      return ApiResponse.created(res, user, 'Account created successfully');
+      const { full_name, phone, password } = req.body || {};
+      const user = await AuthService.register({ full_name, phone, password });
+      return ApiResponse.created(
+        res,
+        user,
+        user.approval_status === 'approved' ? 'Account created. You can sign in now.' : 'Registration received. An admin will approve it.'
+      );
     } catch (err) {
       next(err);
     }
@@ -98,15 +111,7 @@ class AuthController {
 
   static async adminCreateUser(req, res, next) {
     try {
-      const { full_name, email, phone, password, role } = req.body;
-      if (!full_name || !password || !role) {
-        return ApiResponse.error(res, 'full_name, password, and role are required', 400);
-      }
-
-      const user = await AuthService.adminCreateUser(
-        { full_name, email, phone, password, role },
-        req.user.id
-      );
+      const user = await AuthService.adminCreateUser(req.body || {}, req.user.id);
       return ApiResponse.created(res, user, 'User created successfully');
     } catch (err) {
       next(err);

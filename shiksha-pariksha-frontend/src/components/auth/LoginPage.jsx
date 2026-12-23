@@ -13,16 +13,20 @@ import {
   AlertCircle,
   Check,
   Sparkles,
+  UserPlus,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import cgLogo from '../../assets/cglogo.png';
 import './LoginPage.css';
 
+import RegisterPanel from './RegisterPanel';
+
 const LoginScene = lazy(() => import('./LoginScene'));
 
 const ROLES = [
-  { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'Practise for CTET / CGTET and track progress' },
-  { id: 'admin', label: 'Admin', hindi: 'प्रशासक', Icon: ShieldCheck, accent: '#BE123C', hint: 'Questions, tests and users' },
+  { id: 'teacher', label: 'Teacher', hindi: 'शिक्षक', Icon: BookOpen, accent: '#047857', hint: 'All VSK staff: take tests, practise and track progress' },
+  { id: 'admin', label: 'Admin', hindi: 'प्रशासक', Icon: ShieldCheck, accent: '#BE123C', hint: 'Developer, State and District officers: tests and reports' },
   {
     id: 'student', label: 'Student', hindi: 'छात्र', Icon: GraduationCap, accent: '#4F46E5', soon: true,
     hint: '',
@@ -157,14 +161,14 @@ function OmrSheet({ tilt }) {
   );
 }
 
-const HEADLINE = 'असली परीक्षा जैसा अभ्यास'.split(' ');
+const HEADLINE = 'TET परीक्षा हेतु अभ्यास'.split(' ');
 
 /* The mobile app is on its way: a phone whose answer sheet fills itself. */
 function AppSoon({ reduce, delay }) {
   return (
     <motion.aside
       className="lp-app"
-      aria-label="Mobile app coming soon"
+      aria-label="मोबाइल ऐप शीघ्र ही जारी किया जाएगा"
       initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}
@@ -173,10 +177,10 @@ function AppSoon({ reduce, delay }) {
         <i /><i /><i /><i />
       </span>
       <span className="lp-app-text">
-        <strong>मोबाइल ऐप जल्द आ रहा है</strong>
+        <strong>मोबाइल ऐप शीघ्र ही जारी किया जाएगा</strong>
         <small>अब अभ्यास आपके फ़ोन पर भी, कहीं भी, कभी भी।</small>
       </span>
-      <span className="lp-app-tag">जल्द</span>
+      <span className="lp-app-tag">शीघ्र</span>
     </motion.aside>
   );
 }
@@ -190,6 +194,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [touched, setTouched] = useState(false);
+  // Teachers without a VSK login register here; the account waits for admin approval
+  const [mode, setMode] = useState('login');
   // A VSK browser sign-in that failed (e.g. not a teacher account) explains itself until the next try
   const shownError = error || (touched ? '' : ssoError);
 
@@ -202,21 +208,35 @@ export default function LoginPage() {
     setError('');
   };
 
+  const openRegister = () => {
+    setRole('teacher');
+    setError('');
+    setMode('register');
+  };
+
+  // Back from registration; a known mobile number is filled in for sign-in
+  const closeRegister = (phone) => {
+    setMode('login');
+    if (phone) setForm({ identifier: phone, password: '' });
+    setTimeout(() => document.getElementById(phone ? 'password' : 'identifier')?.focus(), 80);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setTouched(true);
     if (!form.identifier.trim() || !form.password) {
-      setError(role === 'teacher' ? 'Enter your VSK teacher code (or email / phone) and your password.' : 'Enter your email or phone and your password.');
+      setError(role === 'teacher' ? 'Enter your VSK teacher code (or email / phone) and your password.' : 'Enter your VSK username (or email / phone) and your password.');
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const user = await login(form.identifier.trim(), form.password, { allowRoles: [role] });
+      // District officers sign in on the Admin tab, with their VSK username
+      const user = await login(form.identifier.trim(), form.password, { allowRoles: role === 'admin' ? ['admin', 'district'] : [role] });
       navigate(`/${user.role}`);
     } catch (err) {
       if (err.code === 'ROLE_NOT_ALLOWED') {
-        const right = ROLES.find((r) => r.id === err.role);
+        const right = ROLES.find((r) => r.id === (err.role === 'district' ? 'admin' : err.role));
         setError(
           right?.soon
             ? `This is a ${right.label} account. ${right.label} sign-in opens soon.`
@@ -278,7 +298,7 @@ export default function LoginPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.55, duration: 0.6 }}
           >
-            Timed CTET and CGTET mock tests in Hindi and English, with a full result after every attempt.
+            समग्र शिक्षा एवं SCERT का संयुक्त प्रयास
           </motion.p>
 
           <ul className="lp-facts">
@@ -323,6 +343,14 @@ export default function LoginPage() {
             </span>
           </div>
 
+          {mode === 'register' ? (
+            <>
+              <h1 className="lp-title">नया खाता बनाएँ</h1>
+              <p className="lp-sub">VSK में खाता नहीं है? कोई बात नहीं। बस नाम, मोबाइल नंबर और पासवर्ड से पंजीकरण करें और TET की तैयारी शुरू करें।</p>
+              <RegisterPanel onExit={closeRegister} />
+            </>
+          ) : (
+          <>
           <h1 className="lp-title">Sign in</h1>
           <p className="lp-sub">Teachers and admins can sign in now.</p>
 
@@ -419,13 +447,13 @@ export default function LoginPage() {
               >
               <form onSubmit={handleSubmit} className="lp-form" noValidate>
                 <label className="lp-field">
-                  <span className="lp-label">{role === 'teacher' ? 'VSK teacher code, email or phone' : 'Email or phone'}</span>
+                  <span className="lp-label">{role === 'teacher' ? 'VSK teacher code, email or phone' : role === 'admin' ? 'VSK username, email or phone' : 'Email or phone'}</span>
                   <span className="lp-input">
                     <Mail size={17} aria-hidden="true" />
                     <input
                       id="identifier"
                       type="text"
-                      placeholder={role === 'teacher' ? 'Teacher code from VSK attendance' : 'name@example.com'}
+                      placeholder={role === 'teacher' ? 'VSK teacher code or mobile number' : role === 'admin' ? 'VSK username or name@example.com' : 'name@example.com'}
                       value={form.identifier}
                       onChange={(e) => setForm((f) => ({ ...f, identifier: e.target.value }))}
                       autoComplete="username"
@@ -484,6 +512,20 @@ export default function LoginPage() {
                 </button>
               </form>
 
+              {role === 'teacher' && (
+                <div className="rg-cta">
+                  <span className="rg-cta-or"><span>या</span></span>
+                  <button type="button" className="rg-cta-btn" onClick={openRegister} id="open-register">
+                    <span className="rg-cta-icon" aria-hidden="true"><UserPlus size={18} /></span>
+                    <span className="rg-cta-text">
+                      <strong>VSK में खाता नहीं है?</strong>
+                      <small>मोबाइल नंबर से एक मिनट में अपना खाता बनाएँ</small>
+                    </span>
+                    <span className="rg-cta-pill">Sign up <ArrowRight size={14} aria-hidden="true" /></span>
+                  </button>
+                </div>
+              )}
+
               {showDemo && (
                 <div className="lp-demo">
                   <span>
@@ -503,6 +545,8 @@ export default function LoginPage() {
               </motion.div>
             )}
           </AnimatePresence>
+          </>
+          )}
         </motion.div>
 
         <p className="lp-foot">© 2026 Shiksha Abhyas, a VSK education initiative</p>

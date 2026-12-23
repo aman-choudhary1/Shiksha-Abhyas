@@ -624,19 +624,19 @@
   gap: 10px;
   border: 0;
   border-radius: 12px;
-  background: var(--accent);
+  background: #2563EB;
   color: #FFFFFF;
   font-family: var(--font-heading);
   font-size: 1.02rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 22px -12px var(--accent);
+  box-shadow: 0 10px 22px -12px #2563EB;
   transition: background-color 0.25s ease, transform 0.15s ease, box-shadow 0.2s ease, filter 0.15s ease;
 }
-.lp-submit:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 14px 26px -12px var(--accent); }
+.lp-submit:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 14px 26px -12px #2563EB; }
 .lp-submit:active:not(:disabled) { transform: translateY(1px); }
 .lp-submit:disabled { opacity: 0.75; cursor: wait; }
-.lp-submit:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
+.lp-submit:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.4); outline-offset: 2px; }
 .lp-spin {
   width: 17px;
   height: 17px;
@@ -937,3 +937,175 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-spin { animation-duration: 1.6s; }
 }
+
+/* ── Registration for teachers without a VSK login ─────────────── */
+.rg-cta { margin-top: 18px; display: grid; gap: 14px; }
+.rg-cta-or {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--muted); font-size: 0.8rem; font-weight: 600;
+}
+.rg-cta-or::before, .rg-cta-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.rg-cta-btn {
+  width: 100%;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, #2563EB 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, #2563EB 5%, var(--paper));
+  color: #1D4ED8;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.rg-cta-btn > svg { flex-shrink: 0; }
+.rg-cta-btn strong { display: block; font-family: var(--font-heading); font-size: 0.95rem; font-weight: 700; }
+.rg-cta-btn small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.78rem; }
+.rg-cta-btn:hover { background: color-mix(in srgb, #2563EB 10%, var(--paper)); border-color: #2563EB; }
+.rg-cta-btn:active { transform: translateY(1px); }
+.rg-cta-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
+
+.rg { display: grid; gap: 18px; }
+.rg-back {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: -12px;
+  padding: 6px 10px 6px 6px;
+  border: 0; border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit; font-size: 0.86rem; font-weight: 600;
+  cursor: pointer;
+}
+.rg-back:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.rg-back:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+
+.rg-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  margin: 0; padding: 0; list-style: none;
+}
+.rg-steps li {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding-top: 10px;
+  border-top: 3px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem; font-weight: 600;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.rg-steps li.is-now { border-color: #2563EB; color: var(--text); }
+.rg-steps li.is-done { border-color: #16A34A; color: var(--text); }
+.rg-step-dot {
+  flex-shrink: 0;
+  width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--line); color: var(--muted);
+  font-size: 0.72rem; font-weight: 800;
+}
+.rg-steps li.is-now .rg-step-dot { background: #2563EB; color: #FFFFFF; }
+.rg-steps li.is-done .rg-step-dot { background: #16A34A; color: #FFFFFF; }
+.rg-step-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rg-phone .rg-cc {
+  margin-left: 42px; padding-right: 10px;
+  border-right: 1px solid var(--line);
+  color: var(--text); font-weight: 700; font-size: 0.95rem;
+}
+.lp .rg-phone input { padding-left: 10px; letter-spacing: 0.04em; }
+.rg-hint { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+
+.rg-vsk {
+  display: flex; gap: 9px; align-items: flex-start;
+  margin: 0; padding: 11px 13px;
+  border-radius: 11px;
+  background: color-mix(in srgb, #047857 8%, var(--paper));
+  color: color-mix(in srgb, #047857 75%, var(--text));
+  font-size: 0.83rem; line-height: 1.5;
+}
+.rg-vsk svg { flex-shrink: 0; margin-top: 2px; }
+
+.rg-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: color-mix(in srgb, #16A34A 9%, var(--paper));
+  color: #166534;
+  font-weight: 700; font-size: 0.95rem;
+}
+.rg-chip > span { flex: 1; min-width: 0; }
+.rg-chip small { display: block; color: var(--muted); font-size: 0.76rem; font-weight: 500; }
+.rg-chip button {
+  padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--paper); color: #1D4ED8;
+  font: inherit; font-size: 0.8rem; font-weight: 700;
+  cursor: pointer;
+}
+.rg-chip button:hover { border-color: #2563EB; }
+
+.rg-result {
+  --tone: #16A34A;
+  display: grid; justify-items: center; gap: 8px;
+  padding: 22px 18px 18px;
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, var(--line));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tone) 6%, var(--paper));
+  text-align: center;
+}
+.rg-result.tone-wait { --tone: #D97706; }
+.rg-result.tone-bad { --tone: #DC2626; }
+.rg-result-icon {
+  width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 15%, var(--paper));
+  color: var(--tone);
+}
+.rg-result h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800;
+  color: var(--text);
+}
+.rg-result p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+.rg-result .rg-result-phone { color: var(--text); font-weight: 700; letter-spacing: 0.03em; }
+.rg-result .lp-submit { width: 100%; margin-top: 10px; }
+.rg-link {
+  border: 0; background: transparent;
+  color: #1D4ED8;
+  font: inherit; font-size: 0.86rem; font-weight: 600;
+  cursor: pointer; padding: 6px;
+}
+.rg-link:hover { text-decoration: underline; }
+
+@media (max-width: 520px) {
+  .rg-step-label { font-size: 0.7rem; }
+  .rg-cta-btn small { display: none; }
+}
+
+/* Sign-up option: icon tile, two lines, a pill that says what happens */
+.rg-cta-btn { padding: 12px 12px 12px 12px; }
+.rg-cta-icon {
+  flex-shrink: 0;
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2563EB, #60A5FA);
+  color: #FFFFFF;
+  box-shadow: 0 8px 16px -10px #2563EB;
+}
+.rg-cta-text { flex: 1; min-width: 0; }
+.rg-cta-btn .rg-cta-text strong { color: var(--text); }
+.rg-cta-pill {
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-family: var(--font-heading);
+  font-size: 0.82rem; font-weight: 700;
+  transition: gap 0.15s ease, filter 0.15s ease;
+}
+.rg-cta-btn:hover .rg-cta-pill { gap: 8px; filter: brightness(1.08); }
+@media (max-width: 520px) {
+  .rg-cta-btn small { display: block; }
+  .rg-cta-pill { padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .rg-cta-pill { transition: none; } }

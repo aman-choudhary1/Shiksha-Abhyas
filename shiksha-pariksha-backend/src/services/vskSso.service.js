@@ -10,9 +10,13 @@
  *   2. Browser sign-in: the frontend picks up a one-time `code` from
  *      <att>/auth/sso/authorize and this backend redeems it at POST <att>/auth/sso/exchange.
  *
- * Only VSK teachers (head masters included) get in, always as role `teacher`. Officers and
- * other system users are refused; admins use their local Shiksha Abhyas account.
- * Each VSK teacher is kept as one users row keyed by sso_sub, so every existing table keeps
+ * Who gets in, and as what:
+ *   - Every staff login (Teacher, headMaster, nonTeaching; any staff group: regular, SAGES, guest,
+ *     Nagar Nigam, other) -> role `teacher`: they take the tests.
+ *   - Developer, stateAdmin -> `admin`; districtAdmin, districtProgrammer, DEO -> `district`
+ *     (test reports of their own district only). See OFFICER_ROLE.
+ *   - Any other VSK role (block, DDO, DMC ...) is refused.
+ * Each VSK person is kept as one users row keyed by sso_sub, so every existing table keeps
  * working on users.id.
  */
 const db = require('../config/db');
@@ -78,33 +82,68 @@ function claimsOf(token) {
   }
 }
 
-// VSK answer -> { sub, loginId, name, udise }. Teachers only.
-function teacherFrom(data) {
+// VSK role -> Shiksha Abhyas role for dashboard accounts. Change the list here to widen it.
+const OFFICER_ROLE = {
+  Developer: 'admin', stateAdmin: 'admin',
+  districtAdmin: 'district', districtProgrammer: 'district', DEO: 'district',
+};
+
+// VSK answer -> { sub, role, loginId, name, udise, vskRole, staffGroup, school, district }.
+function identityFrom(data) {
   const claims = claimsOf(data.token);
+
   const t = data.teacher || (data.identity_type === 'teacher' || claims.teacher_code ? claims : null);
-  if (!t || !t.teacher_code) {
-    throw new SsoError(403, 'Shiksha Abhyas is open to teachers only. Officers can use their Shiksha Abhyas account.', 'SA_ROLE_NOT_SUPPORTED');
+  if (t && t.teacher_code) {
+    return {
+      sub: `teacher:${t.teacher_code}`,
+      role: 'teacher',
+      loginId: String(t.teacher_code),
+      name: t.teacher_name || null,
+      udise: t.udise_cd ? String(t.udise_cd) : null,
+      vskRole: t.role || null,
+      staffGroup: t.staff_group || null,
+      school: t.school_name || null,
+      district: t.district_cd != null ? String(t.district_cd) : null,
+    };
+  }
+
+  const u = data.user || (data.identity_type === 'system_user' ? claims : null);
+  const id = u && (u.id ?? u.system_user_id);
+  if (!id) throw new SsoError(502, 'VSK sign-in failed. Please try again.', 'VSK_ERROR');
+  const role = OFFICER_ROLE[u.role];
+  if (!role) {
+    throw new SsoError(403, 'This VSK account cannot use Shiksha Abhyas. Teachers, Developer, State and District logins can.', 'SA_ROLE_NOT_SUPPORTED');
+  }
+  let district = null;
+  if (role === 'district') {
+    district = String(u.scope_value ?? '');
+    if (u.scope_type !== 'district' || !/^\d+$/.test(district)) {
+      throw new SsoError(403, 'Your VSK account is not linked to a district.', 'SA_SCOPE_MISSING');
+    }
   }
   return {
-    sub: `teacher:${t.teacher_code}`,
-    loginId: String(t.teacher_code),
-    name: t.teacher_name || null,
-    udise: t.udise_cd ? String(t.udise_cd) : null,
+    sub: `sysuser:${id}`, role, loginId: String(u.username || id), name: u.full_name || null,
+    udise: null, vskRole: u.role, staffGroup: null, school: null, district,
   };
 }
 
-// Creates or refreshes the users row for this VSK teacher. is_active stays our own switch.
-async function provision(teacher) {
+// Creates or refreshes the users row for this VSK person. is_active stays our own switch.
+async function provision(who) {
   const res = await db.query(
-    `INSERT INTO users (full_name, password_hash, role, sso_sub, sso_login, udise_code)
-     VALUES ($1, '!vsk-sso', 'teacher', $2, $3, $4)
+    `INSERT INTO users (full_name, password_hash, role, sso_sub, sso_login, udise_code, vsk_role, staff_group, school_name, district_cd)
+     VALUES ($1, '!vsk-sso', $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (sso_sub) DO UPDATE SET
-       full_name  = COALESCE($5, users.full_name),
-       sso_login  = EXCLUDED.sso_login,
-       udise_code = EXCLUDED.udise_code,
-       updated_at = NOW()
+       full_name   = COALESCE($10, users.full_name),
+       role        = EXCLUDED.role,
+       sso_login   = EXCLUDED.sso_login,
+       udise_code  = EXCLUDED.udise_code,
+       vsk_role    = EXCLUDED.vsk_role,
+       staff_group = EXCLUDED.staff_group,
+       school_name = EXCLUDED.school_name,
+       district_cd = EXCLUDED.district_cd,
+       updated_at  = NOW()
      RETURNING id, full_name, email, phone, role, is_active`,
-    [teacher.name || `Teacher ${teacher.loginId}`, teacher.sub, teacher.loginId, teacher.udise, teacher.name]
+    [who.name || `VSK ${who.loginId}`, who.role, who.sub, who.loginId, who.udise, who.vskRole, who.staffGroup, who.school, who.district, who.name]
   );
   const user = res.rows[0];
   if (!user.is_active) throw new SsoError(403, 'Account is inactive. Contact administrator.', 'SA_ACCOUNT_INACTIVE');
@@ -115,7 +154,7 @@ async function provision(teacher) {
 async function loginWithPassword(loginId, password, ip) {
   const { status, data } = await post('/auth/login', { teacher_code: loginId, password, client_id: CLIENT_ID }, ip);
   if (status !== 200 || !data.token) throw upstreamError(status, data);
-  const user = await provision(teacherFrom(data));
+  const user = await provision(identityFrom(data));
   return { user, bindCode: data.sso_bind_code || null };
 }
 
@@ -124,7 +163,7 @@ async function loginWithCode(code, ip) {
   const { status, data } = await post('/auth/sso/exchange', { client_id: CLIENT_ID, code }, ip);
   if (status === 401) throw new SsoError(401, 'Your VSK sign-in has expired. Please sign in again.', 'SSO_CODE_INVALID');
   if (status !== 200 || !data.token) throw upstreamError(status, data);
-  return { user: await provision(teacherFrom(data)) };
+  return { user: await provision(identityFrom(data)) };
 }
 
 module.exports = { configured, loginWithPassword, loginWithCode, SsoError, CLIENT_ID };
