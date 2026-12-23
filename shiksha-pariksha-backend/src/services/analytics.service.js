@@ -9,6 +9,8 @@ const db = require('../config/db');
  *   subject_id  tests of one subject
  *   test_id     one test
  *   district    VSK district code: only learners of that district (a district login is pinned to its own)
+ *   parts       comma list of the parts to work out (summary,series,...); default all. TV mode asks
+ *               only for what it shows.
  * Admin and district officer accounts are never counted as learners.
  *
  * Every query starts with the same CTE `p`, so the nine parameters always have a type
@@ -20,6 +22,8 @@ const TZ = 'Asia/Kolkata';
 const ROLES = ['teacher', 'student', 'parent', 'student_plus'];
 const DAY = 86400000;
 const MAX_DAYS = 3 * 366;
+const PARTS = ['summary', 'series', 'roles', 'heatmap', 'devices', 'methods', 'scoreBands', 'tests',
+  'subjects', 'weakTopics', 'hardest', 'learners', 'schools', 'recent', 'options'];
 
 const P = `p AS (
   SELECT $1::timestamptz, $2::timestamptz, $3::text, $4::bigint, $5::bigint, $6::timestamptz, $7::timestamptz, $8::text, $9::text
@@ -75,6 +79,9 @@ function parseFilters(q = {}) {
   const district = q.district === undefined || q.district === null || q.district === '' ? null : String(q.district).trim();
   if (district !== null && !/^\d{1,10}$/.test(district)) throw fail('district must be a VSK district code');
 
+  const asked = String(q.parts || '').split(',').map((x) => x.trim());
+  const parts = PARTS.filter((x) => asked.includes(x));
+
   const role = q.role ? String(q.role) : null;
   if (role && !ROLES.includes(role)) throw fail(`role must be one of ${ROLES.join(', ')}`);
 
@@ -84,6 +91,7 @@ function parseFilters(q = {}) {
   const bucket = days === 1 ? 'hour' : days <= 92 ? 'day' : days <= 400 ? 'week' : 'month';
   return {
     from, to, days, role, bucket, district,
+    parts: parts.length ? parts : PARTS,
     subjectId: toId(q.subject_id),
     testId: toId(q.test_id),
     params: [
@@ -112,45 +120,9 @@ function cached(key, ttlMs, make) {
 const MINUTE = 60000;
 
 class AnalyticsService {
-  /** query.only = 'series' gives just the trend line, for charts with their own range */
-  static async overview(query = {}) {
+  static async overview(query) {
     const f = parseFilters(query);
-    const key = JSON.stringify(f.params);
-    const seriesOnly = query.only === 'series';
-    return cached(`${seriesOnly ? 'series' : 'all'}${key}`, MINUTE, async () => {
-      const run = (sql) => db.reportQuery(sql, f.params).then((r) => r.rows);
-      if (seriesOnly) return { series: await AnalyticsService.series(run) };
-      // Reads every answer in the range, by far the heaviest part, and moves slowly
-      const answers = cached(`answers${key}`, 10 * MINUTE, () => AnalyticsService.answers(run));
-      return AnalyticsService.build(f, run, answers);
-    });
-  }
-
-  /** One row per hour, day, week or month of the range */
-  static series(run) {
-    return run(`WITH ${P}, ${LU}, ${AT},
-      b AS (
-        SELECT gs AS t FROM
-          generate_series(date_trunc($8, ${LOCAL('$1')}), ${LOCAL('$2')} - interval '1 second', ('1 ' || $8)::interval) gs
-      ),
-      li AS (SELECT date_trunc($8, ${LOCAL('le.created_at')}) AS t, COUNT(*) AS n, COUNT(DISTINCT le.user_id) AS u
-               FROM login_events le JOIN lu ON lu.id = le.user_id WHERE ${IN('le.created_at')} GROUP BY 1),
-      su AS (SELECT date_trunc($8, ${LOCAL('tx.submitted_at')}) AS t, COUNT(*) AS n, COUNT(DISTINCT tx.user_id) AS u,
-                    AVG(tx.percentage) AS avg
-               FROM tx WHERE ${DONE} AND ${IN('tx.submitted_at')} GROUP BY 1),
-      nu AS (SELECT date_trunc($8, ${LOCAL('lu.created_at')}) AS t, COUNT(*) AS n
-               FROM lu WHERE ${IN('lu.created_at')} GROUP BY 1),
-      pr AS (SELECT date_trunc($8, ${LOCAL('pa.answered_at')}) AS t, COUNT(*) AS n
-               FROM practice_answers pa JOIN lu ON lu.id = pa.user_id WHERE ${IN('pa.answered_at')} GROUP BY 1)
-      SELECT to_char(b.t, 'YYYY-MM-DD"T"HH24:MI') AS t,
-             COALESCE(li.n, 0)::int AS logins, COALESCE(li.u, 0)::int AS login_users,
-             COALESCE(su.n, 0)::int AS submitted, COALESCE(su.u, 0)::int AS takers,
-             ROUND(su.avg, 1)::float AS avg_score,
-             COALESCE(nu.n, 0)::int AS new_users, COALESCE(pr.n, 0)::int AS practice
-        FROM b
-     LEFT JOIN li ON li.t = b.t LEFT JOIN su ON su.t = b.t
-     LEFT JOIN nu ON nu.t = b.t LEFT JOIN pr ON pr.t = b.t
-       ORDER BY b.t`);
+    return cached(JSON.stringify([f.params, f.parts]), MINUTE, () => AnalyticsService.compute(f));
   }
 
   /** From the answers in submitted tests: accuracy by subject, weakest topics, and the questions most people get wrong */
@@ -205,13 +177,16 @@ class AnalyticsService {
     };
   }
 
-  static async build(f, run, answersPromise) {
+  static async compute(f) {
+    const want = (...names) => names.some((n) => f.parts.includes(n));
+    const query = (sql) => db.reportQuery(sql, f.params).then((r) => r.rows);
+    const run = (name, sql) => (want(name) ? query(sql) : []);
     const [
-      [summary], series, roles, heat, devices, methods, bands, tests, { subjects, topics, hardest },
+      [summary = {}], series, roles, heat, devices, methods, bands, tests, { subjects, topics, hardest },
       learners, schools, recent, options,
     ] = await Promise.all([
       // Headline numbers, with the previous period of the same length for comparison
-      run(`WITH ${P}, ${LU}, ${AT},
+      run('summary', `WITH ${P}, ${LU}, ${AT},
         act AS (
           SELECT user_id, created_at AS t FROM login_events WHERE ${BOTH('created_at')} AND user_id IN (SELECT id FROM lu)
           UNION ALL SELECT id, last_login_at FROM lu WHERE ${BOTH('last_login_at')}
@@ -268,10 +243,33 @@ class AnalyticsService {
           (SELECT MIN(created_at) FROM login_events)                         AS tracking_since
           FROM a, u, l, x, pa`),
 
-      AnalyticsService.series(run),
+      // One row per hour, day, week or month of the range
+      run('series', `WITH ${P}, ${LU}, ${AT},
+        b AS (
+          SELECT gs AS t FROM
+            generate_series(date_trunc($8, ${LOCAL('$1')}), ${LOCAL('$2')} - interval '1 second', ('1 ' || $8)::interval) gs
+        ),
+        li AS (SELECT date_trunc($8, ${LOCAL('le.created_at')}) AS t, COUNT(*) AS n, COUNT(DISTINCT le.user_id) AS u
+                 FROM login_events le JOIN lu ON lu.id = le.user_id WHERE ${IN('le.created_at')} GROUP BY 1),
+        su AS (SELECT date_trunc($8, ${LOCAL('tx.submitted_at')}) AS t, COUNT(*) AS n, COUNT(DISTINCT tx.user_id) AS u,
+                      AVG(tx.percentage) AS avg
+                 FROM tx WHERE ${DONE} AND ${IN('tx.submitted_at')} GROUP BY 1),
+        nu AS (SELECT date_trunc($8, ${LOCAL('lu.created_at')}) AS t, COUNT(*) AS n
+                 FROM lu WHERE ${IN('lu.created_at')} GROUP BY 1),
+        pr AS (SELECT date_trunc($8, ${LOCAL('pa.answered_at')}) AS t, COUNT(*) AS n
+                 FROM practice_answers pa JOIN lu ON lu.id = pa.user_id WHERE ${IN('pa.answered_at')} GROUP BY 1)
+        SELECT to_char(b.t, 'YYYY-MM-DD"T"HH24:MI') AS t,
+               COALESCE(li.n, 0)::int AS logins, COALESCE(li.u, 0)::int AS login_users,
+               COALESCE(su.n, 0)::int AS submitted, COALESCE(su.u, 0)::int AS takers,
+               ROUND(su.avg, 1)::float AS avg_score,
+               COALESCE(nu.n, 0)::int AS new_users, COALESCE(pr.n, 0)::int AS practice
+          FROM b
+       LEFT JOIN li ON li.t = b.t LEFT JOIN su ON su.t = b.t
+       LEFT JOIN nu ON nu.t = b.t LEFT JOIN pr ON pr.t = b.t
+         ORDER BY b.t`),
 
       // Every learner role side by side
-      run(`WITH ${P}, ${LU}, ${AT},
+      run('roles', `WITH ${P}, ${LU}, ${AT},
         r AS (SELECT role, COUNT(*)::int AS registered,
                      COUNT(*) FILTER (WHERE ${IN('created_at')})::int AS new_users,
                      COUNT(*) FILTER (WHERE last_login_at IS NULL)::int AS never_logged_in,
@@ -288,7 +286,7 @@ class AnalyticsService {
          ORDER BY registered DESC`),
 
       // When people use the portal: weekday x hour, India time
-      run(`WITH ${P}, ${LU}, ${AT},
+      run('heatmap', `WITH ${P}, ${LU}, ${AT},
         ev AS (
           SELECT le.created_at AS t FROM login_events le JOIN lu ON lu.id = le.user_id
           UNION ALL SELECT started_at FROM tx
@@ -297,19 +295,19 @@ class AnalyticsService {
           FROM ev WHERE ${IN('t')}
          GROUP BY 1, 2`),
 
-      run(`WITH ${P}, ${LU}
+      run('devices', `WITH ${P}, ${LU}
         SELECT le.device AS key, COUNT(*)::int AS n FROM login_events le JOIN lu ON lu.id = le.user_id
          WHERE ${IN('le.created_at')} GROUP BY 1 ORDER BY n DESC`),
-      run(`WITH ${P}, ${LU}
+      run('methods', `WITH ${P}, ${LU}
         SELECT le.method AS key, COUNT(*)::int AS n FROM login_events le JOIN lu ON lu.id = le.user_id
          WHERE ${IN('le.created_at')} GROUP BY 1 ORDER BY n DESC`),
 
-      run(`WITH ${P}, ${LU}, ${AT}
+      run('scoreBands', `WITH ${P}, ${LU}, ${AT}
         SELECT LEAST(GREATEST(FLOOR(percentage / 10), 0), 9)::int AS band, COUNT(*)::int AS n
           FROM tx WHERE ${DONE} AND ${IN('tx.submitted_at')} AND percentage IS NOT NULL GROUP BY 1`),
 
       // Test by test
-      run(`WITH ${P}, ${LU}, ${AT}
+      run('tests', `WITH ${P}, ${LU}, ${AT}
         SELECT pt.id, pt.title, s.name AS subject, pt.is_published, pt.duration_mins, pt.target_role,
                (SELECT COUNT(*) FROM test_questions tq WHERE tq.test_id = pt.id)::int AS questions,
                COUNT(tx.id) FILTER (WHERE ${IN('tx.started_at')})::int AS started,
@@ -328,10 +326,13 @@ class AnalyticsService {
          ORDER BY submitted DESC, started DESC, pt.created_at DESC
          LIMIT 60`),
 
-      answersPromise,
+      // Reads every answer in the range, by far the heaviest part, and moves slowly
+      want('subjects', 'weakTopics', 'hardest')
+        ? cached(`answers${JSON.stringify(f.params)}`, 10 * MINUTE, () => AnalyticsService.answers(query))
+        : { subjects: [], topics: [], hardest: [] },
 
       // Learners with the most tests in the range
-      run(`WITH ${P}, ${LU}, ${AT}
+      run('learners', `WITH ${P}, ${LU}, ${AT}
         SELECT u.id, u.full_name, u.role, COUNT(*)::int AS submitted,
                ROUND(AVG(tx.percentage), 1)::float AS avg_score, MAX(tx.percentage)::float AS best,
                MAX(tx.submitted_at) AS last_submitted
@@ -342,7 +343,7 @@ class AnalyticsService {
          LIMIT 10`),
 
       // Teachers by school (UDISE code from VSK)
-      run(`WITH ${P}, ${LU}, ${AT},
+      run('schools', `WITH ${P}, ${LU}, ${AT},
         t AS (SELECT lu.udise_code, COUNT(*)::int AS submitted, ROUND(AVG(tx.percentage), 1)::float AS avg_score
                 FROM tx JOIN lu ON lu.id = tx.user_id WHERE ${DONE} AND ${IN('tx.submitted_at')} GROUP BY lu.udise_code),
         c AS (SELECT udise_code, COUNT(*)::int AS teachers, COUNT(*) FILTER (WHERE ${ACTIVE})::int AS active
@@ -353,7 +354,7 @@ class AnalyticsService {
          LIMIT 10`),
 
       // Latest sign-ins, submissions and new accounts
-      run(`WITH ${P}, ${LU}, ${AT}
+      run('recent', `WITH ${P}, ${LU}, ${AT}
         (SELECT 'login' AS kind, le.created_at AS ts, u.full_name, u.role, le.method AS detail, NULL::float AS score
            FROM login_events le JOIN lu u ON u.id = le.user_id WHERE ${IN('le.created_at')}
           ORDER BY le.created_at DESC LIMIT 12)
@@ -367,7 +368,7 @@ class AnalyticsService {
         ORDER BY ts DESC LIMIT 14`),
 
       // Choices for the filter bar
-      db.reportQuery(`SELECT
+      !want('options') ? { subjects: [], tests: [], roles: [] } : db.reportQuery(`SELECT
         (SELECT COALESCE(json_agg(x ORDER BY x.name), '[]') FROM (
            SELECT s.id, s.name FROM subjects s WHERE EXISTS (SELECT 1 FROM practice_tests pt WHERE pt.subject_id = s.id)) x) AS subjects,
         (SELECT COALESCE(json_agg(x ORDER BY x.title), '[]') FROM (

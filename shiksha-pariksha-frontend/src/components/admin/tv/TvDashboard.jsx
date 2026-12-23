@@ -5,12 +5,19 @@ import {
   Activity, ClipboardCheck, Clock, Gauge, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
   Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, BarChart3,
 } from 'lucide-react';
-import api, { REPORT_TIMEOUT } from '../../../services/api';
+import api from '../../../services/api';
 import cgLogo from '../../../assets/cglogo.png';
 import { CountUp, bucketLabel, fmt } from '../analytics/AnalyticsCharts';
 import './tv.css';
 
 const REFRESH_SEC = 60;
+const RETRY_SEC = 15;
+// A busy server can take a while: wait longer than the usual 15 s before giving up
+const TV_TIMEOUT_MS = 45000;
+// Ask only for the parts the TV shows; the heavy answer-by-answer parts are skipped
+const TODAY_PARTS = 'summary,series';
+const MONTH_PARTS = 'summary,series,roles,devices,tests,subjects,learners,recent';
+const TREND_PARTS = 'series';
 const SPOT_SEC = 14;
 const ROLE_NAMES = { teacher: 'Teachers', student: 'Students', parent: 'Parents', student_plus: 'Student Plus' };
 const ROLE_COLORS = { teacher: '#34D399', student: '#818CF8', parent: '#FB923C', student_plus: '#C084FC' };
@@ -340,18 +347,24 @@ export default function TvDashboard() {
   const [trend, setTrend] = useState(null);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState(null);
+  const updatedRef = useRef(null);
+  useEffect(() => { updatedRef.current = updated; }, [updated]);
   const [left, setLeft] = useState(REFRESH_SEC);
   const [spot, setSpot] = useState(0);
   const [full, setFull] = useState(() => !!document.fullscreenElement);
   const paused = useRef(false);
 
+  const busy = useRef(false);
   const load = useCallback(() => {
+    if (busy.current) return Promise.resolve();
+    busy.current = true;
     const d = todayIst();
+    const get = (from, parts) => api.get('/admin/analytics', { params: { from, to: d, parts }, timeout: TV_TIMEOUT_MS });
     return Promise.all([
-      api.get('/admin/analytics', { params: { from: d, to: d }, timeout: REPORT_TIMEOUT }),
-      api.get('/admin/analytics', { params: { from: shiftDate(d, -29), to: d }, timeout: REPORT_TIMEOUT }),
+      get(d, TODAY_PARTS),
+      get(shiftDate(d, -29), MONTH_PARTS),
       // The 30-day call already has the 30-day trend; other ranges need their own
-      trendDays === 30 ? null : api.get('/admin/analytics', { params: { from: shiftDate(d, -(trendDays - 1)), to: d, only: 'series' }, timeout: REPORT_TIMEOUT }),
+      trendDays === 30 ? null : get(shiftDate(d, -(trendDays - 1)), TREND_PARTS),
     ])
       .then(([a, b, c]) => {
         setToday(a.data.data);
@@ -359,9 +372,17 @@ export default function TvDashboard() {
         setTrend({ days: trendDays, series: (c || b).data.data.series || [] });
         setUpdated(new Date());
         setError('');
+        setLeft(REFRESH_SEC);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not reach the server. Retrying…'))
-      .finally(() => setLeft(REFRESH_SEC));
+      .catch((err) => {
+        // Keep the last numbers on screen and try again soon
+        const at = updatedRef.current;
+        setError(err.response?.data?.message || (at
+          ? `Could not update. Showing numbers from ${at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}, trying again…`
+          : 'Could not reach the server. Trying again…'));
+        setLeft(RETRY_SEC);
+      })
+      .finally(() => { busy.current = false; });
   }, [trendDays]);
 
   useEffect(() => { load(); }, [load]);

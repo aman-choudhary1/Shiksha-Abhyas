@@ -105,7 +105,7 @@ router.get('/dashboard', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /admin/analytics?from=&to=&role=&subject_id=&test_id=&only=series — sign-ins, activity and results
+// GET /admin/analytics?from=&to=&role=&subject_id=&test_id=&parts= — sign-ins, activity and results
 router.get('/analytics', async (req, res, next) => {
   try {
     return ApiResponse.success(res, await AnalyticsService.overview(req.query), 'Analytics fetched');

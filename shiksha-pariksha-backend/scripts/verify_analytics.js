@@ -62,8 +62,9 @@ async function main() {
   const d5 = await Analytics.overview({ district: '5' });
   assert.deepStrictEqual(pick(d5.summary, ['registered', 'submitted', 'takers']), { registered: 3, submitted: 2, takers: 2 });
 
-  const trend = await Analytics.overview({ only: 'series' });
-  assert.deepStrictEqual(trend, { series: all.series });
+  // TV mode asks for some parts only: the same numbers, and the rest is left empty
+  const some = await Analytics.overview({ parts: 'subjects,series' });
+  assert.deepStrictEqual([some.series, some.subjects, some.tests, some.options.tests], [all.series, all.subjects, [], []]);
 
   // Two requests at the same time, and one right after, share a single run
   const real = db.reportQuery;
