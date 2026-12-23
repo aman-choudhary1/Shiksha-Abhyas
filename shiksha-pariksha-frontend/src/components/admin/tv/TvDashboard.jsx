@@ -5,7 +5,7 @@ import {
   Activity, ClipboardCheck, Clock, Gauge, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
   Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, BarChart3,
 } from 'lucide-react';
-import api from '../../../services/api';
+import api, { REPORT_TIMEOUT } from '../../../services/api';
 import cgLogo from '../../../assets/cglogo.png';
 import { CountUp, bucketLabel, fmt } from '../analytics/AnalyticsCharts';
 import './tv.css';
@@ -348,10 +348,10 @@ export default function TvDashboard() {
   const load = useCallback(() => {
     const d = todayIst();
     return Promise.all([
-      api.get('/admin/analytics', { params: { from: d, to: d } }),
-      api.get('/admin/analytics', { params: { from: shiftDate(d, -29), to: d } }),
+      api.get('/admin/analytics', { params: { from: d, to: d }, timeout: REPORT_TIMEOUT }),
+      api.get('/admin/analytics', { params: { from: shiftDate(d, -29), to: d }, timeout: REPORT_TIMEOUT }),
       // The 30-day call already has the 30-day trend; other ranges need their own
-      trendDays === 30 ? null : api.get('/admin/analytics', { params: { from: shiftDate(d, -(trendDays - 1)), to: d } }),
+      trendDays === 30 ? null : api.get('/admin/analytics', { params: { from: shiftDate(d, -(trendDays - 1)), to: d, only: 'series' }, timeout: REPORT_TIMEOUT }),
     ])
       .then(([a, b, c]) => {
         setToday(a.data.data);

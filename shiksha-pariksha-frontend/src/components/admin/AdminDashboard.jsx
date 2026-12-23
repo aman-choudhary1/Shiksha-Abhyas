@@ -5,7 +5,7 @@ import {
   Download, FileSpreadsheet, Filter, Flag, Gauge, GraduationCap, HelpCircle, Languages, LogIn, Monitor,
   PlusCircle, RefreshCw, RotateCcw, School, Target, Trophy, Tv, UploadCloud, UserPlus, Users, Zap,
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { REPORT_TIMEOUT } from '../../services/api';
 import { BarList, ColumnChart, SegmentBar } from '../ui/Charts';
 import { Panel, SkeletonList } from '../ui/Layout';
 import { timeAgo } from '../../utils/format';
@@ -91,7 +91,7 @@ export default function AdminDashboard({ scope = 'admin' }) {
 
   const load = useCallback(() => {
     setLoading(true);
-    return api.get(isDistrict ? '/reports/analytics' : '/admin/analytics', { params: query })
+    return api.get(isDistrict ? '/reports/analytics' : '/admin/analytics', { params: query, timeout: REPORT_TIMEOUT })
       .then((r) => { setData(r.data.data); setError(''); setUpdated(new Date()); })
       .catch((err) => setError(err.response?.data?.message || 'Could not load the dashboard. Check that the server is running and try again.'))
       .finally(() => setLoading(false));

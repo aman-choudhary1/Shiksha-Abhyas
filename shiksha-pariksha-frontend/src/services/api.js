@@ -62,4 +62,7 @@ api.interceptors.response.use(
   }
 );
 
+// Reports over a long range can take longer than the default timeout on a busy server
+export const REPORT_TIMEOUT = 45000;
+
 export default api;
