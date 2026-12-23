@@ -17,6 +17,7 @@ import useResultDownload from './exam/useResultDownload';
 import { ReportStatus, issueLabel, useMyReports } from './exam/ReportQuestion';
 import Bilingual from './exam/QuestionText';
 import './Results.css';
+import { scoreTotal, skipNote, skippedSubject } from '../../utils/fairScore';
 
 const SORTS = [
   { id: 'new', label: 'Newest first' },
@@ -94,7 +95,7 @@ export default function MyResults({ role = 'student' }) {
     const rows = visible.map((r) => {
       const skipped = Math.max(0, (r.question_count || 0) - (r.correct_count || 0) - (r.wrong_count || 0));
       return [
-        r.title, r.subject_name || 'Mixed subjects', r.attempt_no || 1, r.score, r.total_marks,
+        r.title, r.subject_name || 'Mixed subjects', r.attempt_no || 1, r.score, scoreTotal(r),
         Math.round(parseFloat(r.percentage) || 0), r.correct_count ?? '', r.wrong_count ?? '', skipped,
         formatDuration(r.time_taken_sec), formatDate(r.submitted_at, true),
       ];
@@ -228,7 +229,7 @@ export default function MyResults({ role = 'student' }) {
                             <span className="is-correct">{r.correct_count || 0} correct</span>
                             <span className="is-wrong">{r.wrong_count || 0} wrong</span>
                             <span>{skipped} skipped</span>
-                            <strong>{r.score}/{r.total_marks} marks</strong>
+                            <strong title={skipNote(r) || undefined}>{r.score}/{scoreTotal(r)} marks{skippedSubject(r) ? ` · ${skippedSubject(r)} not counted` : ''}</strong>
                           </div>
                         </>
                       )}

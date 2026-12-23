@@ -83,7 +83,9 @@ router.get('/summary', async (req, res, next) => {
 
 const ROW_SQL = `ta.id, ta.test_id, pt.title AS test_title, u.full_name, u.sso_login AS login_id, u.vsk_role, u.staff_group,
                  u.school_name, u.udise_code, u.district_cd,
-                 ta.score, ta.total_marks, ta.percentage::float AS percentage, ta.status, ta.time_taken_sec, ta.submitted_at`;
+                 ta.score, ta.total_marks, ta.percentage::float AS percentage, ta.status, ta.time_taken_sec, ta.submitted_at,
+                 ta.counted_marks, ta.raw_percentage::float AS raw_percentage,
+                 (SELECT name FROM subjects WHERE id = ta.skipped_subject_id) AS skipped_subject`;
 
 // GET /api/reports/attempts?page&limit — one row per submitted attempt, newest first
 router.get('/attempts', async (req, res, next) => {
@@ -123,6 +125,8 @@ router.get('/attempts/export', async (req, res, next) => {
       { header: 'Score', key: 'score', width: 8 },
       { header: 'Out of', key: 'total_marks', width: 8 },
       { header: 'Percentage', key: 'percentage', width: 11 },
+      { header: 'Subject not attempted', key: 'skipped_subject', width: 20 },
+      { header: 'Whole paper %', key: 'raw_percentage', width: 13 },
       { header: 'Status', key: 'status', width: 12 },
       { header: 'Time taken (min)', key: 'minutes', width: 15 },
       { header: 'Submitted (IST)', key: 'submitted', width: 20 },
@@ -132,6 +136,7 @@ router.get('/attempts/export', async (req, res, next) => {
     for (const r of rows) {
       ws.addRow({
         ...r,
+        total_marks: r.skipped_subject ? r.counted_marks : r.total_marks,
         minutes: r.time_taken_sec == null ? null : Math.round(r.time_taken_sec / 6) / 10,
         submitted: r.submitted_at ? new Date(r.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '',
       });
