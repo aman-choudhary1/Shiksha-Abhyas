@@ -157,42 +157,40 @@ class AttemptService {
       throw err;
     }
 
-    // Calculate score
-    const scoreRes = await db.query(
-      `SELECT
-         SUM(CASE WHEN aa.is_correct THEN tq.marks ELSE 0 END) AS score,
-         COUNT(aa.id) AS answered_count
-         FROM attempt_answers aa
-         JOIN test_questions tq ON tq.question_id = aa.question_id
-            AND tq.test_id = $1
-        WHERE aa.attempt_id = $2`,
-      [attempt.test_id, attemptId]
-    );
-
-    const score     = parseInt(scoreRes.rows[0]?.score || 0, 10);
     const timeTaken = Math.floor((Date.now() - new Date(attempt.started_at).getTime()) / 1000);
-    const percentage = attempt.total_marks > 0
-      ? parseFloat(((score / attempt.total_marks) * 100).toFixed(2))
-      : 0;
-
     await db.query(
       `UPDATE test_attempts
-          SET status = 'submitted', submitted_at = NOW(),
-              score = $1, percentage = $2, time_taken_sec = $3
-        WHERE id = $4`,
-      [score, percentage, timeTaken, attemptId]
+          SET status = 'submitted', submitted_at = NOW(), time_taken_sec = $1
+        WHERE id = $2`,
+      [timeTaken, attemptId]
     );
+    // Score, including leaving out a subject the teacher did not take (migration 020)
+    await db.query('SELECT recalc_attempt_score($1)', [attemptId]);
+    const scored = await db.query(
+      `SELECT ta.score, ta.percentage::float AS percentage, ta.raw_percentage::float AS raw_percentage,
+              ta.counted_marks, s.name AS skipped_subject,
+              (SELECT COUNT(*)::int FROM attempt_answers aa
+                WHERE aa.attempt_id = ta.id AND aa.selected_key IS NOT NULL) AS answered_count
+         FROM test_attempts ta
+    LEFT JOIN subjects s ON s.id = ta.skipped_subject_id
+        WHERE ta.id = $1`,
+      [attemptId]
+    );
+    const r = scored.rows[0] || {};
 
     // Return result with correct answers
     const review = await this._reviewRows(attemptId, attempt.test_id);
 
     return {
       attemptId,
-      score,
+      score: r.score ?? 0,
       totalMarks: attempt.total_marks,
-      percentage,
+      percentage: r.percentage ?? 0,
+      rawPercentage: r.raw_percentage ?? r.percentage ?? 0,
+      countedMarks: r.counted_marks ?? attempt.total_marks,
+      skippedSubject: r.skipped_subject || null,
       timeTakenSec: timeTaken,
-      answeredCount: parseInt(scoreRes.rows[0]?.answered_count || 0, 10),
+      answeredCount: r.answered_count ?? 0,
       review,
     };
   }
@@ -207,7 +205,7 @@ class AttemptService {
       err.statusCode = 409;
       throw err;
     }
-    const [test, review, comparison] = await Promise.all([
+    const [test, review, comparison, skipped] = await Promise.all([
       db.query(
         `SELECT pt.title, pt.duration_mins, s.name AS subject_name
            FROM practice_tests pt LEFT JOIN subjects s ON s.id = pt.subject_id
@@ -216,6 +214,7 @@ class AttemptService {
       ),
       this._reviewRows(attemptId, attempt.test_id),
       this._comparison(attempt),
+      db.query('SELECT name FROM subjects WHERE id = $1', [attempt.skipped_subject_id || 0]),
     ]);
     return {
       attempt: {
@@ -227,6 +226,9 @@ class AttemptService {
         score: attempt.score,
         total_marks: attempt.total_marks,
         percentage: attempt.percentage,
+        raw_percentage: attempt.raw_percentage ?? attempt.percentage,
+        counted_marks: attempt.counted_marks ?? attempt.total_marks,
+        skipped_subject: skipped.rows[0]?.name || null,
         time_taken_sec: attempt.time_taken_sec,
         started_at: attempt.started_at,
         submitted_at: attempt.submitted_at,
@@ -316,6 +318,8 @@ class AttemptService {
     const res = await db.query(
       `SELECT
          ta.id, ta.test_id, ta.score, ta.total_marks, ta.percentage,
+         ta.raw_percentage, ta.counted_marks,
+         (SELECT name FROM subjects WHERE id = ta.skipped_subject_id) AS skipped_subject,
          ta.time_taken_sec, ta.submitted_at, ta.status,
          pt.title, pt.duration_mins,
          s.name AS subject_name,
