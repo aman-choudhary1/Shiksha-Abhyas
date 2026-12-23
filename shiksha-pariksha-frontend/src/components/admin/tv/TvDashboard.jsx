@@ -119,8 +119,15 @@ function niceTop(v) {
   return step * pow;
 }
 
-/* 30-day trend: two areas on one scale */
-function TrendArea({ data, lines }) {
+/* Trend over the chosen range: two areas on one scale */
+const TREND_RANGES = [7, 30, 90];
+const TREND_KEY = 'sp:tv-trend-days';
+const savedTrendDays = () => {
+  const v = Number(localStorage.getItem(TREND_KEY));
+  return TREND_RANGES.includes(v) ? v : 30;
+};
+
+function TrendArea({ data, lines, days }) {
   const W = 1000;
   const H = 300;
   const pad = { l: 44, r: 16, t: 14, b: 30 };
@@ -130,7 +137,7 @@ function TrendArea({ data, lines }) {
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
   const labelEvery = Math.ceil(data.length / 7);
   return (
-    <svg className="tv-trend" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Last 30 days: people signed in and tests submitted per day">
+    <svg className="tv-trend" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Last ${days} days: people signed in and tests submitted per day`}>
       <defs>
         {lines.map((l) => (
           <linearGradient key={l.key} id={`tvg-${l.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -329,6 +336,8 @@ export default function TvDashboard() {
 
   const [today, setToday] = useState(null);
   const [month, setMonth] = useState(null);
+  const [trendDays, setTrendDays] = useState(savedTrendDays);
+  const [trend, setTrend] = useState(null);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState(null);
   const [left, setLeft] = useState(REFRESH_SEC);
@@ -341,11 +350,19 @@ export default function TvDashboard() {
     return Promise.all([
       api.get('/admin/analytics', { params: { from: d, to: d } }),
       api.get('/admin/analytics', { params: { from: shiftDate(d, -29), to: d } }),
+      // The 30-day call already has the 30-day trend; other ranges need their own
+      trendDays === 30 ? null : api.get('/admin/analytics', { params: { from: shiftDate(d, -(trendDays - 1)), to: d } }),
     ])
-      .then(([a, b]) => { setToday(a.data.data); setMonth(b.data.data); setUpdated(new Date()); setError(''); })
+      .then(([a, b, c]) => {
+        setToday(a.data.data);
+        setMonth(b.data.data);
+        setTrend({ days: trendDays, series: (c || b).data.data.series || [] });
+        setUpdated(new Date());
+        setError('');
+      })
       .catch((err) => setError(err.response?.data?.message || 'Could not reach the server. Retrying…'))
       .finally(() => setLeft(REFRESH_SEC));
-  }, []);
+  }, [trendDays]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -383,7 +400,7 @@ export default function TvDashboard() {
   const m = month?.summary;
   const kpis = useMemo(() => (s ? [
     { label: 'Active today', Icon: Users, value: s.activeUsers, prev: s.prevActiveUsers, color: '#818CF8', color2: '#4F46E5', bar: m?.registered ? (s.activeUsers / m.registered) * 100 : 0 },
-    { label: 'Total active people', Icon: UsersRound, value: m?.everLoggedIn ?? 0, sub: <>of <b className="tv-total-pill"><CountUp value={m?.registered ?? 0} /></b> accounts</>, color: '#4ADE80', color2: '#16A34A', bar: m?.registered ? ((m.everLoggedIn ?? 0) / m.registered) * 100 : 0 },
+    { label: 'Total accounts', Icon: UsersRound, value: m?.registered ?? 0, sub: <><b><CountUp value={m?.everLoggedIn ?? 0} /></b> active{m?.registered ? ` (${Math.round(((m.everLoggedIn ?? 0) / m.registered) * 100)}%)` : ''}</>, color: '#4ADE80', color2: '#16A34A', bar: m?.registered ? ((m.everLoggedIn ?? 0) / m.registered) * 100 : 0 },
     { label: 'Sign-ins today', Icon: LogIn, value: s.logins, prev: s.prevLogins, color: '#FBBF24', color2: '#D97706' },
     { label: 'Tests submitted', Icon: ClipboardCheck, value: s.submitted, prev: s.prevSubmitted, color: '#2DD4BF', color2: '#0D9488' },
     { label: 'Average score', Icon: Gauge, value: s.avgScore ?? 0, prev: s.avgScore == null ? null : s.prevAvgScore, suffix: '%', color: '#C084FC', color2: '#7C3AED', bar: s.avgScore ?? 0 },
@@ -461,15 +478,30 @@ export default function TvDashboard() {
       <main className="tv-grid">
         <section className="tv-panel tv-trend-panel">
           <header>
-            <h2><Activity size={20} /> Last 30 days</h2>
+            <h2><Activity size={20} /> Last {trend?.days ?? trendDays} days</h2>
+            <div className="tv-range" role="group" aria-label="Chart range">
+              {TREND_RANGES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={n === trendDays ? 'is-on' : ''}
+                  aria-pressed={n === trendDays}
+                  onClick={() => { setTrendDays(n); localStorage.setItem(TREND_KEY, String(n)); }}
+                >
+                  {n} days
+                </button>
+              ))}
+            </div>
             <div className="tv-legend">
               <span><i style={{ background: '#818CF8' }} /> People signed in</span>
               <span><i style={{ background: '#2DD4BF' }} /> Tests submitted</span>
             </div>
           </header>
           <div className="tv-panel-body">
-            {month ? (
-              <TrendArea data={month.series || []} lines={[{ key: 'login_users', color: '#818CF8' }, { key: 'submitted', color: '#2DD4BF' }]} />
+            {trend ? (
+              <div className={`tv-trend-wrap ${trend.days !== trendDays ? 'is-loading' : ''}`}>
+                <TrendArea data={trend.series} days={trend.days} lines={[{ key: 'login_users', color: '#818CF8' }, { key: 'submitted', color: '#2DD4BF' }]} />
+              </div>
             ) : <div className="tv-skel-block" />}
           </div>
         </section>
