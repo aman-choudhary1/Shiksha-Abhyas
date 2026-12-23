@@ -181,13 +181,7 @@
 }
 .tv-chg { position: relative; color: var(--dim); font-size: clamp(0.7rem, 0.8vw, 1rem); font-weight: 600; }
 .tv-chg b { color: #E2E8FF; font-weight: 800; font-variant-numeric: tabular-nums; margin-left: 4px; }
-/* Total accounts, highlighted in the Total active people card */
-.tv-chg b.tv-total-pill {
-  display: inline-block; margin: 0 4px; padding: 0.12em 0.55em; border-radius: 99px;
-  font-size: 1.35em; line-height: 1.25; color: #fff;
-  background: linear-gradient(135deg, var(--c2), var(--c));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset, 0 4px 18px -4px var(--c);
-}
+.tv-chg b:first-child { margin-left: 0; margin-right: 4px; }
 .tv-kpi-bar { position: relative; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .tv-kpi-bar.is-none { background: transparent; }
 .tv-kpi-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--c2), var(--c)); transition: width 1s ease; }
@@ -236,6 +230,18 @@
 .tv-legend { display: flex; gap: 16px; color: var(--dim); font-size: clamp(0.72rem, 0.82vw, 1rem); }
 .tv-legend span, .tv-hours-foot span { display: inline-flex; align-items: center; gap: 7px; }
 .tv-legend i { width: 14px; height: 4px; border-radius: 4px; }
+/* 7 / 30 / 90 day switch on the trend chart */
+.tv-range { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); margin-left: auto; }
+.tv-range button {
+  border: 0; border-radius: 99px; background: transparent; color: var(--dim); cursor: pointer;
+  padding: 0.3em 0.85em; font: inherit; font-weight: 700; font-size: clamp(0.7rem, 0.78vw, 0.98rem); white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.tv-range button:hover { color: var(--ink); }
+.tv-range button.is-on { background: linear-gradient(135deg, #4F46E5, #818CF8); color: #fff; box-shadow: 0 4px 14px -6px #818CF8; }
+.tv-range button:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 2px; }
+.tv-trend-wrap { height: 100%; transition: opacity 0.25s ease; }
+.tv-trend-wrap.is-loading { opacity: 0.45; }
 
 /* 30-day trend */
 .tv-trend { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -390,6 +396,7 @@
   .tv-live { margin-left: 0; }
   .tv-clock { margin-left: auto; }
   .tv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tv-trend-panel > header { flex-wrap: wrap; }
   .tv-kpi:last-child:nth-child(odd) { grid-column: span 2; }
   .tv-rank, .tv-people { grid-template-columns: 1fr; }
   .tv-bars li { grid-template-columns: 1fr auto; }
