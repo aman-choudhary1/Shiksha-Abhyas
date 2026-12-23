@@ -7,6 +7,7 @@ import { HeroDeco } from '../../ui/Hero';
 import ReviewList from './ReviewList';
 import SubjectBreakdown from './SubjectBreakdown';
 import { statusOf } from './reviewStatus';
+import { scoreTotal, skipNote } from '../../../utils/fairScore';
 
 const CONFETTI_COLORS = ['#5F63EA', '#059669', '#D97706', '#E11D48', '#0284C7', '#B58CF8'];
 
@@ -58,7 +59,7 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
   const time = result.timeTakenSec || 0;
 
   const stats = [
-    { icon: Target, label: 'Marks', value: `${result.score}/${result.totalMarks}`, tone: 'primary' },
+    { icon: Target, label: 'Marks', value: `${result.score}/${scoreTotal(result)}`, tone: 'primary' },
     { icon: Check, label: 'Correct', value: count('correct'), tone: 'good' },
     { icon: X, label: 'Wrong', value: count('wrong'), tone: 'bad' },
     { icon: MinusCircle, label: 'Skipped', value: count('skipped'), tone: 'muted' },
@@ -83,6 +84,7 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
                 {pct >= 60 ? <Trophy size={24} /> : <BarChart3 size={24} />} {v.title}
               </h1>
               <p>{v.text}</p>
+              {skipNote(result) && <p className="hero-skip">{skipNote(result)}</p>}
               <div className="hero-actions">
                 {count('wrong') > 0 && (
                   <button type="button" className="btn btn-hero" onClick={onPractice}><RotateCcw size={15} /> Practise wrong questions</button>

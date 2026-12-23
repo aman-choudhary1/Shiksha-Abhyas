@@ -14,12 +14,23 @@ const loginLimiter = rateLimit({
   skip: () => process.env.NODE_ENV !== 'production',
 });
 
+// Self-registration: shared school / training-centre networks need some headroom
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { success: false, message: 'Too many tries. Please wait 15 minutes and try again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV !== 'production',
+});
+
 // Public routes
 router.post('/login',    loginLimiter, AuthController.login);
 router.post('/sso',      loginLimiter, AuthController.sso);   // browser sign-in with VSK
 router.post('/refresh',               AuthController.refresh);
 router.post('/logout',                AuthController.logout);
-router.post('/register',              AuthController.register);
+router.post('/register/check', registerLimiter, AuthController.registerCheck);
+router.post('/register',       registerLimiter, AuthController.register);
 
 // Protected routes
 router.get('/me', authenticate, AuthController.me);
