@@ -91,7 +91,7 @@ export default function AdminDashboard({ scope = 'admin' }) {
 
   const load = useCallback(() => {
     setLoading(true);
-    return api.get(isDistrict ? '/reports/analytics' : '/admin/analytics', { params: query })
+    return api.get(isDistrict ? '/reports/analytics' : '/admin/analytics', { params: query, timeout: 45000 })
       .then((r) => { setData(r.data.data); setError(''); setUpdated(new Date()); })
       .catch((err) => setError(err.response?.data?.message || 'Could not load the dashboard. Check that the server is running and try again.'))
       .finally(() => setLoading(false));
