@@ -925,3 +925,17 @@
 .settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .settings-row.is-single { grid-template-columns: 1fr; }
 .field-hint { display: block; margin-top: 5px; font-size: 0.76rem; color: var(--clr-text-dim); }
+
+/* Question bank: download questions as PDF */
+.qb-pdf { padding: 18px 20px; }
+.qb-pdf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.qb-pdf-head h3 { font-size: 15px; margin-bottom: 2px; }
+.qb-pdf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.qb-pdf-grid label { display: flex; flex-direction: column; min-width: 0; }
+.qb-pdf-grid .input-field { width: 100%; }
+.qb-pdf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 14px; }
+.qb-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+@media (max-width: 720px) {
+  .qb-pdf-grid { grid-template-columns: 1fr; }
+  .qb-pdf-foot .btn { width: 100%; justify-content: center; }
+}
