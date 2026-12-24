@@ -441,6 +441,43 @@ router.post('/question-details/import', (req, res, next) => {
   });
 });
 
+// ── QUESTION BANK: every question with options + correct answer (printable report) ──
+// Query: exam_id?, subject_id? (blank = all)
+router.get('/question-bank/report', async (req, res, next) => {
+  try {
+    const examId = req.query.exam_id ? parseInt(req.query.exam_id, 10) : null;
+    const subjectId = req.query.subject_id ? parseInt(req.query.subject_id, 10) : null;
+    if (Number.isNaN(examId) || Number.isNaN(subjectId)) return ApiResponse.error(res, 'Invalid paper or subject', 400);
+
+    const r = await db.query(
+      `SELECT q.id, q.question_number, q.question_text_en, q.question_text_hi,
+              q.topic, q.explanation_en, q.explanation_hi,
+              s.name AS subject_name, e.id AS exam_id, e.name AS exam_name, e.year, e.shift,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'key', o.option_key, 'text_en', o.option_text_en,
+                         'text_hi', o.option_text_hi, 'correct', o.is_correct)
+                       ORDER BY o.option_key)
+                  FROM question_options o WHERE o.question_id = q.id
+              ), '[]'::json) AS options
+         FROM questions q
+    LEFT JOIN subjects s ON s.id = q.subject_id
+    LEFT JOIN exams e    ON e.id = q.exam_id
+        WHERE ($1::bigint IS NULL OR q.exam_id = $1::bigint)
+          AND ($2::bigint IS NULL OR q.subject_id = $2::bigint)
+        ORDER BY e.year DESC NULLS LAST, e.name, e.shift NULLS FIRST, e.id, q.question_number NULLS LAST, q.id`,
+      [examId, subjectId]
+    );
+    const questions = r.rows.map((q) => ({
+      ...q,
+      id: Number(q.id),
+      exam_id: q.exam_id && Number(q.exam_id),
+      paper: [q.exam_name, q.year, q.shift].filter(Boolean).join(' · ') || 'No paper',
+    }));
+    return ApiResponse.success(res, { questions, total: questions.length }, 'Questions fetched');
+  } catch (err) { next(err); }
+});
+
 // ── QUESTION BANK: papers overview + paper-wise delete ───────
 router.get('/question-bank', async (req, res, next) => {
   try {
