@@ -318,9 +318,9 @@ class _ExamViewState extends State<_ExamView> {
         }
         if (state is AttemptSubmittedState && state.result != null) {
           return TestResultView(
-            test: widget.test,
+            title: widget.test.title,
             result: state.result!,
-            questions: _questions,
+            role: context.read<AttemptBloc>().role,
             lang: _lang,
           );
         }

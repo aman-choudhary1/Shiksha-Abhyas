@@ -10,8 +10,10 @@ import 'package:shiksha_abhiyas_app/services/mock_data.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 import 'package:shiksha_abhiyas_app/widgets/motion.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
 import 'login_bloc/login_bloc.dart';
+import 'register_screen.dart';
 
 /// Roles shown in the selector, in display order.
 const _roles = [UserRole.teacher, UserRole.student, UserRole.parent];
@@ -71,7 +73,21 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<LoginBloc>().add(ResetLoginEvent());
   }
 
-  /// There is no reset or sign-up API: schools manage the accounts.
+  /// Teachers without a VSK login sign up here; coming back, the number they
+  /// registered with is filled in.
+  Future<void> _signUp() async {
+    final phone = await RegisterScreen.open(context);
+    if (phone == null || !mounted) return;
+    setState(() {
+      _role = UserRole.teacher;
+      _identifier.text = phone;
+      _password.clear();
+      _fieldError = null;
+    });
+    context.read<LoginBloc>().add(ResetLoginEvent());
+  }
+
+  /// There is no password-reset API: schools handle that.
   void _contactSchool(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -157,10 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   'Passwords are reset by your school. '
                                   'Please contact them for help.',
                                 ),
-                                onNoAccount: () => _contactSchool(
-                                  'Accounts are created by your school. '
-                                  'Please contact them to get access.',
-                                ),
+                                onSignUp: _signUp,
                                 onDemo: _showDemo ? _fillDemo : null,
                                 onSubmit: _submit,
                               ),
@@ -258,16 +271,19 @@ class _Header extends StatelessWidget {
               style: headline.copyWith(color: Colors.white),
             ),
           ),
-          const SizedBox(height: 16),
-          const Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _FeatureChip(LucideIcons.squareCheck, 'Mock tests'),
-              _FeatureChip(LucideIcons.chartLine, 'Instant scores'),
-              _FeatureChip(LucideIcons.fileText, 'Reports'),
-            ],
-          ),
+          // On shorter phones the chips make way for the sign-up card.
+          if (MediaQuery.sizeOf(context).height >= 820) ...[
+            const SizedBox(height: 16),
+            const Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _FeatureChip(LucideIcons.squareCheck, 'Mock tests'),
+                _FeatureChip(LucideIcons.chartLine, 'Instant scores'),
+                _FeatureChip(LucideIcons.fileText, 'Reports'),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -358,7 +374,7 @@ class _Sheet extends StatelessWidget {
     required this.onTogglePassword,
     required this.onRemember,
     required this.onForgot,
-    required this.onNoAccount,
+    required this.onSignUp,
     required this.onDemo,
     required this.onSubmit,
   });
@@ -374,7 +390,7 @@ class _Sheet extends StatelessWidget {
   final VoidCallback onTogglePassword;
   final ValueChanged<bool> onRemember;
   final VoidCallback onForgot;
-  final VoidCallback onNoAccount;
+  final VoidCallback onSignUp;
 
   /// Null hides the demo helper (it only appears in debug builds).
   final VoidCallback? onDemo;
@@ -600,27 +616,8 @@ class _Sheet extends StatelessWidget {
                   label: const Text('Auto-fill demo account'),
                 ),
               ),
-            const SizedBox(height: 8),
-            Center(
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Need an account? ', style: AppText.small),
-                  GestureDetector(
-                    onTap: onNoAccount,
-                    child: const Text(
-                      'Contact your school',
-                      style: TextStyle(
-                        fontFamily: AppText.heading,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryDeep,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 12),
+            _SignUpCard(onTap: onSignUp),
           ],
           const Spacer(),
           const SizedBox(height: 14),
@@ -632,25 +629,98 @@ class _Sheet extends StatelessWidget {
                   children: [
                     const Icon(
                       LucideIcons.shieldCheck,
-                      size: 13,
+                      size: 12,
                       color: AppColors.textDim,
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      'Secure sign-in · Version 1.0.0',
-                      style: AppText.small.copyWith(fontSize: 11),
+                      'Secure sign-in · © 2026 Shiksha Abhyas · VSK',
+                      style: AppText.small.copyWith(fontSize: 10.5),
                     ),
                   ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '© 2026 Shiksha Abhyas · VSK Education Initiative',
-                  style: AppText.small.copyWith(fontSize: 10.5),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Sign up ────────────────────────────────────────────────────────────────
+
+/// "No VSK account? Sign up": a soft blue card with a gradient pill.
+class _SignUpCard extends StatelessWidget {
+  const _SignUpCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Bouncy(
+      child: GlowCard(
+        color: AppColors.primary,
+        radius: 20,
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            const GemIcon(LucideIcons.userPlus, AppColors.primary, size: 42),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'VSK में खाता नहीं है?',
+                    style: TextStyle(
+                      fontFamily: AppText.heading,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'मोबाइल नंबर से एक मिनट में अपना खाता बनाएँ',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textDim),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Sign up',
+                    style: TextStyle(
+                      fontFamily: AppText.heading,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(LucideIcons.arrowRight, size: 14, color: Colors.white),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

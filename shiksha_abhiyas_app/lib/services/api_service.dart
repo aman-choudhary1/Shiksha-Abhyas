@@ -82,6 +82,20 @@ class ApiService {
     }
   }
 
+  /// Downloads a file (a PDF) as bytes. Throws when the server says no.
+  Future<Uint8List> getBytes(String endpoint) async {
+    _log('➡️ API CALLED: GET (file) ${ApiConfig.baseUrl}$endpoint');
+    final response = await _dio.get<List<int>>(
+      endpoint,
+      options: Options(
+        headers: defaultHeaders(),
+        responseType: ResponseType.bytes,
+      ),
+    );
+    _syncClock(response);
+    return Uint8List.fromList(response.data ?? const []);
+  }
+
   /// Generic DELETE method
   Future<dynamic> delete(
     String endpoint, {
@@ -120,7 +134,7 @@ class ApiService {
           }
           throw Exception(message ?? 'Unauthorized: Please sign in again');
         default:
-          throw Exception(message ?? 'Something went wrong. Please try again.');
+          throw Exception(_friendly(e.response!.statusCode ?? 0, message));
       }
     } else if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
@@ -130,6 +144,34 @@ class ApiService {
         "Can't reach the server. Check your internet connection and try again.",
       );
     }
+  }
+
+  /// What the user sees for a failed call. Messages a person can act on
+  /// ("Wrong password", "Number already registered") come through; anything
+  /// technical (missing route, server crash, stack text) becomes a calm,
+  /// plain sentence.
+  String _friendly(int status, Object? message) {
+    final text = message is String ? message.trim() : '';
+    final technical =
+        text.isEmpty ||
+        status >= 500 ||
+        status == 404 ||
+        text.contains('/api/') ||
+        RegExp(
+          r'route not found|cannot (get|post)|econn|sql|undefined|'
+          r'exception|error:',
+          caseSensitive: false,
+        ).hasMatch(text);
+    if (status == 429) {
+      return 'Too many tries. Please wait a few minutes and try again.';
+    }
+    if (technical) {
+      return status >= 500 || status == 404
+          ? 'We could not reach the service right now. '
+                'Please try again in a little while.'
+          : 'Something went wrong. Please try again.';
+    }
+    return text;
   }
 
   void _log(String text) {

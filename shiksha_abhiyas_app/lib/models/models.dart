@@ -160,6 +160,13 @@ class TestResult {
     required this.percentage,
     required this.timeTakenSec,
     required this.submittedAt,
+    this.skippedSubject,
+    this.countedMarks,
+    this.rawPercentage,
+    this.questionCount = 0,
+    this.correctCount = 0,
+    this.wrongCount = 0,
+    this.attemptNo = 1,
   });
 
   final int id;
@@ -171,6 +178,24 @@ class TestResult {
   final double percentage;
   final int timeTakenSec;
   final DateTime submittedAt;
+
+  /// Set when a subject was left out: the score is out of [countedMarks].
+  final String? skippedSubject;
+  final int? countedMarks;
+  final double? rawPercentage;
+  final int questionCount;
+  final int correctCount;
+  final int wrongCount;
+  final int attemptNo;
+
+  int get skippedCount =>
+      (questionCount - correctCount - wrongCount).clamp(0, 1 << 30);
+
+  /// The marks the score is out of.
+  int get outOf => scoreTotal(totalMarks, skippedSubject, countedMarks);
+
+  String? get skipNote =>
+      fairScoreNote(skippedSubject, outOf, rawPercentage ?? percentage);
 
   bool get passed => percentage >= 50;
 
@@ -185,8 +210,27 @@ class TestResult {
     percentage: double.tryParse('${j['percentage']}') ?? 0,
     timeTakenSec: j['time_taken_sec'] as int? ?? 0,
     submittedAt: DateTime.parse(j['submitted_at'] as String).toLocal(),
+    skippedSubject: cleanText(j['skipped_subject']),
+    countedMarks: int.tryParse('${j['counted_marks']}'),
+    rawPercentage: double.tryParse('${j['raw_percentage']}'),
+    questionCount: int.tryParse('${j['question_count']}') ?? 0,
+    correctCount: int.tryParse('${j['correct_count']}') ?? 0,
+    wrongCount: int.tryParse('${j['wrong_count']}') ?? 0,
+    attemptNo: int.tryParse('${j['attempt_no']}') ?? 1,
   );
 }
+
+/// When a teacher leaves out one subject, the server scores only the
+/// subjects they took. The marks the percentage is out of:
+int scoreTotal(int totalMarks, String? skippedSubject, int? countedMarks) =>
+    skippedSubject == null ? totalMarks : (countedMarks ?? totalMarks);
+
+/// One line explaining that (the same words as the web app), or null.
+String? fairScoreNote(String? skippedSubject, int outOf, double wholePaper) =>
+    skippedSubject == null
+    ? null
+    : '$skippedSubject not attempted, so it is not counted. '
+          'Score is out of $outOf marks (whole paper: ${wholePaper.round()}%).';
 
 /// Text from the API, or null when it is really missing. Some rows have no
 /// Hindi at all and the data can hold blanks or the word "null"; none of that

@@ -7,6 +7,8 @@ const AttemptService  = require('../services/attempt.service');
 const PracticeService = require('../services/practice.service');
 const ReportService   = require('../services/report.service');
 const ApiResponse     = require('../utils/apiResponse');
+const db              = require('../config/db');
+const { buildResultPdf } = require('../services/resultPdf.service');
 
 const router = express.Router();
 
@@ -15,6 +17,25 @@ router.get('/attempts/:id/review', async (req, res, next) => {
   try {
     const data = await AttemptService.getReview(parseInt(req.params.id, 10) || 0, req.user.id);
     return ApiResponse.success(res, data, 'Review fetched');
+  } catch (err) { next(err); }
+});
+
+// GET attempts/:id/report.pdf?lang=both|en|hi&detail=mistakes|all|none — result card as a PDF file
+router.get('/attempts/:id/report.pdf', async (req, res, next) => {
+  try {
+    const attemptId = parseInt(req.params.id, 10) || 0;
+    const data = await AttemptService.getReview(attemptId, req.user.id);
+    const who = await db.query('SELECT full_name AS name FROM users WHERE id = $1', [req.user.id]);
+    const pick = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
+    const doc = buildResultPdf(data, {
+      name: who.rows[0]?.name,
+      lang: pick(req.query.lang, ['both', 'en', 'hi'], 'both'),
+      detail: pick(req.query.detail, ['mistakes', 'all', 'none'], 'mistakes'),
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Result_${attemptId}.pdf"`);
+    doc.pipe(res);
+    doc.end();
   } catch (err) { next(err); }
 });
 

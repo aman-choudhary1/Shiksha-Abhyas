@@ -13,11 +13,9 @@ class ApiConfig {
     if (_override.isNotEmpty) return _override;
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return isAndroid
-        ? 'http://vskcg.in/shiksha-abhyas-api/$apiVersion'
-        // ? 'http://10.62.1.112:4000/$apiVersion'
-        // ? 'http://192.168.1.7:4000/$apiVersion'
-        : 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
+    // Local backend: no /shiksha-abhyas-api prefix (that exists only on the live server).
+    return 'http://10.62.1.112:4000$apiVersion';
+    // Live server: 'http://vskcg.in/shiksha-abhyas-api$apiVersion'
   }
 
   /// Shows the "Auto-fill demo account" card on the login screen, in every
@@ -29,6 +27,9 @@ class ApiConfig {
 
   ///Apis
   static const login = "/auth/login";
+  // Teacher sign-up: check the number, then register (waits for approval).
+  static const registerCheck = "/auth/register/check";
+  static const register = "/auth/register";
   // Students and teachers take tests through identical endpoints that only
   // differ by prefix, so [role] is the portal name: "student" or "teacher".
   static String tests(String role) => "/$role/tests";
@@ -48,6 +49,13 @@ class ApiConfig {
   static String practiceOverview(String role) => "/$role/practice/overview";
   static String practiceQuestions(String role) => "/$role/practice/questions";
   static String practiceCheck(String role) => "/$role/practice/check";
+
+  /// A submitted attempt again: its questions, answers and explanations.
+  static String attemptReview(String role, int id) =>
+      "/$role/attempts/$id/review";
+  /// The result card as a PDF file made by the server.
+  static String attemptReportPdf(String role, int id) =>
+      "/$role/attempts/$id/report.pdf";
   static String attemptSubmit(String role, int id) =>
       "/$role/attempts/$id/submit";
 

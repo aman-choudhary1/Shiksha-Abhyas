@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiksha Abhyas — new app design 5 (preview only)</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#111827;--muted:#5B6B7B;--faint:#9AA7B4;--line:#E7ECEF;--bg:#F8F7F4;--card:#fff;
+    --teal:#B45309;--teal2:#F59E0B;--tealbg:#FEF3C7;--navy:#111827;--navy2:#1F2937;
+    --amber:#F59E0B;--amberbg:#FEF1D6;--coral:#F2605A;--coralbg:#FDE4E2;--violet:#6366F1;--violetbg:#E6E7FD;--sky:#0EA5E9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;background:#E4E1D8;color:var(--ink);padding:28px 16px 60px}
+  h1{font-weight:800;font-size:26px;text-align:center}
+  .sub{text-align:center;color:var(--muted);margin:6px auto 28px;max-width:660px;font-size:14px;line-height:1.5}
+  .row{display:flex;flex-wrap:wrap;gap:30px;justify-content:center}
+  .col{display:flex;flex-direction:column;align-items:center;gap:12px}.cap{font-weight:800;font-size:14px;color:var(--teal)}
+  .phone{width:340px;height:700px;background:var(--bg);border-radius:40px;border:9px solid #111;overflow:hidden;position:relative;box-shadow:0 28px 60px rgba(40,40,30,.28)}
+  .phone:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 0,rgba(245,158,11,.16),transparent 42%),radial-gradient(circle at 0 18%,rgba(99,102,241,.07),transparent 38%);pointer-events:none}
+  .scroll{height:100%;overflow:hidden;padding:0 16px 96px;position:relative}
+  .status{height:28px;display:flex;justify-content:space-between;padding-top:10px;font-size:11px;font-weight:700}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-top:10px}
+  h2{font-weight:800;font-size:25px;line-height:1.15;margin-top:4px;letter-spacing:-.01em}
+  .greet{display:flex;justify-content:space-between;align-items:center}
+  .av{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;display:grid;place-items:center;font-weight:800;box-shadow:0 8px 18px rgba(17,24,39,.3);position:relative}
+  .av:after{content:"";position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;background:var(--coral);border:2px solid var(--bg)}
+  /* hero */
+  .hero{margin-top:16px;border-radius:28px;padding:18px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(140deg,#111827 0%,#1F2937 55%,#B45309 130%);box-shadow:0 18px 34px rgba(17,24,39,.28)}
+  .hero:before{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.55),transparent 65%)}
+  .hero:after{content:"";position:absolute;right:26px;bottom:-34px;width:100px;height:100px;border-radius:30px;background:rgba(255,255,255,.06);transform:rotate(22deg)}
+  .hero small{font-size:10.5px;font-weight:700;letter-spacing:.09em;color:#FCD34D;position:relative}
+  .hero h3{font-weight:800;font-size:19px;line-height:1.25;margin:6px 0 4px;max-width:210px;position:relative}
+  .hero p{font-size:12px;opacity:.7;position:relative}
+  .hero .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.15);margin:14px 0 14px;position:relative;max-width:190px;overflow:hidden}.hero .bar i{display:block;width:60%;height:100%;background:linear-gradient(90deg,#FCD34D,#F59E0B);border-radius:9px}
+  .go{display:inline-block;background:#fff;color:var(--navy);font-weight:800;font-size:12.5px;padding:10px 18px;border-radius:99px;position:relative;box-shadow:0 8px 16px rgba(0,0,0,.2)}
+  .ring{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:76px;height:76px;border-radius:50%;background:conic-gradient(#FCD34D 60%,rgba(255,255,255,.15) 0);display:grid;place-items:center;z-index:1}
+  .ring b{width:60px;height:60px;border-radius:50%;background:#1F2937;display:grid;place-items:center;font-weight:800;font-size:16px}
+  /* stats */
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .s{background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 8px 18px rgba(40,50,60,.06)}
+  .s i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;font-style:normal;font-size:15px;margin-bottom:8px}
+  .s b{display:block;font-weight:800;font-size:20px;letter-spacing:-.02em}.s span{font-size:10.5px;color:var(--muted);font-weight:600}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 10px}.head h3{font-weight:800;font-size:16px}.head a{font-size:12px;font-weight:700;color:var(--teal)}
+  .subj{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .sj{text-align:center;font-size:11px;font-weight:700}.sj i{display:grid;place-items:center;aspect-ratio:1;border-radius:20px;font-style:normal;font-size:21px;font-weight:800;margin-bottom:6px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06),0 8px 16px rgba(40,50,60,.07)}
+  .list{background:#fff;border-radius:24px;border:1px solid var(--line);overflow:hidden;box-shadow:0 10px 24px rgba(40,50,60,.06)}
+  .li{display:flex;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line)}.li:last-child{border:0}
+  .li .ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.06)}
+  .li h4{font-weight:700;font-size:13.5px;line-height:1.3}.li p{font-size:11.5px;color:var(--muted);margin:2px 0 4px}
+  .li .arrow{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:14px;flex:none;box-shadow:0 6px 12px rgba(17,24,39,.25)}
+  .li .arrow.soft{background:#EEF2F4;color:var(--navy);box-shadow:none}
+  .tag{font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;display:inline-block}
+  .nav{position:absolute;bottom:14px;left:20px;right:20px;height:64px;background:linear-gradient(135deg,#1F2937,var(--navy));border-radius:99px;display:flex;justify-content:space-around;align-items:center;box-shadow:0 16px 30px rgba(17,24,39,.4)}
+  .nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:56px;height:48px;border-radius:99px;font-size:17px;color:#fff;opacity:.55}.nav small{font-size:8.5px;font-weight:700}
+  .nav .on{background:var(--teal2);opacity:1;color:var(--navy)}
+  .search{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 15px;font-size:13px;color:var(--faint);font-weight:500;box-shadow:0 8px 18px rgba(40,50,60,.05);display:flex;justify-content:space-between}
+  .pills{display:flex;gap:8px;overflow:hidden;margin-top:12px}
+  .pill{white-space:nowrap;padding:9px 14px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:700;display:flex;gap:6px;align-items:center}
+  .pill.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 8px 16px rgba(17,24,39,.22)}.dotc{width:9px;height:9px;border-radius:50%}
+  /* login */
+  .lg-top{height:250px;margin:0 -16px;background:linear-gradient(150deg,#111827,#1F2937 60%,#B45309);border-radius:0 0 44px 44px;position:relative;overflow:hidden;padding:0 20px;color:#fff}
+  .lg-top:before{content:"";position:absolute;right:-50px;top:-30px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.5),transparent 65%)}
+  .logo{width:54px;height:54px;border-radius:18px;background:#fff;display:grid;place-items:center;font-size:26px;margin-top:20px;position:relative;box-shadow:0 12px 24px rgba(0,0,0,.25)}
+  .lg-top h2{position:relative;color:#fff;margin-top:16px}.lg-top p{position:relative;font-size:13px;opacity:.75;margin-top:6px}
+  .field{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:12px;font-size:14px;font-weight:600;color:var(--faint);display:flex;justify-content:space-between;box-shadow:0 6px 14px rgba(40,50,60,.04)}
+  .field.f{border-color:var(--teal2);color:var(--ink)}
+  .big{margin-top:18px;text-align:center;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;font-weight:800;font-size:15px;padding:16px;border-radius:99px;box-shadow:0 14px 26px rgba(180,83,9,.38)}
+  .roles{display:flex;gap:8px;margin-top:-22px;position:relative;justify-content:center}.role{background:#fff;border-radius:99px;padding:9px 15px;font-size:12px;font-weight:800;box-shadow:0 10px 20px rgba(17,24,39,.14);color:var(--muted)}.role.on{background:var(--teal2);color:var(--navy)}
+  /* test */
+  .qbar{display:flex;align-items:center;gap:12px;margin-top:6px}.x{width:38px;height:38px;border-radius:13px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;box-shadow:0 6px 12px rgba(40,50,60,.06)}
+  .seg{flex:1;display:flex;gap:3px}.seg i{flex:1;height:7px;border-radius:9px;background:#D9E0E5}.seg i.d{background:var(--teal2)}.seg i.c{background:var(--navy)}
+  .timer{background:var(--navy);color:#fff;font-weight:800;font-size:12.5px;padding:9px 13px;border-radius:99px;box-shadow:0 8px 16px rgba(17,24,39,.25)}
+  .qcard{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:18px;box-shadow:0 14px 28px rgba(40,50,60,.08)}
+  .qcard small{font-size:11px;font-weight:800;color:var(--teal);letter-spacing:.06em}.qcard p{font-weight:700;font-size:16.5px;line-height:1.5;margin-top:8px}.qcard p.hi{font-weight:400;font-size:14px;color:var(--muted);margin-top:4px}
+  .o{margin-top:10px;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:13px 14px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;box-shadow:0 6px 14px rgba(40,50,60,.04)}
+  .o b{width:32px;height:32px;border-radius:11px;background:#EEF2F4;display:grid;place-items:center;font-size:12px;flex:none}
+  .o.sel{border-color:var(--teal);background:var(--tealbg);box-shadow:0 10px 20px rgba(180,83,9,.15)}.o.sel b{background:var(--teal);color:#fff}
+  .foot{position:absolute;bottom:0;left:0;right:0;padding:12px 16px 18px;background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:10px}
+  .fb{flex:1;text-align:center;padding:15px;border-radius:99px;font-weight:800;font-size:14px;background:#fff;border:1px solid var(--line)}.fb.p{background:linear-gradient(135deg,#1F2937,var(--navy));color:#fff;border:0;flex:1.6;box-shadow:0 12px 22px rgba(17,24,39,.3)}
+  /* result */
+  .score{margin-top:12px;border-radius:30px;padding:20px;display:flex;gap:16px;align-items:center;color:#fff;background:linear-gradient(140deg,#111827,#1F2937 60%,#B45309 140%);position:relative;overflow:hidden;box-shadow:0 18px 34px rgba(17,24,39,.28)}
+  .score:before{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.5),transparent 65%)}
+  .score .p{font-weight:800;font-size:52px;letter-spacing:-.03em;line-height:1;color:#FCD34D;position:relative}
+  .score h3{font-weight:800;font-size:17px;position:relative}.score p{font-size:12px;opacity:.75;margin-top:4px;line-height:1.45;position:relative}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.g{border-radius:20px;padding:12px}.g b{font-weight:800;font-size:25px;display:block}.g span{font-size:11px;font-weight:700}
+  .sr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}.sr:last-child{border:0}
+  .sr .t{flex:1;height:9px;background:#EDF1F3;border-radius:9px;overflow:hidden}.sr .t i{display:block;height:100%;border-radius:9px}.sr span{width:70px}.sr b{width:36px;text-align:right}
+  .rank{display:flex;justify-content:space-between;background:var(--amberbg);border-radius:20px;padding:13px 18px;margin-top:10px;font-size:11.5px;font-weight:700;color:#7C5206}.rank b{display:block;font-size:19px;font-weight:800;color:var(--ink)}
+  /* results list */
+  .rc{background:#fff;border:1px solid var(--line);border-radius:24px;padding:14px;margin-bottom:12px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 22px rgba(40,50,60,.06)}
+  .mr{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;flex:none}.mr b{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .rc h4{font-weight:800;font-size:13.5px;line-height:1.3}.rc p{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .note{text-align:center;color:var(--muted);font-size:13px;max-width:720px;margin:34px auto 0;line-height:1.6}
+.row .col:nth-child(1),.row .col:nth-child(3),.row .col:nth-child(4),.row .col:nth-child(6),h1,.sub,.note{display:none}body{padding:16px;background:#E8E8EC}.cap{color:#333!important}</style></head><body>
+<h1>New app design 5 — preview</h1>
+<p class="sub">Design 2, made richer. Same calm navy, teal and off-white, but with depth: soft shadows, a decorated hero card, progress rings, bigger icons and a nicer navigation bar. Nothing in the app has changed yet.</p>
+<div class="row">
+
+<div class="col"><div class="cap">1 · Login</div>
+<div class="phone"><div class="scroll">
+  <div class="lg-top"><div class="status"><span>9:41</span><span>● ● ▮</span></div><div class="logo">📘</div><h2>Welcome back</h2><p>Sign in to continue your practice</p></div>
+  <div class="roles"><span class="role on">Student</span><span class="role">Teacher</span><span class="role">Parent</span></div>
+  <div class="field f"><span>student@shiksha.local</span><span>✉</span></div>
+  <div class="field"><span>••••••••</span><span>👁</span></div>
+  <div style="text-align:right;font-size:12px;font-weight:700;color:var(--teal);margin-top:10px">Forgot password?</div>
+  <div class="big">Sign in →</div>
+  <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:16px">New teacher? <b style="color:var(--teal)">Create an account</b></div>
+</div></div></div>
+
+<div class="col"><div class="cap">Midnight and Gold · Home</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="greet"><div><div class="eyebrow">Good morning</div><h2>Rahul 👋</h2></div><div class="av">R</div></div>
+  <div class="hero"><small>CONTINUE</small><h3>Science · Force and Motion</h3><p>12 of 20 questions</p><div class="bar"><i></i></div><span class="go">Resume →</span><div class="ring"><b>60%</b></div></div>
+  <div class="three">
+    <div class="s"><i style="background:var(--amberbg)">🔥</i><b>5</b><span>Day streak</span></div>
+    <div class="s"><i style="background:var(--tealbg)">🎯</i><b>72%</b><span>Average</span></div>
+    <div class="s"><i style="background:var(--violetbg)">🏅</i><b>91%</b><span>Best</span></div></div>
+  <div class="head"><h3>Subjects</h3><a>All</a></div>
+  <div class="subj"><div class="sj"><i style="background:#D3F3E5;color:#047857">Sc</i>Science</div><div class="sj"><i style="background:var(--violetbg);color:#4338CA">Ma</i>Maths</div><div class="sj"><i style="background:#FFE7D3;color:#C2410C">हि</i>Hindi</div><div class="sj"><i style="background:#FBE0EE;color:#BE185D">En</i>English</div></div>
+</div>
+<div class="nav"><span class="on">⌂<small>Home</small></span><span>✎<small>Tests</small></span><span>▥<small>Results</small></span><span>☺<small>Me</small></span></div></div></div>
+
+<div class="col"><div class="cap">3 · Practice tests</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="eyebrow">Practice</div><h2>Choose a test</h2>
+  <div class="search"><span>Search tests…</span><span>⌕</span></div>
+  <div class="pills"><span class="pill on">All</span><span class="pill"><i class="dotc" style="background:#10B981"></i>Science</span><span class="pill"><i class="dotc" style="background:#6366F1"></i>Maths</span><span class="pill"><i class="dotc" style="background:#F97316"></i>Hindi</span></div>
+  <div class="list" style="margin-top:14px">
+    <div class="li"><div class="ic" style="background:#D3F3E5;color:#047857">Sc</div><div><h4>Force and Motion</h4><p>20 questions · 30 min</p><span class="tag" style="background:#D3F3E5;color:#047857">EASY</span></div><span class="arrow">→</span></div>
+    <div class="li"><div class="ic" style="background:var(--violetbg);color:#4338CA">Ma</div><div><h4>Fractions and Decimals</h4><p>25 questions · 40 min</p><span class="tag" style="background:var(--amberbg);color:#92600A">MEDIUM</span></div><span class="arrow">→</span></div>
+    <div class="li"><div class="ic" style="background:#FFE7D3;color:#C2410C">हि</div><div><h4>हिंदी व्याकरण अभ्यास</h4><p>15 questions · best 80%</p><span class="tag" style="background:var(--amberbg);color:#92600A">MEDIUM</span></div><span class="arrow soft">↻</span></div>
+    <div class="li"><div class="ic" style="background:#FBE0EE;color:#BE185D">En</div><div><h4>Tenses</h4><p>20 questions · 25 min</p><span class="tag" style="background:var(--coralbg);color:#B91C1C">HARD</span></div><span class="arrow">→</span></div>
+  </div>
+</div>
+<div class="nav"><span>⌂<small>Home</small></span><span class="on">✎<small>Tests</small></span><span>▥<small>Results</small></span><span>☺<small>Me</small></span></div></div></div>
+
+<div class="col"><div class="cap">4 · Taking a test</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="qbar"><span class="x">✕</span><div class="seg"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div><span class="timer">18:42</span></div>
+  <div class="qcard"><small>QUESTION 7 OF 20</small><p>Which of the following is a vector quantity?</p><p class="hi">निम्नलिखित में से कौन सी सदिश राशि है?</p></div>
+  <div class="o"><b>A</b>Speed</div><div class="o sel"><b>B</b>Velocity</div><div class="o"><b>C</b>Distance</div><div class="o"><b>D</b>Mass</div>
+</div>
+<div class="foot"><span class="fb">Mark ⚑</span><span class="fb p">Next question →</span></div></div></div>
+
+<div class="col"><div class="cap">Midnight and Gold · Result</div>
+<div class="phone"><div class="scroll" style="padding-bottom:20px">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="eyebrow">Result</div><h2>Force and Motion</h2>
+  <div class="score"><div class="p">82<span style="font-size:24px">%</span></div><div><h3>Excellent · उत्कृष्ट</h3><p>16 of 20 marks. Better than 91% of students.</p></div></div>
+  <div class="g3"><div class="g" style="background:#D3F3E5;color:#047857"><b>16</b><span>Correct</span></div><div class="g" style="background:var(--coralbg);color:#B91C1C"><b>3</b><span>Wrong</span></div><div class="g" style="background:#EAEEF0;color:#5B6B7B"><b>1</b><span>Skipped</span></div></div>
+  <div class="head"><h3>By subject</h3></div>
+  <div class="list"><div class="sr"><span>Science</span><div class="t"><i style="width:90%;background:#10B981"></i></div><b>90%</b></div><div class="sr"><span>Maths</span><div class="t"><i style="width:75%;background:#6366F1"></i></div><b>75%</b></div><div class="sr"><span>Hindi</span><div class="t"><i style="width:60%;background:#F97316"></i></div><b>60%</b></div></div>
+  <div class="rank"><div>Rank<b>2 / 24</b></div><div>Time<b>12m</b></div><div>vs last<b style="color:#047857">+8%</b></div></div>
+  <div style="display:flex;gap:10px;margin-top:14px"><span class="fb">Review</span><span class="fb p">⬇ Download PDF</span></div>
+</div></div></div>
+
+<div class="col"><div class="cap">6 · My results</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="eyebrow">History</div><h2>My results</h2>
+  <div class="pills"><span class="pill on">All</span><span class="pill">This week</span><span class="pill">Best</span></div>
+  <div style="margin-top:14px">
+    <div class="rc"><div class="mr" style="background:conic-gradient(#10B981 82%,#E4EAEE 0)"><b style="color:#047857">82%</b></div><div style="flex:1"><h4>Force and Motion</h4><p>Science · 24 Dec · 12 min</p></div><span class="arrow" style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center">→</span></div>
+    <div class="rc"><div class="mr" style="background:conic-gradient(#F59E0B 64%,#E4EAEE 0)"><b style="color:#B45309">64%</b></div><div style="flex:1"><h4>Fractions and Decimals</h4><p>Maths · 22 Dec · 31 min</p></div><span class="arrow" style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center">→</span></div>
+    <div class="rc"><div class="mr" style="background:conic-gradient(#F2605A 38%,#E4EAEE 0)"><b style="color:#B91C1C">38%</b></div><div style="flex:1"><h4>हिंदी व्याकरण अभ्यास</h4><p>Hindi · 20 Dec · 18 min</p></div><span class="arrow" style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center">→</span></div>
+    <div class="rc"><div class="mr" style="background:conic-gradient(#10B981 91%,#E4EAEE 0)"><b style="color:#047857">91%</b></div><div style="flex:1"><h4>Tenses</h4><p>English · 18 Dec · 22 min</p></div><span class="arrow" style="width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center">→</span></div>
+  </div>
+</div>
+<div class="nav"><span>⌂<small>Home</small></span><span>✎<small>Tests</small></span><span class="on">▥<small>Results</small></span><span>☺<small>Me</small></span></div></div></div>
+
+</div>
+<p class="note"><b>What's new compared with design 2:</b> a Login screen and a My results screen; a hero card with a decorative glow and a progress ring; three small stat cards; subject tiles with a soft "pressed" look; and a navigation bar with labels. Colour is still limited: navy and teal for the brand, with green, amber and coral only for scores.</p>
+</body></html>

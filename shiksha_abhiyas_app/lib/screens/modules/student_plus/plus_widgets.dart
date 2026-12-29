@@ -577,8 +577,7 @@ Color plusAccent(String key) => switch (key.toLowerCase()) {
   _ => AppColors.primary,
 };
 
-/// Plain white card with a thin border and a soft shadow, for headers and
-/// summaries.
+/// The glowing card in the brand blue, for headers and summaries.
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -589,16 +588,6 @@ class SoftCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      GlowCard(color: AppColors.primary, padding: padding, child: child);
 }
