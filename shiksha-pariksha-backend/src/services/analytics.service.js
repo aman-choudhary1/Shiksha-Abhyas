@@ -41,13 +41,17 @@ const LU = `lu AS (
 )`;
 // Attempts (tx) of those learners that match the subject and test filters
 const AT = `tx AS (
-  SELECT ta.*, pt.subject_id, pt.title
+  SELECT ta.*, pt.subject_id, pt.title, pt.duration_mins
     FROM test_attempts ta
     JOIN practice_tests pt ON pt.id = ta.test_id
     JOIN lu ON lu.id = ta.user_id, p
    WHERE ($4::bigint IS NULL OR pt.subject_id = $4::bigint) AND ($5::bigint IS NULL OR ta.test_id = $5::bigint)
 )`;
 const DONE = `tx.status <> 'in_progress'`;
+// Open attempts still inside the test's time (+5 min grace). Anything older was left
+// unfinished: the tab was closed and nobody submitted it, so it is not "live".
+const LIVE = `tx.status = 'in_progress' AND tx.started_at > NOW() - interval '1 day'
+  AND tx.started_at > NOW() - make_interval(mins => COALESCE(tx.duration_mins, 30) + 5)`;
 const IN = (col) => `${col} >= $1::timestamptz AND ${col} < $2::timestamptz`;
 const PREV = (col) => `${col} >= $6::timestamptz AND ${col} < $7::timestamptz`;
 const LOCAL = (col) => `(${col} AT TIME ZONE '${TZ}')`;
@@ -161,7 +165,8 @@ class AnalyticsService {
           (SELECT COUNT(*) FROM tx, p WHERE ${DONE} AND ${IN('tx.submitted_at')})::int AS submitted,
           (SELECT COUNT(*) FROM tx, p WHERE ${DONE} AND ${PREV('tx.submitted_at')})::int AS prev_submitted,
           (SELECT COUNT(*) FROM tx, p WHERE tx.status = 'timed_out' AND ${IN('tx.submitted_at')})::int AS timed_out,
-          (SELECT COUNT(*) FROM tx WHERE tx.status = 'in_progress')::int              AS in_progress,
+          (SELECT COUNT(*) FROM tx WHERE ${LIVE})::int                                AS in_progress,
+          (SELECT COUNT(*) FROM tx, p WHERE ${IN('tx.started_at')} AND tx.status = 'in_progress' AND NOT (${LIVE}))::int AS abandoned,
           (SELECT COUNT(DISTINCT user_id) FROM tx, p WHERE ${DONE} AND ${IN('tx.submitted_at')})::int AS takers,
           (SELECT COUNT(DISTINCT user_id) FROM tx, p WHERE ${DONE} AND ${PREV('tx.submitted_at')})::int AS prev_takers,
           (SELECT ROUND(AVG(percentage), 1) FROM tx, p WHERE ${DONE} AND ${IN('tx.submitted_at')}) AS avg_score,
@@ -389,7 +394,7 @@ class AnalyticsService {
         started: s.started, startedDone: s.started_done,
         completionRate: pct(s.started_done, s.started),
         submitted: s.submitted, prevSubmitted: s.prev_submitted,
-        timedOut: s.timed_out, inProgress: s.in_progress,
+        timedOut: s.timed_out, inProgress: s.in_progress, abandoned: s.abandoned,
         takers: s.takers, prevTakers: s.prev_takers,
         avgScore: avg, prevAvgScore: num(s.prev_avg_score),
         avgMinutes: num(s.avg_minutes),

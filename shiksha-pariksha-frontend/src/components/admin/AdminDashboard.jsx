@@ -329,7 +329,8 @@ export default function AdminDashboard({ scope = 'admin' }) {
               <div className="an-alerts">
                 <span><b>{fmt(s.neverLoggedIn)}</b> never signed in</span>
                 <span><b>{fmt(s.dormant)}</b> not seen for 30 days</span>
-                <span><b>{fmt(s.inProgress)}</b> {s.inProgress === 1 ? 'test' : 'tests'} open right now</span>
+                <span><b>{fmt(s.inProgress)}</b> {s.inProgress === 1 ? 'test' : 'tests'} being taken right now</span>
+                {s.abandoned > 0 && <span title="Started in this period, then the page was closed without submitting"><b>{fmt(s.abandoned)}</b> {s.abandoned === 1 ? 'test' : 'tests'} left unfinished</span>}
               </div>
             )}
           </Panel>
