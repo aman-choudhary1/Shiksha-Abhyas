@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity, ClipboardCheck, Clock, Gauge, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
-  Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, BarChart3,
+  Activity, ClipboardCheck, Clock, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
+  Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen,
 } from 'lucide-react';
 import api from '../../../services/api';
 import cgLogo from '../../../assets/cglogo.png';
@@ -18,6 +18,8 @@ const TV_TIMEOUT_MS = 45000;
 const TODAY_PARTS = 'summary,series';
 const MONTH_PARTS = 'summary,series,roles,devices,tests,subjects,learners,recent';
 const TREND_PARTS = 'series';
+// "Since launch" totals: the widest range the API allows (about three years)
+const LIFE_DAYS = 1095;
 const SPOT_SEC = 14;
 const ROLE_NAMES = { teacher: 'Teachers', student: 'Students', parent: 'Parents', student_plus: 'Student Plus' };
 const ROLE_COLORS = { teacher: '#34D399', student: '#818CF8', parent: '#FB923C', student_plus: '#C084FC' };
@@ -82,27 +84,116 @@ function Yesterday({ prev, suffix = '' }) {
   return <span className="tv-chg">Yesterday <b>{fmt(prev)}{suffix}</b></span>;
 }
 
-function Kpi({ k, i }) {
+const rise = (reduce, i) => ({
+  initial: reduce ? false : { opacity: 0, y: 18 },
+  animate: { opacity: 1, y: 0 },
+  transition: { delay: 0.08 + i * 0.08, duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+});
+
+/* Accounts added up day by day over the month, on a scale from zero */
+function GrowthCurve({ series, total }) {
+  if (!series?.length || !total) return null;
+  const added = series.map((d) => d.new_users || 0);
+  const base = Math.max(0, total - added.reduce((a, b) => a + b, 0));
+  const vals = added.reduce((acc, n) => [...acc, (acc.length ? acc[acc.length - 1] : base) + n], []);
+  const W = 400;
+  const H = 140;
+  const max = Math.max(1, vals[vals.length - 1]);
+  const x = (i) => (i * W) / Math.max(1, vals.length - 1);
+  const y = (v) => 6 + (1 - v / max) * (H - 6);
+  const line = smooth(vals.map((v, i) => [x(i), y(v)]));
+  const first = vals[0];
+  return (
+    <div className="tv-growth">
+      <div className="tv-growth-plot">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Accounts grew from ${fmt(first)} to ${fmt(max)} in the last ${vals.length} days`}>
+        <defs>
+          <linearGradient id="tv-growth-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FBBF24" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#FBBF24" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} className="tv-gridline" />
+        <path d={`${line} L${W},${H} L0,${H} Z`} fill="url(#tv-growth-fill)" />
+        <path d={line} fill="none" stroke="#FBBF24" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="tv-growth-dot" style={{ top: `${(y(max) / H) * 100}%` }} aria-hidden="true" />
+      </div>
+      <small>Accounts in the last {vals.length} days{first < max ? <> · from <b>{fmt(first)}</b></> : null}</small>
+    </div>
+  );
+}
+
+/* The headline: every account on the platform */
+function Hero({ m, s, series }) {
+  const reduce = useReducedMotion();
+  const total = m.registered ?? 0;
+  const signed = m.everLoggedIn ?? 0;
+  const share = total ? Math.round((signed / total) * 100) : 0;
+  return (
+    <motion.article className="tv-hero" {...rise(reduce, 0)}>
+      <span className="tv-hero-glow" aria-hidden="true" />
+      <div className="tv-hero-main">
+        <header className="tv-hero-label">
+          <span className="tv-hero-icon"><UsersRound size={26} strokeWidth={2.2} /></span>
+          <div><b>Total accounts</b><span lang="hi">कुल पंजीकृत खाते</span></div>
+        </header>
+        <div className="tv-hero-value"><CountUp value={total} /></div>
+        {s?.newUsers > 0 && (
+          <p className="tv-hero-new"><UserPlus size={18} /> <b>+<CountUp value={s.newUsers} /></b> joined today</p>
+        )}
+      </div>
+      <div className="tv-hero-side">
+      <GrowthCurve series={series} total={total} />
+      <footer className="tv-hero-foot">
+        <span className="tv-hero-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, share)}%` }} /></span>
+        <p>
+          <span><b><CountUp value={signed} /></b> signed in · <b>{share}%</b></span>
+          <span className="tv-hero-rest">{fmt(Math.max(0, total - signed))} yet to sign in</span>
+        </p>
+      </footer>
+      </div>
+    </motion.article>
+  );
+}
+
+/* Big totals since launch */
+function Milestone({ k, i }) {
   const reduce = useReducedMotion();
   return (
-    <motion.article
-      className="tv-kpi"
-      style={{ '--c': k.color, '--c2': k.color2 }}
-      initial={reduce ? false : { opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1 + i * 0.07, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-    >
-      <span className="tv-kpi-glow" aria-hidden="true" />
+    <motion.article className="tv-mile" style={{ '--c': k.color }} {...rise(reduce, i + 1)}>
       <header>
-        <span className="tv-kpi-icon"><k.Icon size={22} strokeWidth={2.2} /></span>
-        <span className="tv-kpi-label">{k.label}</span>
+        <span className="tv-mile-icon"><k.Icon size={20} strokeWidth={2.2} /></span>
+        <div><b>{k.label}</b><span lang="hi">{k.hindi}</span></div>
       </header>
-      <div className="tv-kpi-value"><CountUp value={k.value ?? 0} suffix={k.suffix || ''} /></div>
-      {k.sub ? <span className="tv-chg">{k.sub}</span> : <Yesterday prev={k.prev} suffix={k.suffix || ''} />}
-      <span className={`tv-kpi-bar ${k.bar === undefined ? 'is-none' : ''}`} aria-hidden="true">
-        {k.bar !== undefined && <i style={{ width: `${Math.max(2, Math.min(100, k.bar))}%` }} />}
-      </span>
+      <div className="tv-mile-value"><CountUp value={k.value ?? 0} /></div>
+      <p className="tv-mile-sub">{k.sub}</p>
     </motion.article>
+  );
+}
+
+/* Today so far, against yesterday's full day */
+function TodayBand({ s, updated }) {
+  const items = [
+    { label: 'Active today', value: s.activeUsers, prev: s.prevActiveUsers, color: '#818CF8' },
+    { label: 'Sign-ins', value: s.logins, prev: s.prevLogins, color: '#A5B4FC' },
+    { label: 'Tests submitted', value: s.submitted, prev: s.prevSubmitted, color: '#2DD4BF' },
+    { label: 'Practice answers', value: s.practice, prev: s.prevPractice, color: '#38BDF8' },
+    { label: 'New accounts', value: s.newUsers, prev: s.prevNewUsers, color: '#FBBF24' },
+    { label: 'Average score', value: s.avgScore ?? 0, prev: s.avgScore == null ? null : s.prevAvgScore, suffix: '%', color: '#C084FC' },
+  ];
+  return (
+    <section className="tv-today" aria-label="Today so far">
+      <span className="tv-today-tag">Today<small lang="hi">आज</small></span>
+      {items.map((k) => (
+        <div key={k.label} className="tv-today-item" style={{ '--c': k.color }}>
+          <span className="tv-today-label">{k.label}</span>
+          <b className="tv-today-value"><CountUp value={k.value ?? 0} suffix={k.suffix || ''} /></b>
+          <Yesterday prev={k.prev} suffix={k.suffix || ''} />
+        </div>
+      ))}
+      <span className="tv-today-upd">{updated ? `Updated ${updated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}` : 'Loading…'}</span>
+    </section>
   );
 }
 
@@ -134,17 +225,33 @@ const savedTrendDays = () => {
   return TREND_RANGES.includes(v) ? v : 30;
 };
 
+/* Size of an element in CSS pixels, so the chart draws at its real size and text is never stretched */
+function useBox() {
+  const ref = useRef(null);
+  const [box, setBox] = useState({ w: 1000, h: 300 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      if (width > 0 && height > 0) setBox({ w: Math.round(width), h: Math.round(height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, box];
+}
+
 function TrendArea({ data, lines, days }) {
-  const W = 1000;
-  const H = 300;
-  const pad = { l: 44, r: 16, t: 14, b: 30 };
+  const [ref, { w: W, h: H }] = useBox();
+  const pad = { l: 52, r: 16, t: 12, b: 26 };
   const max = niceTop(Math.max(1, ...data.flatMap((d) => lines.map((l) => d[l.key] || 0))));
   const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, data.length - 1);
   const y = (v) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
-  const labelEvery = Math.ceil(data.length / 7);
+  const ticks = (H < 200 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => Math.round(max * f));
+  const labelEvery = Math.ceil(data.length / Math.max(3, Math.floor(W / 140)));
   return (
-    <svg className="tv-trend" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Last ${days} days: people signed in and tests submitted per day`}>
+    <svg ref={ref} className="tv-trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Last ${days} days: people signed in and tests submitted per day`}>
       <defs>
         {lines.map((l) => (
           <linearGradient key={l.key} id={`tvg-${l.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -159,7 +266,7 @@ function TrendArea({ data, lines, days }) {
           <text x={pad.l - 10} y={y(t) + 4} className="tv-axis" textAnchor="end">{fmt(t)}</text>
         </g>
       ))}
-      {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
+      {data.map((d, i) => ((i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.6) || i === data.length - 1) && (
         <text key={d.t} x={x(i)} y={H - 8} className="tv-axis" textAnchor={i === data.length - 1 ? 'end' : 'middle'}>
           {i === data.length - 1 ? 'Today' : bucketLabel(d.t, 'day')}
         </text>
@@ -170,14 +277,14 @@ function TrendArea({ data, lines, days }) {
         return (
           <g key={l.key}>
             <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#tvg-${l.key})`} />
-            <path d={line} fill="none" stroke={l.color} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <path d={line} fill="none" stroke={l.color} strokeWidth="3" strokeLinecap="round" />
           </g>
         );
       })}
       {lines.map((l) => {
         const last = data[data.length - 1];
         if (!last) return null;
-        return <circle key={l.key} className="tv-pulse" cx={x(data.length - 1)} cy={y(last[l.key] || 0)} r="6" fill={l.color} />;
+        return <circle key={l.key} className="tv-pulse" cx={x(data.length - 1)} cy={y(last[l.key] || 0)} r="5" fill={l.color} stroke="#0B1030" strokeWidth="2" />;
       })}
     </svg>
   );
@@ -255,7 +362,7 @@ function SpotLearners({ rows }) {
   if (!rows.length) return <p className="tv-empty">No tests submitted in the last 30 days.</p>;
   return (
     <ol className="tv-rank">
-      {rows.slice(0, 6).map((r, i) => (
+      {rows.slice(0, 4).map((r, i) => (
         <li key={r.id || r.full_name}>
           <span className="tv-rank-n" style={{ '--m': MEDALS[i] || 'rgba(255,255,255,0.18)' }}>{i < 3 ? <Trophy size={16} /> : i + 1}</span>
           <span className="tv-rank-who"><b>{r.full_name}</b><small>{ROLE_NAMES[r.role]?.replace(/s$/, '') || r.role}</small></span>
@@ -272,10 +379,10 @@ function SpotTests({ rows }) {
   if (!list.length) return <p className="tv-empty">No tests taken in the last 30 days.</p>;
   return (
     <ul className="tv-bars">
-      {list.map((t) => (
+      {list.slice(0, 4).map((t) => (
         <li key={t.id}>
-          <div><b>{t.title}</b><small>{fmt(t.submitted)} submitted · {fmt(t.takers)} people</small></div>
-          <span className="tv-bar"><i style={{ width: `${Math.max(3, t.avg_score || 0)}%`, '--c': (t.avg_score || 0) >= 60 ? '#34D399' : (t.avg_score || 0) >= 40 ? '#FBBF24' : '#F87171' }} /></span>
+          <div><b>{t.title}</b><small>{fmt(t.submitted)} submitted · {fmt(t.takers)} {t.takers === 1 ? 'person' : 'people'}</small></div>
+          <span className="tv-bar"><i style={{ width: `${Math.max(3, t.avg_score || 0)}%`, '--c': '#2DD4BF' }} /></span>
           <strong>{t.avg_score != null ? `${Math.round(t.avg_score)}%` : '—'}</strong>
         </li>
       ))}
@@ -287,9 +394,9 @@ function SpotSubjects({ rows }) {
   if (!rows.length) return <p className="tv-empty">No answers yet in the last 30 days.</p>;
   return (
     <ul className="tv-bars">
-      {rows.slice(0, 6).map((s) => (
+      {rows.slice(0, 4).map((s) => (
         <li key={s.subject}>
-          <div><b>{s.subject}</b><small>{fmt(s.answered)} answers · {fmt(s.learners)} people</small></div>
+          <div><b>{s.subject}</b><small>{fmt(s.answered)} answers · {fmt(s.learners)} {s.learners === 1 ? 'person' : 'people'}</small></div>
           <span className="tv-bar"><i style={{ width: `${Math.max(3, s.accuracy || 0)}%`, '--c': '#818CF8' }} /></span>
           <strong>{s.accuracy != null ? `${Math.round(s.accuracy)}%` : '—'}</strong>
         </li>
@@ -307,7 +414,7 @@ function SpotPeople({ roles, devices }) {
           <div key={r.role} style={{ '--c': ROLE_COLORS[r.role] || '#94A3B8' }}>
             <span>{ROLE_NAMES[r.role] || r.role}</span>
             <b><CountUp value={r.active_users || 0} /></b>
-            <small>active of {fmt(r.registered)} accounts</small>
+            <small>active of {fmt(r.registered)} {r.registered === 1 ? 'account' : 'accounts'}</small>
             <span className="tv-bar"><i style={{ width: `${r.registered ? Math.max(3, (r.active_users / r.registered) * 100) : 0}%`, '--c': ROLE_COLORS[r.role] }} /></span>
           </div>
         ))}
@@ -343,6 +450,7 @@ export default function TvDashboard() {
 
   const [today, setToday] = useState(null);
   const [month, setMonth] = useState(null);
+  const [life, setLife] = useState(null);
   const [trendDays, setTrendDays] = useState(savedTrendDays);
   const [trend, setTrend] = useState(null);
   const [error, setError] = useState('');
@@ -365,10 +473,12 @@ export default function TvDashboard() {
       get(shiftDate(d, -29), MONTH_PARTS),
       // The 30-day call already has the 30-day trend; other ranges need their own
       trendDays === 30 ? null : get(shiftDate(d, -(trendDays - 1)), TREND_PARTS),
+      get(shiftDate(d, -LIFE_DAYS), 'summary'),
     ])
-      .then(([a, b, c]) => {
+      .then(([a, b, c, e]) => {
         setToday(a.data.data);
         setMonth(b.data.data);
+        setLife(e.data.data.summary);
         setTrend({ days: trendDays, series: (c || b).data.data.series || [] });
         setUpdated(new Date());
         setError('');
@@ -419,15 +529,14 @@ export default function TvDashboard() {
 
   const s = today?.summary;
   const m = month?.summary;
-  const kpis = useMemo(() => (s ? [
-    { label: 'Active today', Icon: Users, value: s.activeUsers, prev: s.prevActiveUsers, color: '#818CF8', color2: '#4F46E5', bar: m?.registered ? (s.activeUsers / m.registered) * 100 : 0 },
-    { label: 'Total accounts', Icon: UsersRound, value: m?.registered ?? 0, sub: <><b><CountUp value={m?.everLoggedIn ?? 0} /></b> active{m?.registered ? ` (${Math.round(((m.everLoggedIn ?? 0) / m.registered) * 100)}%)` : ''}</>, color: '#4ADE80', color2: '#16A34A', bar: m?.registered ? ((m.everLoggedIn ?? 0) / m.registered) * 100 : 0 },
-    { label: 'Sign-ins today', Icon: LogIn, value: s.logins, prev: s.prevLogins, color: '#FBBF24', color2: '#D97706' },
-    { label: 'Tests submitted', Icon: ClipboardCheck, value: s.submitted, prev: s.prevSubmitted, color: '#2DD4BF', color2: '#0D9488' },
-    { label: 'Average score', Icon: Gauge, value: s.avgScore ?? 0, prev: s.avgScore == null ? null : s.prevAvgScore, suffix: '%', color: '#C084FC', color2: '#7C3AED', bar: s.avgScore ?? 0 },
-    { label: 'Practice answers', Icon: Target, value: s.practice, prev: s.prevPractice, color: '#38BDF8', color2: '#0284C7' },
-    { label: 'New accounts', Icon: UserPlus, value: s.newUsers, prev: s.prevNewUsers, color: '#F472B6', color2: '#DB2777' },
-  ] : []), [s, m]);
+  const miles = useMemo(() => (m && life ? [
+    { label: 'Tests submitted', hindi: 'जमा किए गए टेस्ट', Icon: ClipboardCheck, value: life.submitted, color: '#2DD4BF',
+      sub: <>since launch, in <b>{fmt(m.liveTests)}</b> practice tests</> },
+    { label: 'Practice answers', hindi: 'हल किए गए अभ्यास प्रश्न', Icon: Target, value: life.practice, color: '#38BDF8',
+      sub: <>since launch, from <b>{fmt(m.questions)}</b> questions</> },
+    { label: 'People who took a test', hindi: 'टेस्ट देने वाले', Icon: Trophy, value: life.takers, color: '#C084FC',
+      sub: <><b>{m.registered ? Math.round((life.takers / m.registered) * 100) : 0}%</b> of all accounts</> },
+  ] : []), [m, life]);
 
   const SPOTS = month ? [
     { title: 'Top learners', sub: 'Most tests in the last 30 days', Icon: Trophy, body: <SpotLearners rows={month.learners || []} /> },
@@ -440,17 +549,6 @@ export default function TvDashboard() {
   const secs = now.toLocaleTimeString('en-IN', { second: '2-digit', timeZone: 'Asia/Kolkata' }).padStart(2, '0');
   const date = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
   const ring = 2 * Math.PI * 9;
-
-  const ticker = m ? [
-    ['Accounts', fmt(m.registered)],
-    ['Active in 30 days', fmt(m.activeUsers)],
-    ['Tests submitted in 30 days', fmt(m.submitted)],
-    ['Average score in 30 days', m.avgScore != null ? `${m.avgScore}%` : '—'],
-    ['Practice answers in 30 days', fmt(m.practice)],
-    ['Questions in the bank', fmt(m.questions)],
-    ['Live tests', fmt(m.liveTests)],
-    ['Never signed in yet', fmt(m.neverLoggedIn)],
-  ] : [];
 
   return (
     <div className={`tv ${idle ? 'is-idle' : ''}`}>
@@ -492,9 +590,21 @@ export default function TvDashboard() {
 
       {error && <div className="tv-error" role="status">{error}</div>}
 
-      <section className="tv-kpis" aria-label="Today">
-        {!s ? Array.from({ length: 6 }, (_, i) => <div key={i} className="tv-kpi is-skel" />) : kpis.map((k, i) => <Kpi key={k.label} k={k} i={i} />)}
+      <section className="tv-impact" aria-label="Since launch">
+        {m && life ? (
+          <>
+            <Hero m={m} s={s} series={month.series || []} />
+            {miles.map((k, i) => <Milestone key={k.label} k={k} i={i} />)}
+          </>
+        ) : (
+          <>
+            <div className="tv-hero is-skel" />
+            {[0, 1, 2].map((i) => <div key={i} className="tv-mile is-skel" />)}
+          </>
+        )}
       </section>
+
+      {s ? <TodayBand s={s} updated={updated} /> : <div className="tv-today is-skel" />}
 
       <main className="tv-grid">
         <section className="tv-panel tv-trend-panel">
@@ -571,17 +681,6 @@ export default function TvDashboard() {
         </section>
       </main>
 
-      <footer className="tv-ticker" aria-label="Totals">
-        <span className="tv-ticker-tag"><BarChart3 size={16} /> Totals</span>
-        <div className="tv-ticker-track">
-          <div className="tv-ticker-run">
-            {[...ticker, ...ticker].map(([k, v], i) => (
-              <span key={`${k}-${i}`} aria-hidden={i >= ticker.length}>{k} <b>{v}</b></span>
-            ))}
-          </div>
-        </div>
-        <span className="tv-ticker-upd">{updated ? `Updated ${updated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}` : 'Loading…'}</span>
-      </footer>
     </div>
   );
 }
