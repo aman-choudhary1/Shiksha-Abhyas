@@ -8,6 +8,7 @@ import '../student/student_data.dart';
 import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
 import '../tests/take_test_screen.dart';
 
@@ -77,41 +78,81 @@ class ResultsScreen extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            mainAxisExtent: context.fit(112, 36),
+            mainAxisExtent: context.fit(108, 30),
             children: [
               StatCard(
                 icon: LucideIcons.circleCheck,
-                color: role.gradientColors.first,
-                label: 'Tests Completed',
+                color: const Color(0xFF6366F1),
+                label: 'Completed',
                 value: '${results.length}',
-                badge: 'History',
+                caption: 'Total attempts',
               ),
               StatCard(
-                icon: LucideIcons.trendingUp,
-                color: AppColors.success,
-                label: 'Average Accuracy',
+                icon: LucideIcons.target,
+                color: const Color(0xFFF59E0B),
+                label: 'Average',
                 value: '${avg.round()}%',
                 progress: avg,
+              ),
+              StatCard(
+                icon: LucideIcons.trophy,
+                color: const Color(0xFF10B981),
+                label: 'Best score',
+                value: '${best.round()}%',
+                progress: best,
+              ),
+              StatCard(
+                icon: LucideIcons.clock,
+                color: const Color(0xFF0EA5E9),
+                label: 'Time spent',
+                value: _duration(
+                  results.fold<int>(0, (a, r) => a + r.timeTakenSec),
+                ),
+                caption: 'Total time in tests',
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         FadeIn(
           index: 1,
-          child: SizedBox(
-            height: context.fit(112, 36),
-            child: StatCard(
-              icon: LucideIcons.trophy,
-              color: AppColors.rose,
-              label: 'Highest Score',
-              value: '${best.round()}%',
-              caption: 'Personal best',
-              progress: best,
+          child: AppCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const GemIcon(
+                      LucideIcons.trendingUp,
+                      Color(0xFF6366F1),
+                      size: 38,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Score trend',
+                            style: AppText.h3.copyWith(fontSize: 15),
+                          ),
+                          Text(
+                            'Your last ${results.length > 8 ? 8 : results.length} tests',
+                            style: AppText.small,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TrendChart(results.take(8).toList(), height: 150),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         FadeIn(index: 2, child: _SubjectBreakdown(results: results)),
         const SizedBox(height: 22),
         const SectionHeader('Score history'),
@@ -137,6 +178,13 @@ class ResultsScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "3h 20m" / "45m" for a number of seconds.
+String _duration(int sec) {
+  final h = sec ~/ 3600;
+  final m = (sec % 3600) ~/ 60;
+  return h > 0 ? '${h}h ${m}m' : '${m}m';
 }
 
 /// Average score per subject, weakest first, with a hint on what to practise.
@@ -239,86 +287,134 @@ class _ResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = subjectStyle(result.subject);
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          ScoreRing(
-            result.percentage,
-            size: 60,
-            thickness: 6,
-            color: scoreColor(result.percentage),
-            fontSize: 13.5,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  result.title,
-                  style: AppText.h3.copyWith(fontSize: 15),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(s.icon, size: 13, color: s.color),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        result.subject,
-                        style: AppText.small.copyWith(
-                          color: s.color,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+    final good = result.percentage >= 50;
+    final tone = good ? AppColors.success : AppColors.warning;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 5, color: tone),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          ScoreRing(
+                            result.percentage,
+                            size: 58,
+                            thickness: 6,
+                            color: tone,
+                            fontSize: 13,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  result.title,
+                                  style: AppText.h3.copyWith(fontSize: 15),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    SoftChip(
+                                      good ? 'Great work' : 'Keep practising',
+                                      color: tone,
+                                    ),
+                                    SoftChip(
+                                      result.subject,
+                                      icon: s.icon,
+                                      color: s.color,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
+                              children: [
+                                MetaItem(
+                                  LucideIcons.target,
+                                  '${result.score}/${result.totalMarks} marks',
+                                ),
+                                MetaItem(
+                                  LucideIcons.clock,
+                                  formatTaken(result.timeTakenSec),
+                                ),
+                                MetaItem(
+                                  LucideIcons.calendar,
+                                  formatShortDate(result.submittedAt),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              final test = tests
+                                  .where((t) => t.id == result.testId)
+                                  .firstOrNull;
+                              if (test != null) {
+                                TakeTestScreen.open(context, test);
+                              }
+                            },
+                            icon: const Icon(LucideIcons.rotateCcw, size: 14),
+                            label: const Text('Retake'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primaryDeep,
+                              minimumSize: const Size(0, 38),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              side: BorderSide(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.35,
+                                ),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              textStyle: const TextStyle(
+                                fontFamily: AppText.heading,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 2,
-                  children: [
-                    MetaItem(
-                      LucideIcons.target,
-                      '${result.score}/${result.totalMarks}',
-                    ),
-                    MetaItem(
-                      LucideIcons.clock,
-                      formatTaken(result.timeTakenSec),
-                    ),
-                    MetaItem(
-                      LucideIcons.calendar,
-                      formatShortDate(result.submittedAt),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Retake',
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.tint(AppColors.primary, 0.1),
-            ),
-            onPressed: () {
-              final test = tests
-                  .where((t) => t.id == result.testId)
-                  .firstOrNull;
-              if (test != null) TakeTestScreen.open(context, test);
-            },
-            icon: const Icon(
-              LucideIcons.rotateCcw,
-              size: 18,
-              color: AppColors.primaryDeep,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

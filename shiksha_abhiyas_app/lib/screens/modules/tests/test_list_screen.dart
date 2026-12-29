@@ -74,7 +74,7 @@ class _TestListScreenState extends State<TestListScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: SearchField(
             hint: 'Search by title or subject',
             onChanged: (v) => setState(() => _query = v),

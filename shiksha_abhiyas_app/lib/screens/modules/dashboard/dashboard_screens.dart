@@ -5,6 +5,7 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
 import '../parent/parent_bloc/parent_bloc.dart';
 import '../parent/parent_data.dart';
@@ -47,112 +48,144 @@ class TestTakerDashboard extends StatelessWidget {
     List<TestResult> results,
   ) {
     final role = user.role;
+    final isTeacher = role == UserRole.teacher;
     final avg = _average(results);
     final inProgress = tests.where((t) => t.isInProgress).toList();
     final upcoming = tests.where((t) => !t.isCompleted).toList();
-    final accent = role.gradientColors.first;
+    // Teachers have a Practice tab between Tests and Results.
+    final resultsTab = isTeacher ? 3 : 2;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: kNavClearance),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.paddingOf(context).top + 14,
+        16,
+        kNavClearance,
+      ),
       children: [
-        GreetingBar(
-          user: user,
-          caption: role == UserRole.teacher
-              ? 'Teacher · Skill Portal'
-              : 'Student · Learning Hub',
-          onProfile: onProfile,
+        FadeIn(
+          child: _Hero(
+            user: user,
+            average: avg,
+            onStart: () => goToTab(1),
+            onProfile: onProfile,
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+        if (inProgress.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          FadeIn(index: 1, child: _ContinueCard(test: inProgress.first)),
+        ],
+        const SizedBox(height: 16),
+        FadeIn(
+          index: 1,
+          child: Row(
+            children: [
+              Expanded(
+                child: _QuickTile(
+                  LucideIcons.clipboardList,
+                  'Tests',
+                  const Color(0xFF6366F1),
+                  () => goToTab(1),
+                ),
+              ),
+              if (isTeacher) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickTile(
+                    LucideIcons.bookOpenCheck,
+                    'Practice',
+                    const Color(0xFF10B981),
+                    () => goToTab(2),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickTile(
+                  LucideIcons.trophy,
+                  'Results',
+                  const Color(0xFFF59E0B),
+                  () => goToTab(resultsTab),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        FadeIn(
+          index: 2,
+          child: GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: context.fit(108, 30),
+            children: [
+              StatCard(
+                icon: LucideIcons.clipboardList,
+                color: const Color(0xFF10B981),
+                label: 'To take',
+                value: '${tests.length}',
+                caption: 'available now',
+              ),
+              StatCard(
+                icon: LucideIcons.circleCheck,
+                color: const Color(0xFF0EA5E9),
+                label: 'Completed',
+                value: '${results.length}',
+                caption: 'attempts submitted',
+              ),
+              StatCard(
+                icon: LucideIcons.trendingUp,
+                color: const Color(0xFF6366F1),
+                label: 'Average',
+                value: '${avg.round()}%',
+                progress: avg,
+              ),
+              StatCard(
+                icon: LucideIcons.trophy,
+                color: const Color(0xFFF59E0B),
+                label: 'Best score',
+                value: '${_best(results).round()}%',
+                progress: _best(results),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        FadeIn(
+          index: 3,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FadeIn(
-                child: _Hero(role: role, onStart: () => goToTab(1)),
+              SectionHeader(
+                isTeacher ? 'Recommended tests' : 'Active practice tests',
+                subtitle: isTeacher
+                    ? 'Jump into your latest assessments'
+                    : 'Pick a mock test and start right away',
+                actionLabel: 'See all (${tests.length})',
+                onAction: () => goToTab(1),
               ),
-              if (inProgress.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                FadeIn(index: 1, child: _ContinueCard(test: inProgress.first)),
-              ],
-              const SizedBox(height: 16),
-              FadeIn(
-                index: 2,
-                child: GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent: context.fit(112, 36),
-                  children: [
-                    StatCard(
-                      icon: LucideIcons.clipboardList,
-                      color: accent,
-                      label: 'Tests Available',
-                      value: '${tests.length}',
-                      badge: 'Ready',
-                    ),
-                    StatCard(
-                      icon: LucideIcons.circleCheck,
-                      color: AppColors.success,
-                      label: 'Tests Completed',
-                      value: '${results.length}',
-                      badge: 'Attempted',
-                    ),
-                    StatCard(
-                      icon: LucideIcons.trendingUp,
-                      color: AppColors.primaryDeep,
-                      label: 'Average Score',
-                      value: '${avg.round()}%',
-                      progress: avg,
-                    ),
-                    StatCard(
-                      icon: LucideIcons.trophy,
-                      color: AppColors.warning,
-                      label: 'Highest Score',
-                      value: '${_best(results).round()}%',
-                      progress: _best(results),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              FadeIn(
-                index: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionHeader(
-                      role == UserRole.teacher
-                          ? 'Recommended Skill Tests'
-                          : 'Active Practice Tests',
-                      subtitle: role == UserRole.teacher
-                          ? 'Jump into your latest assigned assessments'
-                          : 'Pick a mock test and start right away',
-                      actionLabel: 'Browse all (${tests.length})',
-                      onAction: () => goToTab(1),
-                    ),
-                    if (upcoming.isEmpty)
-                      const AppCard(
-                        child: EmptyState(
-                          icon: LucideIcons.clipboardList,
-                          title: 'No practice tests available',
-                          message: 'Check back soon when new mock tests are published.',
-                        ),
-                      )
-                    else
-                      for (final t in upcoming.take(3)) ...[
-                        TestCard(
-                          test: t,
-                          onTap: () => TakeTestScreen.open(context, t),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                  ],
-                ),
-              ),
+              if (upcoming.isEmpty)
+                const AppCard(
+                  child: EmptyState(
+                    icon: LucideIcons.clipboardList,
+                    title: 'No practice tests available',
+                    message:
+                        'Check back soon when new mock tests are published.',
+                  ),
+                )
+              else
+                for (final t in upcoming.take(3)) ...[
+                  TestCard(
+                    test: t,
+                    onTap: () => TakeTestScreen.open(context, t),
+                  ),
+                  const SizedBox(height: 14),
+                ],
             ],
           ),
         ),
@@ -161,60 +194,177 @@ class TestTakerDashboard extends StatelessWidget {
   }
 }
 
-/// Light welcome card with the main call to action.
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _monthsFull = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// Welcome card in the role's colour: date, greeting, call to action and the
+/// average-score ring.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.role, required this.onStart});
-  final UserRole role;
+  const _Hero({
+    required this.user,
+    required this.average,
+    required this.onStart,
+    required this.onProfile,
+  });
+  final AppUser user;
+  final double average;
   final VoidCallback onStart;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
+    final role = user.role;
+    final accent = role.gradientColors.first;
+    final dark = Color.lerp(accent, const Color(0xFF0B2A22), 0.55)!;
+    final now = DateTime.now();
+    final date =
+        '${_weekdays[now.weekday - 1]}, ${now.day} ${_monthsFull[now.month - 1]}';
+    final first = user.name.split(' ').first;
+    final copy = role == UserRole.teacher
+        ? 'Practise CTET / TET papers, track your accuracy and sharpen your preparation.'
+        : 'Practise timed mock exams, watch your accuracy and build confidence.';
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, Color(0xFFE8F1FF)],
+          colors: [
+            Color.alphaBlend(accent.withValues(alpha: 0.20), Colors.white),
+            Color.alphaBlend(accent.withValues(alpha: 0.07), Colors.white),
+          ],
         ),
-        borderRadius: BorderRadius.circular(AppRadius.xl - 4),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AppBadge('DAILY EXAM PRACTICE', icon: LucideIcons.sparkles),
-          const SizedBox(height: 12),
-          const Text(
-            'My Learning Dashboard',
-            style: TextStyle(
-              fontFamily: AppText.heading,
-              fontSize: 23,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Practice timed mock exams, watch your accuracy and build '
-            'confidence for the boards.',
-            style: AppText.bodyText.copyWith(fontSize: 13.5),
-          ),
-          const SizedBox(height: 16),
-          GradientButton(
-            label: 'Start Practicing',
-            icon: LucideIcons.arrowRight,
-            onPressed: onStart,
-            gradient: LinearGradient(colors: role.gradientColors),
-            height: 48,
+        border: Border.all(color: accent.withValues(alpha: 0.28)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.16),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: CustomPaint(
+          painter: _DotsPainter(accent),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: onProfile,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                        ),
+                        child: UserAvatar(user, size: 50),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${greeting()}, $first',
+                            style: TextStyle(
+                              fontFamily: AppText.heading,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: dark,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(date, style: AppText.small),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(copy, style: AppText.bodyText.copyWith(fontSize: 13.5)),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GradientButton(
+                        label: 'Start practising',
+                        icon: LucideIcons.play,
+                        onPressed: onStart,
+                        gradient: LinearGradient(colors: role.gradientColors),
+                        height: 50,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Column(
+                      children: [
+                        ScoreRing(
+                          average,
+                          size: 66,
+                          thickness: 7,
+                          color: accent,
+                          trackColor: Colors.white,
+                          textColor: dark,
+                        ),
+                        const SizedBox(height: 2),
+                        Text('Average', style: AppText.small),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+/// Faint dot grid on the right of the hero card.
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color.withValues(alpha: 0.16);
+    for (var x = size.width * 0.45; x < size.width; x += 14) {
+      for (var y = 8.0; y < size.height; y += 14) {
+        canvas.drawCircle(Offset(x, y), 1.2, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotsPainter old) => old.color != color;
 }
 
 class _ContinueCard extends StatelessWidget {
@@ -223,74 +373,38 @@ class _ContinueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFB347), Color(0xFFFF7A45)],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFF7A45).withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: () => TakeTestScreen.open(context, test),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+    const color = Color(0xFFF59E0B);
+    return GlowCard(
+      color: color,
+      radius: 22,
+      onTap: () => TakeTestScreen.open(context, test),
+      child: Row(
+        children: [
+          const GemIcon(LucideIcons.play, color, size: 48),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    LucideIcons.play,
-                    color: Color(0xFFFF7A45),
-                    size: 22,
+                Text(
+                  'Continue where you left off',
+                  style: AppText.small.copyWith(
+                    color: const Color(0xFFB45309),
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Continue where you left off',
-                        style: AppText.small.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        test.title,
-                        style: const TextStyle(
-                          fontFamily: AppText.heading,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  test.title,
+                  style: AppText.h3.copyWith(fontSize: 15.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const Icon(LucideIcons.chevronRight, color: Colors.white),
               ],
             ),
           ),
-        ),
+          const Icon(LucideIcons.chevronRight, color: color),
+        ],
       ),
     );
   }
@@ -351,122 +465,119 @@ class ParentDashboard extends StatelessWidget {
           user: user,
           caption: 'Parent · Family Portal',
           onProfile: onProfile,
+          child: GlowCard(
+            color: AppColors.primary,
+            radius: 26,
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        first.characters.first,
+                        style: const TextStyle(
+                          fontFamily: AppText.heading,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            child.name,
+                            style: const TextStyle(
+                              fontFamily: AppText.heading,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          if (details.isNotEmpty)
+                            Text(
+                              details,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    ScoreRing(
+                      report.avgPercentage,
+                      size: 92,
+                      thickness: 9,
+                      color: AppColors.primary,
+                      trackColor: Colors.white.withValues(alpha: 0.75),
+                      textColor: AppColors.ink,
+                    ),
+                    const SizedBox(width: 18),
+                    // Top subjects as slim bars.
+                    Expanded(
+                      child: Column(
+                        children: [
+                          for (final s in subjects.take(3))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 74,
+                                    child: Text(
+                                      s.subject.split(' ').first,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: ScoreBar(
+                                      s.avgPct,
+                                      color: subjectStyle(s.subject).color,
+                                      height: 7,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FadeIn(
-                child: InkCard(
-                  glow: AppColors.primary,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              first.characters.first,
-                              style: const TextStyle(
-                                fontFamily: AppText.heading,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  child.name,
-                                  style: const TextStyle(
-                                    fontFamily: AppText.heading,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                                if (details.isNotEmpty)
-                                  Text(
-                                    details,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          ScoreRing(
-                            report.avgPercentage,
-                            size: 92,
-                            thickness: 9,
-                            color: AppColors.primary,
-                            trackColor: Colors.white.withValues(alpha: 0.75),
-                            textColor: AppColors.ink,
-                          ),
-                          const SizedBox(width: 18),
-                          // Top subjects as slim bars.
-                          Expanded(
-                            child: Column(
-                              children: [
-                                for (final s in subjects.take(3))
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 4,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 74,
-                                          child: Text(
-                                            s.subject.split(' ').first,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.textMuted,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: ScoreBar(
-                                            s.avgPct,
-                                            color: subjectStyle(s.subject)
-                                                .color,
-                                            height: 7,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 2),
               FadeIn(
                 index: 1,
                 child: Row(
@@ -597,65 +708,47 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Column(
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Icon(icon, size: 22, color: Colors.white),
+    return GlowCard(
+      color: color,
+      radius: 22,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GemIcon(icon, color, size: 46),
+              if (count != null && count! > 0)
+                Positioned(
+                  right: -7,
+                  top: -7,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 20),
+                    height: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: Colors.white, width: 2),
                     ),
-                    if (count != null && count! > 0)
-                      Positioned(
-                        right: -7,
-                        top: -7,
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 20),
-                          height: 20,
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.ink,
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: Text(
-                            '$count',
-                            style: const TextStyle(
-                              fontFamily: AppText.heading,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+                    child: Text(
+                      '$count',
+                      style: const TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
-                  ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Text(label, style: AppText.h3.copyWith(fontSize: 13.5)),
-              ],
-            ),
+            ],
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(label, style: AppText.h3.copyWith(fontSize: 13.5)),
+        ],
       ),
     );
   }
@@ -673,11 +766,11 @@ class _RecentRow extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
               color: s.pastel,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(15),
             ),
             child: Icon(s.icon, size: 21, color: s.color),
           ),

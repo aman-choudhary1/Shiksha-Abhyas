@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 import 'package:shiksha_abhiyas_app/core/route.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/parent/parent_bloc/parent_bloc.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/student/student_bloc/student_bloc.dart';
@@ -14,6 +15,7 @@ import 'package:shiksha_abhiyas_app/services/local_database.dart';
 import '../materials/materials_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../parent/child_report_screen.dart';
+import '../practice/practice_screen.dart';
 import '../profile/profile_screen.dart';
 import '../results/results_screen.dart';
 import '../tests/test_list_screen.dart';
@@ -84,6 +86,14 @@ class _PortalShellState extends State<PortalShell> {
                 : 'Pick a test and start practising',
             (u, go, profile) => TestListScreen(role: u.role),
           ),
+          if (isTeacher)
+            _Tab(
+              'Practice',
+              LucideIcons.bookOpenCheck,
+              'Practice',
+              'No timer. Every answer is checked at once.',
+              (u, go, profile) => PracticeScreen(role: u.role),
+            ),
           _Tab(
             'Results',
             LucideIcons.trophy,
@@ -207,47 +217,33 @@ class _TabHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppText.h1.copyWith(fontSize: 28, height: 1.1),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: AppText.bodyText.copyWith(fontSize: 13),
-                  ),
-                ],
-              ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        MediaQuery.paddingOf(context).top + 14,
+        16,
+        14,
+      ),
+      child: PageTitle(
+        title,
+        subtitle: subtitle,
+        trailing: GestureDetector(
+          onTap: onProfile,
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.primaryGradient,
             ),
-            GestureDetector(
-              onTap: onProfile,
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColors.primaryGradient,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: AppColors.bg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: UserAvatar(user, size: 38),
-                ),
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
               ),
+              child: UserAvatar(user, size: 38),
             ),
-          ],
+          ),
         ),
       ),
     );
