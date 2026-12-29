@@ -252,6 +252,75 @@
 .tv-today.is-skel { min-height: 92px; }
 @keyframes tvShimmer { 50% { opacity: 0.5; } }
 
+/* next milestone + "reached today" badge */
+.tv-next { display: grid; gap: 6px; }
+.tv-next p { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--dim); font-size: clamp(0.76rem, 0.92vw, 1.2rem); white-space: nowrap; }
+.tv-next p svg { color: #FBBF24; flex-shrink: 0; }
+.tv-next p b { color: #FFFFFF; font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+.tv-next-bar { display: block; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.tv-next-bar i { display: block; height: 100%; border-radius: inherit; background: repeating-linear-gradient(135deg, #FBBF24 0 10px, #F59E0B 10px 20px); transition: width 1.2s ease; }
+.tv-ms-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  align-self: flex-end;
+  padding: 5px 12px; border-radius: 99px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.14);
+  color: #FDE68A;
+  font-weight: 700; font-size: clamp(0.72rem, 0.82vw, 1.05rem); white-space: nowrap;
+}
+.tv-ms-badge.is-small { align-self: flex-start; margin: 2px 0 0; padding: 3px 10px; font-size: clamp(0.66rem, 0.74vw, 0.95rem); }
+
+/* the card whose milestone is being celebrated */
+.tv-hero.is-celebrating, .tv-mile.is-celebrating { animation: tvGlow 1.4s ease-in-out infinite; }
+.tv-hero.is-celebrating .tv-hero-value { animation: tvShine 1.4s ease-in-out infinite; }
+@keyframes tvGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.4), 0 0 40px -10px rgba(251, 191, 36, 0.6); }
+  50% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.9), 0 0 80px 0 rgba(251, 191, 36, 0.55); }
+}
+@keyframes tvShine { 50% { color: #FDE68A; text-shadow: 0 0 60px rgba(251, 191, 36, 0.9); } }
+
+/* milestone celebration */
+.tv-cele { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: auto; }
+.tv-cele.is-big { background: radial-gradient(60% 60% at 50% 50%, rgba(30, 27, 82, 0.55), rgba(4, 6, 20, 0.88)); }
+.tv-cele.is-small { place-items: start center; padding-top: 12vh; background: rgba(4, 6, 20, 0.35); }
+.tv-cele-card {
+  position: relative; z-index: 1;
+  display: grid; justify-items: center; gap: clamp(4px, 1vh, 14px);
+  padding: clamp(24px, 5vh, 64px) clamp(32px, 5vw, 96px);
+  border: 2px solid rgba(251, 191, 36, 0.6);
+  border-radius: clamp(24px, 2vw, 40px);
+  background: radial-gradient(100% 120% at 50% 0%, rgba(251, 191, 36, 0.24), transparent 60%), linear-gradient(160deg, #221F5C, #0E1236);
+  box-shadow: 0 0 120px -10px rgba(251, 191, 36, 0.6), inset 0 1px 0 rgba(255, 236, 179, 0.2);
+  text-align: center;
+}
+.tv-cele.is-small .tv-cele-card { padding: clamp(14px, 2.4vh, 28px) clamp(24px, 3vw, 56px); border-width: 1px; }
+.tv-cele-icon {
+  width: clamp(64px, 5.5vw, 110px); height: clamp(64px, 5.5vw, 110px);
+  display: grid; place-items: center; border-radius: 50%;
+  background: linear-gradient(135deg, #F59E0B, #FDE68A); color: #1E1B4B;
+  box-shadow: 0 0 60px rgba(251, 191, 36, 0.7);
+}
+.tv-cele.is-small .tv-cele-icon { width: clamp(44px, 3.6vw, 70px); height: clamp(44px, 3.6vw, 70px); }
+.tv-cele-num {
+  font-family: var(--font-heading); font-weight: 800; letter-spacing: -0.05em; line-height: 1;
+  font-size: clamp(4rem, 11vw, 15rem); font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #FFFFFF 20%, #FDE68A 60%, #F59E0B);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 40px rgba(251, 191, 36, 0.5));
+}
+.tv-cele.is-small .tv-cele-num { font-size: clamp(2.6rem, 5vw, 6.5rem); }
+.tv-cele-hi { margin: 0; font-family: 'Noto Sans Devanagari', var(--font-heading); font-weight: 700; font-size: clamp(1.6rem, 3.2vw, 4.2rem); color: #FDE68A; line-height: 1.3; }
+.tv-cele-en { margin: 0; color: #E2E8FF; font-size: clamp(1rem, 1.6vw, 2.1rem); font-weight: 600; }
+.tv-cele.is-small .tv-cele-hi { font-size: clamp(1.1rem, 1.9vw, 2.4rem); }
+.tv-cele.is-small .tv-cele-en { font-size: clamp(0.85rem, 1.1vw, 1.4rem); }
+.tv-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tv-confetti i { position: absolute; top: -4vh; border-radius: 2px; opacity: 0.95; animation-name: tvFall; animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); animation-iteration-count: 2; animation-fill-mode: both; }
+.tv-confetti i.is-round { border-radius: 50%; }
+@keyframes tvFall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--dx), 112vh, 0) rotate(var(--r)); }
+}
+
 /* today so far: one quiet band */
 .tv-today {
   display: flex; align-items: stretch;
@@ -482,6 +551,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tv-aurora i, .tv-live-dot, .tv-pulse, .tv-growth-dot, .tv-hero.is-skel, .tv-mile.is-skel, .tv-today.is-skel, .tv-skel-block { animation: none; }
+  .tv-aurora i, .tv-live-dot, .tv-pulse, .tv-growth-dot, .tv-hero.is-skel, .tv-mile.is-skel, .tv-today.is-skel, .tv-skel-block,
+  .tv-hero.is-celebrating, .tv-mile.is-celebrating, .tv-hero.is-celebrating .tv-hero-value { animation: none; }
   .tv-ring { transition: none; }
 }

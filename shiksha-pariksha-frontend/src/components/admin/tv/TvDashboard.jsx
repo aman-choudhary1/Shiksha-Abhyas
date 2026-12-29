@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity, ClipboardCheck, Clock, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
-  Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen,
+  Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, PartyPopper, Goal, Award,
 } from 'lucide-react';
 import api from '../../../services/api';
 import cgLogo from '../../../assets/cglogo.png';
@@ -25,6 +25,38 @@ const ROLE_NAMES = { teacher: 'Teachers', student: 'Students', parent: 'Parents'
 const ROLE_COLORS = { teacher: '#34D399', student: '#818CF8', parent: '#FB923C', student_plus: '#C084FC' };
 const DEVICE = { mobile: { label: 'Mobile', Icon: Smartphone, color: '#818CF8' }, desktop: { label: 'Desktop', Icon: Monitor, color: '#2DD4BF' }, tablet: { label: 'Tablet', Icon: Tablet, color: '#FBBF24' } };
 const METHODS = { password: 'mobile / email', vsk_password: 'VSK teacher code', vsk_sso: 'VSK single sign-on' };
+
+/* Milestones worth a celebration on the TV. After the list, one every `step`. */
+const MILESTONES = {
+  accounts: { list: [10000, 25000, 40000, 50000, 75000, 100000], step: 25000, big: true, secs: 15,
+    hi: (n) => `${inHindi(n)} खाते पूरे!`, en: (n) => `${fmt(n)} accounts on Shiksha Abhyas` },
+  tests: { list: [50000, 100000], step: 100000, secs: 10,
+    hi: (n) => `${inHindi(n)} टेस्ट जमा हुए!`, en: (n) => `${fmt(n)} tests submitted` },
+  practice: { list: [500000, 1000000], step: 500000, secs: 10,
+    hi: (n) => `${inHindi(n)} अभ्यास प्रश्न हल हुए!`, en: (n) => `${fmt(n)} practice answers` },
+};
+const lakh = (n) => +(n / 100000).toFixed(1);
+function inHindi(n) { return n >= 100000 ? `${lakh(n)} लाख` : fmt(n); }
+function shortNum(n) { return n >= 100000 ? `${lakh(n)} lakh` : `${+(n / 1000).toFixed(1)}K`; }
+function steps(kind, upTo) {
+  const { list, step } = MILESTONES[kind];
+  const out = [...list];
+  while (out[out.length - 1] <= upTo) out.push(out[out.length - 1] + step);
+  return out;
+}
+/* Highest milestone already passed (0 if none) and the next one ahead */
+const reachedOf = (kind, v) => steps(kind, v).filter((m) => m <= v).pop() || 0;
+const nextOf = (kind, v) => steps(kind, v).find((m) => m > v);
+const msKey = (kind, n) => `sp:tv-ms:${kind}:${n}`;
+/* Passed today? today = how much of the total came in today */
+function reachedToday(kind, total, today) {
+  const r = reachedOf(kind, total || 0);
+  if (!r || (total || 0) - (today || 0) >= r) return null;
+  const at = localStorage.getItem(msKey(kind, r));
+  const seenToday = at && new Date(Date.parse(at) + 5.5 * 3600000).toISOString().slice(0, 10) === todayIst();
+  return { n: r, at: seenToday ? new Date(at) : null };
+}
+const timeOf = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
 /* India time, whatever the TV's clock zone is */
 const todayIst = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -125,13 +157,16 @@ function GrowthCurve({ series, total }) {
 }
 
 /* The headline: every account on the platform */
-function Hero({ m, s, series }) {
+function Hero({ m, s, series, celebrating }) {
   const reduce = useReducedMotion();
   const total = m.registered ?? 0;
   const signed = m.everLoggedIn ?? 0;
   const share = total ? Math.round((signed / total) * 100) : 0;
+  const next = nextOf('accounts', total);
+  const toGo = next - total;
+  const done = reachedToday('accounts', total, s?.newUsers);
   return (
-    <motion.article className="tv-hero" {...rise(reduce, 0)}>
+    <motion.article className={`tv-hero ${celebrating ? 'is-celebrating' : ''}`} {...rise(reduce, 0)}>
       <span className="tv-hero-glow" aria-hidden="true" />
       <div className="tv-hero-main">
         <header className="tv-hero-label">
@@ -142,8 +177,13 @@ function Hero({ m, s, series }) {
         {s?.newUsers > 0 && (
           <p className="tv-hero-new"><UserPlus size={18} /> <b>+<CountUp value={s.newUsers} /></b> joined today</p>
         )}
+        <div className="tv-next" title={`Next milestone: ${fmt(next)} accounts`}>
+          <p><Goal size={17} /> Next <b>{fmt(next)}</b> · {fmt(toGo)} to go</p>
+          <span className="tv-next-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, Math.min(100, (total / next) * 100))}%` }} /></span>
+        </div>
       </div>
       <div className="tv-hero-side">
+      {done && <span className="tv-ms-badge"><Award size={16} /> {shortNum(done.n)} reached today{done.at ? `, ${timeOf(done.at)}` : ''}</span>}
       <GrowthCurve series={series} total={total} />
       <footer className="tv-hero-foot">
         <span className="tv-hero-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, share)}%` }} /></span>
@@ -158,16 +198,17 @@ function Hero({ m, s, series }) {
 }
 
 /* Big totals since launch */
-function Milestone({ k, i }) {
+function Milestone({ k, i, celebrating }) {
   const reduce = useReducedMotion();
   return (
-    <motion.article className="tv-mile" style={{ '--c': k.color }} {...rise(reduce, i + 1)}>
+    <motion.article className={`tv-mile ${celebrating ? 'is-celebrating' : ''}`} style={{ '--c': k.color }} {...rise(reduce, i + 1)}>
       <header>
         <span className="tv-mile-icon"><k.Icon size={20} strokeWidth={2.2} /></span>
         <div><b>{k.label}</b><span lang="hi">{k.hindi}</span></div>
       </header>
       <div className="tv-mile-value"><CountUp value={k.value ?? 0} /></div>
       <p className="tv-mile-sub">{k.sub}</p>
+      {k.done && <span className="tv-ms-badge is-small"><Award size={14} /> {shortNum(k.done.n)} reached today{k.done.at ? `, ${timeOf(k.done.at)}` : ''}</span>}
     </motion.article>
   );
 }
@@ -194,6 +235,74 @@ function TodayBand({ s, updated }) {
       ))}
       <span className="tv-today-upd">{updated ? `Updated ${updated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}` : 'Loading…'}</span>
     </section>
+  );
+}
+
+const CONFETTI = ['#FBBF24', '#FDE68A', '#F472B6', '#818CF8', '#2DD4BF', '#38BDF8', '#FFFFFF', '#F97316'];
+
+function Confetti() {
+  const [pieces] = useState(() => Array.from({ length: 120 }, (_, i) => ({
+    x: Math.random() * 100,
+    dx: (Math.random() - 0.5) * 30,
+    d: 3.2 + Math.random() * 3,
+    delay: Math.random() * 4,
+    r: (Math.random() - 0.5) * 1440,
+    w: 6 + Math.random() * 8,
+    c: CONFETTI[i % CONFETTI.length],
+    round: Math.random() < 0.3,
+  })));
+  return (
+    <div className="tv-confetti" aria-hidden="true">
+      {pieces.map((p, i) => (
+        <i
+          // eslint-disable-next-line react/no-array-index-key
+          key={i}
+          className={p.round ? 'is-round' : ''}
+          style={{ left: `${p.x}%`, width: p.w, height: p.round ? p.w : p.w * 1.6, background: p.c, '--dx': `${p.dx}vw`, '--r': `${p.r}deg`, animationDuration: `${p.d}s`, animationDelay: `${p.delay}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* Full-screen moment when a milestone is passed; smaller banner for tests and practice */
+function Celebration({ item, onDone }) {
+  const reduce = useReducedMotion();
+  const def = item && MILESTONES[item.kind];
+  useEffect(() => {
+    if (!item) return undefined;
+    const t = setTimeout(onDone, (def.secs || 10) * 1000);
+    return () => clearTimeout(t);
+  }, [item, def, onDone]);
+  return (
+    <AnimatePresence>
+      {item && (
+        <motion.div
+          key={`${item.kind}-${item.n}`}
+          className={`tv-cele ${def.big ? 'is-big' : 'is-small'}`}
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          onClick={onDone}
+        >
+          {def.big && !reduce && <Confetti />}
+          <motion.div
+            className="tv-cele-card"
+            initial={reduce ? false : { scale: 0.7, y: 30, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 0.15 }}
+          >
+            <span className="tv-cele-icon">{def.big ? <PartyPopper size={44} /> : <Trophy size={30} />}</span>
+            <b className="tv-cele-num"><CountUp value={item.n} /></b>
+            <p className="tv-cele-hi" lang="hi">{def.hi(item.n)}</p>
+            <p className="tv-cele-en">{def.en(item.n)}</p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -451,6 +560,10 @@ export default function TvDashboard() {
   const [today, setToday] = useState(null);
   const [month, setMonth] = useState(null);
   const [life, setLife] = useState(null);
+  // Milestones this TV has already seen; null until the first load, so opening the TV never celebrates
+  const seenMs = useRef(null);
+  const [party, setParty] = useState([]);
+  const endParty = useCallback(() => setParty((q) => q.slice(1)), []);
   const [trendDays, setTrendDays] = useState(savedTrendDays);
   const [trend, setTrend] = useState(null);
   const [error, setError] = useState('');
@@ -479,6 +592,18 @@ export default function TvDashboard() {
         setToday(a.data.data);
         setMonth(b.data.data);
         setLife(e.data.data.summary);
+        const totals = { accounts: b.data.data.summary.registered || 0, tests: e.data.data.summary.submitted || 0, practice: e.data.data.summary.practice || 0 };
+        const reached = Object.fromEntries(Object.keys(totals).map((k) => [k, reachedOf(k, totals[k])]));
+        if (seenMs.current) {
+          const fresh = Object.keys(totals).filter((k) => reached[k] > (seenMs.current[k] || 0));
+          fresh.forEach((k) => { try { localStorage.setItem(msKey(k, reached[k]), new Date().toISOString()); } catch { /* storage full or blocked */ } });
+          if (fresh.length) setParty((q) => [...q, ...fresh.map((k) => ({ kind: k, n: reached[k] }))]);
+        } else {
+          // ?celebrate=accounts|tests|practice shows the moment once, to try it on a TV
+          const want = new URLSearchParams(window.location.search).get('celebrate');
+          if (MILESTONES[want]) setParty([{ kind: want, n: nextOf(want, totals[want]) }]);
+        }
+        seenMs.current = reached;
         setTrend({ days: trendDays, series: (c || b).data.data.series || [] });
         setUpdated(new Date());
         setError('');
@@ -530,13 +655,15 @@ export default function TvDashboard() {
   const s = today?.summary;
   const m = month?.summary;
   const miles = useMemo(() => (m && life ? [
-    { label: 'Tests submitted', hindi: 'जमा किए गए टेस्ट', Icon: ClipboardCheck, value: life.submitted, color: '#2DD4BF',
+    { label: 'Tests submitted', hindi: 'जमा किए गए टेस्ट', Icon: ClipboardCheck, value: life.submitted, color: '#2DD4BF', kind: 'tests',
+      done: reachedToday('tests', life.submitted, s?.submitted),
       sub: <>since launch, in <b>{fmt(m.liveTests)}</b> practice tests</> },
-    { label: 'Practice answers', hindi: 'हल किए गए अभ्यास प्रश्न', Icon: Target, value: life.practice, color: '#38BDF8',
+    { label: 'Practice answers', hindi: 'हल किए गए अभ्यास प्रश्न', Icon: Target, value: life.practice, color: '#38BDF8', kind: 'practice',
+      done: reachedToday('practice', life.practice, s?.practice),
       sub: <>since launch, from <b>{fmt(m.questions)}</b> questions</> },
     { label: 'People who took a test', hindi: 'टेस्ट देने वाले', Icon: Trophy, value: life.takers, color: '#C084FC',
       sub: <><b>{m.registered ? Math.round((life.takers / m.registered) * 100) : 0}%</b> of all accounts</> },
-  ] : []), [m, life]);
+  ] : []), [m, life, s]);
 
   const SPOTS = month ? [
     { title: 'Top learners', sub: 'Most tests in the last 30 days', Icon: Trophy, body: <SpotLearners rows={month.learners || []} /> },
@@ -589,12 +716,13 @@ export default function TvDashboard() {
       </header>
 
       {error && <div className="tv-error" role="status">{error}</div>}
+      <Celebration item={party[0]} onDone={endParty} />
 
       <section className="tv-impact" aria-label="Since launch">
         {m && life ? (
           <>
-            <Hero m={m} s={s} series={month.series || []} />
-            {miles.map((k, i) => <Milestone key={k.label} k={k} i={i} />)}
+            <Hero m={m} s={s} series={month.series || []} celebrating={party[0]?.kind === 'accounts'} />
+            {miles.map((k, i) => <Milestone key={k.label} k={k} i={i} celebrating={!!k.kind && party[0]?.kind === k.kind} />)}
           </>
         ) : (
           <>
