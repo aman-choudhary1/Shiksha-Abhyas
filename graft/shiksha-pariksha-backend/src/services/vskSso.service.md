@@ -1,12 +1,12 @@
 # shiksha-pariksha-backend/src/services/vskSso.service.js
 
-- SsoError · class · L24-L30 — class SsoError extends Error
-- constructor · method · L25-L29 — constructor(statusCode, message, code)
-- configured · function · L32-L32 — configured = ()
-- post · function · L36-L53 — async function post(path, body, ip)
-- upstreamError · function · L55-L69 — function upstreamError(status, data)
-- claimsOf · function · L73-L79 — function claimsOf(token)
-- teacherFrom · function · L82-L94 — function teacherFrom(data)
-- provision · function · L97-L112 — async function provision(teacher)
-- loginWithPassword · function · L115-L120 — async function loginWithPassword(loginId, password, ip)
-- loginWithCode · function · L123-L128 — async function loginWithCode(code, ip)
+- SsoError · class · L28-L34 — class SsoError extends Error
+- constructor · method · L29-L33 — constructor(statusCode, message, code)
+- configured · function · L36-L36 — configured = ()
+- post · function · L40-L57 — async function post(path, body, ip)
+- upstreamError · function · L59-L73 — function upstreamError(status, data)
+- claimsOf · function · L77-L83 — function claimsOf(token)
+- identityFrom · function · L92-L128 — function identityFrom(data)
+- provision · function · L131-L151 — async function provision(who)
+- loginWithPassword · function · L154-L159 — async function loginWithPassword(loginId, password, ip)
+- loginWithCode · function · L162-L167 — async function loginWithCode(code, ip)

@@ -46,9 +46,9 @@
   ],
   "nudges": 2,
   "promptAsks": 58,
-  "lastBillingUuid": "b349ddc7-51f2-44c7-b963-1a99ff0528ca",
-  "inputCostMicros": 28126332,
-  "inputTokensBilled": 89644733,
+  "lastBillingUuid": "3b7ac069-59b1-4b5c-9ee1-708ff652b13f",
+  "inputCostMicros": 28947463,
+  "inputTokensBilled": 93573482,
   "host": "claude-code",
   "summarized": true
 }

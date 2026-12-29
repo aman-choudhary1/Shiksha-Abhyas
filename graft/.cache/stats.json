@@ -1,6 +1,6 @@
 {
-  "nodeCount": 1524,
-  "edgeCount": 1664,
+  "nodeCount": 1905,
+  "edgeCount": 2272,
   "languages": [
     "c",
     "cpp",
@@ -10,11 +10,11 @@
     "kotlin",
     "swift"
   ],
-  "totalCount": 1524,
+  "totalCount": 1905,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-15T06:20:54.364Z",
-  "lastFile": "widget_test.dart"
+  "syncedAt": "2026-12-29T06:43:56.286Z",
+  "lastFile": "api_config.dart"
 }

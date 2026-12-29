@@ -12,13 +12,13 @@
 - AttemptSubmittingState · class · L52-L52 — class AttemptSubmittingState extends AttemptState {}
 - AttemptSubmitFailedState · class · L54-L57 — class AttemptSubmitFailedState extends AttemptState
 - AttemptSubmittedState · class · L61-L64 — class AttemptSubmittedState extends AttemptState
-- ReviewItem · class · L67-L79 — class ReviewItem
-- ExamResult · class · L81-L94 — class ExamResult
-- AttemptBloc · class · L99-L291 — class AttemptBloc extends Bloc<AttemptEvent, AttemptState>
-- _refreshStatus · method · L129-L135 — void _refreshStatus()
-- close · method · L138-L141 — Future<void> close()
-- startAttempt · method · L143-L187 — Future<void> startAttempt(
-- saveAnswer · method · L189-L209 — Future<void> saveAnswer(
-- clearAnswer · method · L211-L231 — Future<void> clearAnswer(
-- submitAttempt · method · L233-L283 — Future<void> submitAttempt(
-- _postAnswer · method · L285-L290 — Future<void> _postAnswer(int id, int questionId, String key, int spent) =>
+- ReviewItem · class · L68-L107 — class ReviewItem
+- ExamResult · class · L109-L209 — class ExamResult
+- AttemptBloc · class · L214-L395 — class AttemptBloc extends Bloc<AttemptEvent, AttemptState>
+- _refreshStatus · method · L245-L251 — void _refreshStatus()
+- close · method · L254-L257 — Future<void> close()
+- startAttempt · method · L259-L304 — Future<void> startAttempt(
+- saveAnswer · method · L306-L326 — Future<void> saveAnswer(
+- clearAnswer · method · L328-L348 — Future<void> clearAnswer(
+- submitAttempt · method · L350-L387 — Future<void> submitAttempt(
+- _postAnswer · method · L389-L394 — Future<void> _postAnswer(int id, int questionId, String key, int spent) =>

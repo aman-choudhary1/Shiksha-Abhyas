@@ -8,5 +8,5 @@
 - LoginLoadingState · class · L34-L34 — class LoginLoadingState extends LoginState {}
 - LoginSuccessState · class · L36-L36 — class LoginSuccessState extends LoginState {}
 - LoginErrorState · class · L38-L42 — class LoginErrorState extends LoginState
-- LoginBloc · class · L44-L89 — class LoginBloc extends Bloc<LoginEvent, LoginState>
-- loginApi · method · L50-L88 — Future<void> loginApi(FetchLoginEvent event, Emitter<LoginState> emit) async
+- LoginBloc · class · L44-L97 — class LoginBloc extends Bloc<LoginEvent, LoginState>
+- loginApi · method · L50-L96 — Future<void> loginApi(FetchLoginEvent event, Emitter<LoginState> emit) async

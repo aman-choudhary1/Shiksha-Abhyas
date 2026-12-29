@@ -1,3 +1,3 @@
-# shiksha_abhiyas_app/windows/flutter/generated_plugin_registrant.h
+# shiksha_abhiyas_app/windows/flutter/generated_plugin_registrant.cc
 
-- RegisterPlugins · function · L13-L13 — void RegisterPlugins(flutter::PluginRegistry* registry);
+- RegisterPlugins · function · L13-L20 — void RegisterPlugins(flutter::PluginRegistry* registry)

@@ -1,18 +1,21 @@
 # shiksha_abhiyas_app/lib/models/models.dart
 
-- PracticeTest · class · L73-L127 — class PracticeTest
-- TestResult · class · L130-L167 — class TestResult
-- cleanText · function · L172-L176 — String? cleanText(Object? v)
-- languageLines · function · L183-L194 — List<String> languageLines(String en, String? hi, QuestionLang lang)
-- Question · class · L197-L234 — class Question
-- lines · method · L216-L216 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
-- QuestionOption · class · L236-L243 — class QuestionOption
-- lines · method · L242-L242 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
-- _num · function · L246-L246 — double _num(Object? v) => double.tryParse('$v') ?? 0;
-- StudyMaterial · class · L249-L281 — class StudyMaterial
-- AppNotice · class · L284-L318 — class AppNotice
-- markedRead · method · L310-L317 — AppNotice markedRead() => AppNotice(
-- ChildInfo · class · L321-L354 — class ChildInfo
-- ChildReport · class · L357-L406 — class ChildReport
-- SubjectStat · class · L408-L414 — class SubjectStat
-- AppUser · class · L417-L422 — class AppUser
+- showStudentPlus · constant · L8-L8 — const showStudentPlus = false;
+- PracticeTest · class · L95-L149 — class PracticeTest
+- TestResult · class · L152-L221 — class TestResult
+- scoreTotal · function · L225-L226 — int scoreTotal(int totalMarks, String? skippedSubject, int? countedMarks) =>
+- fairScoreNote · function · L229-L233 — String? fairScoreNote(String? skippedSubject, int outOf, double wholePaper) =>
+- cleanText · function · L238-L242 — String? cleanText(Object? v)
+- languageLines · function · L249-L260 — List<String> languageLines(String en, String? hi, QuestionLang lang)
+- Question · class · L263-L300 — class Question
+- lines · method · L282-L282 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
+- QuestionOption · class · L302-L309 — class QuestionOption
+- lines · method · L308-L308 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
+- _num · function · L312-L312 — double _num(Object? v) => double.tryParse('$v') ?? 0;
+- StudyMaterial · class · L315-L347 — class StudyMaterial
+- AppNotice · class · L350-L384 — class AppNotice
+- markedRead · method · L376-L383 — AppNotice markedRead() => AppNotice(
+- ChildInfo · class · L387-L420 — class ChildInfo
+- ChildReport · class · L423-L472 — class ChildReport
+- SubjectStat · class · L474-L480 — class SubjectStat
+- AppUser · class · L483-L488 — class AppUser

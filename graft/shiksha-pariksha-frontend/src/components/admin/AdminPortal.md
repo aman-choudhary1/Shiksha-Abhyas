@@ -1,5 +1,7 @@
 # shiksha-pariksha-frontend/src/components/admin/AdminPortal.jsx
 
-- useOpenReports · function · L41-L53 — function useOpenReports()
-- load · function · L44-L46 — load = ()
-- AdminPortal · function · L55-L82 — function AdminPortal()
+- useOpenReports · function · L48-L60 — function useOpenReports()
+- load · function · L51-L53 — load = ()
+- usePendingUsers · function · L63-L75 — function usePendingUsers()
+- load · function · L66-L68 — load = ()
+- AdminPortal · function · L77-L115 — function AdminPortal()

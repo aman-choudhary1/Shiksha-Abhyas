@@ -1,3 +1,3 @@
 # shiksha-pariksha-backend/src/routes/learner.routes.js
 
-_No extracted symbols in this file._
+- pick · function · L29-L29 — pick = (v, allowed, fallback)

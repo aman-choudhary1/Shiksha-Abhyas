@@ -1,21 +1,21 @@
 # shiksha_abhiyas_app/lib/screens/modules/practice/practice_session.dart
 
-- _Checked · class · L12-L25 — class _Checked
-- PracticeSession · class · L29-L46 — class PracticeSession extends StatefulWidget
-- createState · method · L45-L45 — State<PracticeSession> createState() => _PracticeSessionState();
-- _PracticeSessionState · class · L48-L365 — class _PracticeSessionState extends State<PracticeSession>
-- dispose · method · L60-L63 — void dispose()
-- _choose · method · L65-L92 — Future<void> _choose(String key) async
-- _next · method · L94-L101 — void _next()
-- build · method · L104-L106 — Widget build(BuildContext context)
-- _question · method · L110-L251 — Widget _question(BuildContext context)
-- _langPicker · method · L253-L273 — Widget _langPicker()
-- _summary · method · L277-L364 — Widget _summary(BuildContext context)
-- _Lines · class · L367-L385 — class _Lines extends StatelessWidget
-- build · method · L374-L384 — Widget build(BuildContext context)
-- _Option · class · L389-L468 — class _Option extends StatelessWidget
-- build · method · L404-L467 — Widget build(BuildContext context)
-- _Feedback · class · L471-L531 — class _Feedback extends StatelessWidget
-- build · method · L477-L530 — Widget build(BuildContext context)
-- _ReviewRow · class · L533-L584 — class _ReviewRow extends StatelessWidget
-- build · method · L546-L583 — Widget build(BuildContext context)
+- _Checked · class · L14-L27 — class _Checked
+- PracticeSession · class · L31-L48 — class PracticeSession extends StatefulWidget
+- createState · method · L47-L47 — State<PracticeSession> createState() => _PracticeSessionState();
+- _PracticeSessionState · class · L50-L367 — class _PracticeSessionState extends State<PracticeSession>
+- dispose · method · L62-L65 — void dispose()
+- _choose · method · L67-L94 — Future<void> _choose(String key) async
+- _next · method · L96-L103 — void _next()
+- build · method · L106-L108 — Widget build(BuildContext context)
+- _question · method · L112-L253 — Widget _question(BuildContext context)
+- _langPicker · method · L255-L275 — Widget _langPicker()
+- _summary · method · L279-L366 — Widget _summary(BuildContext context)
+- _Lines · class · L369-L387 — class _Lines extends StatelessWidget
+- build · method · L376-L386 — Widget build(BuildContext context)
+- _Option · class · L391-L470 — class _Option extends StatelessWidget
+- build · method · L406-L469 — Widget build(BuildContext context)
+- _Feedback · class · L473-L533 — class _Feedback extends StatelessWidget
+- build · method · L479-L532 — Widget build(BuildContext context)
+- _ReviewRow · class · L535-L586 — class _ReviewRow extends StatelessWidget
+- build · method · L548-L585 — Widget build(BuildContext context)

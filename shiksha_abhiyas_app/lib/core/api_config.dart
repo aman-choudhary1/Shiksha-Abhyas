@@ -13,9 +13,11 @@ class ApiConfig {
     if (_override.isNotEmpty) return _override;
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    // Local backend: no /shiksha-abhyas-api prefix (that exists only on the live server).
-    return 'http://10.62.1.112:4000$apiVersion';
-    // Live server: 'http://vskcg.in/shiksha-abhyas-api$apiVersion'
+    return 'http://vskcg.in/shiksha-abhyas-api/$apiVersion';
+    // return 'https://vsk.cg.gov.in/abhyas-api/$apiVersion';
+    // return 'http://10.62.1.112:4000/$apiVersion';
+    // return 'http://192.168.1.7:4000/$apiVersion';
+    // return 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }
 
   /// Shows the "Auto-fill demo account" card on the login screen, in every

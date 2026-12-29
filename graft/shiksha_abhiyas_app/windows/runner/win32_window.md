@@ -1,3 +1,24 @@
-# shiksha_abhiyas_app/windows/runner/win32_window.h
+# shiksha_abhiyas_app/windows/runner/win32_window.cpp
 
-- Size · class · L21-L100 — struct Size
+- Scale · function · L36-L38 — int Scale(int source, double scale_factor)
+- EnableFullDpiSupportIfAvailable · function · L42-L54 — void EnableFullDpiSupportIfAvailable(HWND hwnd)
+- WindowClassRegistrar · class · L59-L85 — class WindowClassRegistrar
+- GetInstance · function · L64-L64 — static WindowClassRegistrar* GetInstance()
+- GetWindowClass · function · L73-L73 — const wchar_t* GetWindowClass();
+- UnregisterWindowClass · function · L77-L77 — void UnregisterWindowClass();
+- WindowClassRegistrar · function · L80-L80 — WindowClassRegistrar() = default;
+- GetWindowClass · method · L89-L89 — const wchar_t* WindowClassRegistrar::GetWindowClass()
+- UnregisterWindowClass · method · L109-L112 — void WindowClassRegistrar::UnregisterWindowClass()
+- Win32Window · method · L114-L116 — Win32Window::Win32Window()
+- Create · method · L123-L150 — bool Win32Window::Create(const std::wstring& title,
+- Show · method · L152-L154 — bool Win32Window::Show()
+- MessageHandler · method · L176-L222 — LRESULT
+- Destroy · method · L224-L234 — void Win32Window::Destroy()
+- GetThisFromHandle · method · L236-L236 — Win32Window* Win32Window::GetThisFromHandle(HWND const window) noexcept
+- SetChildContent · method · L241-L250 — void Win32Window::SetChildContent(HWND content)
+- GetClientArea · method · L252-L256 — RECT Win32Window::GetClientArea()
+- GetHandle · method · L258-L260 — HWND Win32Window::GetHandle()
+- SetQuitOnClose · method · L262-L264 — void Win32Window::SetQuitOnClose(bool quit_on_close)
+- OnCreate · method · L266-L269 — bool Win32Window::OnCreate()
+- OnDestroy · method · L271-L273 — void Win32Window::OnDestroy()
+- UpdateTheme · method · L275-L288 — void Win32Window::UpdateTheme(HWND const window)
