@@ -1,5 +1,6 @@
 import { summarize, gradeOf, formatDuration } from '../components/common/exam/resultStats';
 import { statusOf } from '../components/common/exam/reviewStatus';
+import { scoreTotal, skipNote } from './fairScore';
 
 /* ─────────────────────────────────────────────────────────────
    Result card as a printable page. The browser's "Save as PDF"
@@ -38,7 +39,7 @@ export function buildResultHtml({ attempt, comparison, review }, { name, lang = 
   const change = prev === null || prev === undefined ? null : Math.round(pct - prev);
 
   const boxes = [
-    ['Marks', `${attempt.score ?? 0} / ${attempt.total_marks ?? 0}`],
+    ['Marks', `${attempt.score ?? 0} / ${scoreTotal(attempt)}`],
     ['Correct', sum.correct],
     ['Wrong', sum.wrong],
     ['Skipped', sum.skipped],
@@ -169,7 +170,7 @@ export function buildResultHtml({ attempt, comparison, review }, { name, lang = 
     <section class="score ${grade.tone}">
       <div class="pct">${pct}%</div>
       <div><h2>${esc(grade.label)} · ${esc(grade.hi)}</h2>
-        <p>You scored ${esc(attempt.score ?? 0)} out of ${esc(attempt.total_marks ?? 0)} marks, answering ${sum.attempted} of ${sum.total} questions.</p></div>
+        <p>You scored ${esc(attempt.score ?? 0)} out of ${esc(scoreTotal(attempt))} marks, answering ${sum.attempted} of ${sum.total} questions.</p>${skipNote(attempt) ? `<p>${esc(skipNote(attempt))}</p>` : ''}</div>
     </section>
 
     <div class="boxes">${boxes.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>

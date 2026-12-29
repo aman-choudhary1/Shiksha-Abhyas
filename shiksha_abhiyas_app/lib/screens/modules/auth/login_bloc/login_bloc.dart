@@ -60,6 +60,14 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
             .firstOrNull;
         if (role == null) {
           emit(LoginErrorState('This account can only sign in on the web.'));
+        } else if (role.comingSoon ||
+            (role == UserRole.studentPlus && !showStudentPlus)) {
+          emit(
+            LoginErrorState(
+              'This is a ${role.label} account. '
+              '${role.label} sign-in opens soon.',
+            ),
+          );
         } else if (role != event.portal) {
           emit(
             LoginErrorState(

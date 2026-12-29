@@ -63,19 +63,47 @@ class AttemptSubmittedState extends AttemptState {
   AttemptSubmittedState(this.result);
 }
 
-/// One question's outcome after submitting.
+/// One question's outcome after submitting, with everything needed to show
+/// it again: the question, the right answer and the explanation.
 class ReviewItem {
   const ReviewItem({
     required this.questionId,
     this.selectedKey,
     this.correctKey,
+    this.question,
+    this.subject,
+    this.topic,
+    this.explanationEn,
+    this.explanationHi,
   });
   final int questionId;
   final String? selectedKey; // null = skipped
   final String? correctKey;
+  final Question? question;
+  final String? subject;
+  final String? topic;
+  final String? explanationEn;
+  final String? explanationHi;
 
   bool get skipped => selectedKey == null;
   bool get correct => !skipped && selectedKey == correctKey;
+
+  /// One row of the server's review (submit reply or review screen).
+  factory ReviewItem.fromJson(Map<String, dynamic> r) {
+    final id = int.parse('${r['question_id']}');
+    return ReviewItem(
+      questionId: id,
+      selectedKey: cleanText(r['selected_key'])?.toUpperCase(),
+      correctKey: cleanText(r['correct_key'])?.toUpperCase(),
+      question: r['options'] is List
+          ? Question.fromJson({...r, 'id': id})
+          : null,
+      subject: cleanText(r['subject_name']),
+      topic: cleanText(r['topic']),
+      explanationEn: cleanText(r['explanation_en']),
+      explanationHi: cleanText(r['explanation_hi']),
+    );
+  }
 }
 
 class ExamResult {
@@ -85,12 +113,99 @@ class ExamResult {
     required this.percentage,
     required this.timeTakenSec,
     this.review = const [],
+    this.attemptId,
+    this.testId,
+    this.title,
+    this.submittedAt,
+    this.skippedSubject,
+    this.countedMarks,
+    this.rawPercentage,
+    this.subjectName,
+    this.durationMins,
+    this.attemptNo,
+    this.rank,
+    this.takers,
+    this.percentile,
+    this.average,
+    this.previousPercentage,
   });
   final int score;
   final int totalMarks;
   final double percentage;
   final int timeTakenSec;
   final List<ReviewItem> review;
+  final int? attemptId;
+  final int? testId;
+  final String? title;
+  final DateTime? submittedAt;
+  final String? skippedSubject;
+  final int? countedMarks;
+  final double? rawPercentage;
+
+  /// Only in the review reply: the test's subject and length, and how this
+  /// attempt compares with everyone else's (shown on the PDF result card).
+  final String? subjectName;
+  final int? durationMins;
+  final int? attemptNo;
+  final int? rank;
+  final int? takers;
+  final num? percentile;
+  final num? average;
+  final num? previousPercentage;
+
+  int get outOf => scoreTotal(totalMarks, skippedSubject, countedMarks);
+
+  String? get skipNote =>
+      fairScoreNote(skippedSubject, outOf, rawPercentage ?? percentage);
+
+  /// The reply to submitting a test (camelCase).
+  factory ExamResult.fromSubmit(Map<String, dynamic> d, {int? testId}) =>
+      ExamResult(
+        score: d['score'] as int,
+        totalMarks: d['totalMarks'] as int,
+        percentage: (d['percentage'] as num).toDouble(),
+        timeTakenSec: d['timeTakenSec'] as int,
+        attemptId: int.tryParse('${d['attemptId']}'),
+        testId: testId,
+        skippedSubject: cleanText(d['skippedSubject']),
+        countedMarks: int.tryParse('${d['countedMarks']}'),
+        rawPercentage: double.tryParse('${d['rawPercentage']}'),
+        review: [
+          for (final r in (d['review'] as List? ?? const []))
+            ReviewItem.fromJson(r as Map<String, dynamic>),
+        ],
+      );
+
+  /// `GET /<role>/attempts/:id/review` (snake_case, attempt and review).
+  factory ExamResult.fromReview(Map<String, dynamic> d) {
+    final a = d['attempt'] as Map<String, dynamic>;
+    final c = (d['comparison'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return ExamResult(
+      score: int.tryParse('${a['score']}') ?? 0,
+      totalMarks: int.tryParse('${a['total_marks']}') ?? 0,
+      percentage: double.tryParse('${a['percentage']}') ?? 0,
+      timeTakenSec: int.tryParse('${a['time_taken_sec']}') ?? 0,
+      attemptId: int.tryParse('${a['id']}'),
+      testId: int.tryParse('${a['test_id']}'),
+      title: cleanText(a['title']),
+      submittedAt: DateTime.tryParse('${a['submitted_at']}')?.toLocal(),
+      skippedSubject: cleanText(a['skipped_subject']),
+      countedMarks: int.tryParse('${a['counted_marks']}'),
+      rawPercentage: double.tryParse('${a['raw_percentage']}'),
+      subjectName: cleanText(a['subject_name']),
+      durationMins: int.tryParse('${a['duration_mins']}'),
+      attemptNo: int.tryParse('${c['attempt_no']}'),
+      rank: int.tryParse('${c['rank']}'),
+      takers: int.tryParse('${c['takers']}'),
+      percentile: num.tryParse('${c['percentile']}'),
+      average: num.tryParse('${c['average']}'),
+      previousPercentage: num.tryParse('${c['previous_percentage']}'),
+      review: [
+        for (final r in (d['review'] as List? ?? const []))
+          ReviewItem.fromJson(r as Map<String, dynamic>),
+      ],
+    );
+  }
 }
 
 /// Whether the latest answers are safely on the server.
@@ -108,6 +223,7 @@ class AttemptBloc extends Bloc<AttemptEvent, AttemptState> {
 
   final UserRole role;
   int? _attemptId;
+  int? _testId;
 
   /// The running attempt (sent along with a question report).
   int? get attemptId => _attemptId;
@@ -146,6 +262,7 @@ class AttemptBloc extends Bloc<AttemptEvent, AttemptState> {
   ) async {
     if (_starting || _attemptId != null) return; // never start twice
     _starting = true;
+    _testId = event.testId;
     emit(AttemptLoadingState());
     try {
       final api = ApiService();
@@ -254,20 +371,7 @@ class AttemptBloc extends Bloc<AttemptEvent, AttemptState> {
       final d = res['data'];
       emit(
         AttemptSubmittedState(
-          ExamResult(
-            score: d['score'] as int,
-            totalMarks: d['totalMarks'] as int,
-            percentage: (d['percentage'] as num).toDouble(),
-            timeTakenSec: d['timeTakenSec'] as int,
-            review: [
-              for (final r in (d['review'] as List? ?? const []))
-                ReviewItem(
-                  questionId: int.parse('${r['question_id']}'),
-                  selectedKey: cleanText(r['selected_key'])?.toUpperCase(),
-                  correctKey: cleanText(r['correct_key'])?.toUpperCase(),
-                ),
-            ],
-          ),
+          ExamResult.fromSubmit(d as Map<String, dynamic>, testId: _testId),
         ),
       );
     } catch (e) {

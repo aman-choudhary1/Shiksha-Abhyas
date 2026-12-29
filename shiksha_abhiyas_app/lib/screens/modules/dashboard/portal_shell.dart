@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../widgets/motion.dart';
+
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
@@ -40,6 +42,15 @@ class _Tab {
 
 /// Role-aware app frame: per-tab header + floating bottom navigation.
 /// Web sidebar items map 1:1 to tabs (admin tools stay on the web).
+/// Lets a screen opened above the portal ask it to show a tab by its label
+/// (for example "Practice" or "Results").
+final portalTabRequest = ValueNotifier<String?>(null);
+
+void showPortalTab(BuildContext context, String label) {
+  Navigator.of(context).popUntil((r) => r.isFirst);
+  portalTabRequest.value = label;
+}
+
 class PortalShell extends StatefulWidget {
   const PortalShell({super.key, required this.user});
   final AppUser user;
@@ -51,9 +62,24 @@ class PortalShell extends StatefulWidget {
 class _PortalShellState extends State<PortalShell> {
   int _index = 0;
 
+  void _onTabRequest() {
+    final label = portalTabRequest.value;
+    if (label == null) return;
+    portalTabRequest.value = null;
+    final i = _tabs.indexWhere((t) => t.label == label);
+    if (i >= 0 && mounted) setState(() => _index = i);
+  }
+
+  @override
+  void dispose() {
+    portalTabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    portalTabRequest.addListener(_onTabRequest);
     // Load the real data as soon as the portal opens.
     final role = widget.user.role;
     if (role.takesTests) {
@@ -173,16 +199,23 @@ class _PortalShellState extends State<PortalShell> {
                 onProfile: _openProfile,
               ),
             Expanded(
-              child: IndexedStack(
+              child: TabSwitch(
                 index: _index,
-                children: [
-                  for (final t in tabs)
-                    t.builder(
-                      user,
-                      (i) => setState(() => _index = i),
-                      _openProfile,
-                    ),
-                ],
+                child: IndexedStack(
+                  index: _index,
+                  children: [
+                    for (final (i, t) in tabs.indexed)
+                      // A hidden tab waits, so it animates when first opened.
+                      TickerMode(
+                        enabled: i == _index,
+                        child: t.builder(
+                          user,
+                          (i) => setState(() => _index = i),
+                          _openProfile,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

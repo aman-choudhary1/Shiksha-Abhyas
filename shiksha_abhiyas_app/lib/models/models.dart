@@ -4,6 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 
 /// Portals available in the mobile app (admin tools stay on the web).
+/// Student Plus is built but hidden for now. Set to true to offer it again.
+const showStudentPlus = false;
+
 enum UserRole {
   teacher(
     'Teacher',
@@ -61,6 +64,25 @@ enum UserRole {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  /// Sign-in for these is not open yet (same as the web portal).
+  bool get comingSoon => this == student || this == parent;
+
+  String get soonHindi => this == student
+      ? 'छात्र पोर्टल जल्द आ रहा है'
+      : 'अभिभावक पोर्टल जल्द आ रहा है';
+
+  List<String> get soonPerks => this == student
+      ? const [
+          'Full mock tests with a real exam timer',
+          'Topic-wise practice with explanations',
+          'Your results and progress in one place',
+        ]
+      : const [
+          "See your child's test results",
+          'Track progress subject by subject',
+          'Know which topics need more practice',
+        ];
 
   /// The role name the backend uses (`users.role`).
   String get apiName => this == studentPlus ? 'student_plus' : name;
@@ -138,6 +160,13 @@ class TestResult {
     required this.percentage,
     required this.timeTakenSec,
     required this.submittedAt,
+    this.skippedSubject,
+    this.countedMarks,
+    this.rawPercentage,
+    this.questionCount = 0,
+    this.correctCount = 0,
+    this.wrongCount = 0,
+    this.attemptNo = 1,
   });
 
   final int id;
@@ -149,6 +178,24 @@ class TestResult {
   final double percentage;
   final int timeTakenSec;
   final DateTime submittedAt;
+
+  /// Set when a subject was left out: the score is out of [countedMarks].
+  final String? skippedSubject;
+  final int? countedMarks;
+  final double? rawPercentage;
+  final int questionCount;
+  final int correctCount;
+  final int wrongCount;
+  final int attemptNo;
+
+  int get skippedCount =>
+      (questionCount - correctCount - wrongCount).clamp(0, 1 << 30);
+
+  /// The marks the score is out of.
+  int get outOf => scoreTotal(totalMarks, skippedSubject, countedMarks);
+
+  String? get skipNote =>
+      fairScoreNote(skippedSubject, outOf, rawPercentage ?? percentage);
 
   bool get passed => percentage >= 50;
 
@@ -163,8 +210,27 @@ class TestResult {
     percentage: double.tryParse('${j['percentage']}') ?? 0,
     timeTakenSec: j['time_taken_sec'] as int? ?? 0,
     submittedAt: DateTime.parse(j['submitted_at'] as String).toLocal(),
+    skippedSubject: cleanText(j['skipped_subject']),
+    countedMarks: int.tryParse('${j['counted_marks']}'),
+    rawPercentage: double.tryParse('${j['raw_percentage']}'),
+    questionCount: int.tryParse('${j['question_count']}') ?? 0,
+    correctCount: int.tryParse('${j['correct_count']}') ?? 0,
+    wrongCount: int.tryParse('${j['wrong_count']}') ?? 0,
+    attemptNo: int.tryParse('${j['attempt_no']}') ?? 1,
   );
 }
+
+/// When a teacher leaves out one subject, the server scores only the
+/// subjects they took. The marks the percentage is out of:
+int scoreTotal(int totalMarks, String? skippedSubject, int? countedMarks) =>
+    skippedSubject == null ? totalMarks : (countedMarks ?? totalMarks);
+
+/// One line explaining that (the same words as the web app), or null.
+String? fairScoreNote(String? skippedSubject, int outOf, double wholePaper) =>
+    skippedSubject == null
+    ? null
+    : '$skippedSubject not attempted, so it is not counted. '
+          'Score is out of $outOf marks (whole paper: ${wholePaper.round()}%).';
 
 /// Text from the API, or null when it is really missing. Some rows have no
 /// Hindi at all and the data can hold blanks or the word "null"; none of that

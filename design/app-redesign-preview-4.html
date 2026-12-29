@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiksha Abhyas — new app design 3 (preview only)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F6F4FF;--card:#FFFFFF;--card2:#EFEBFF;--line:#E6E0FA;--ink:#1B1640;--muted:#6B6590;--faint:#A59FC8;
+    --vio:#7C3AED;--vio2:#7C3AED;--lime:#22C55E;--pink:#F43F5E;--cyan:#06B6D4;--amber:#F59E0B}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,"Noto Sans Devanagari",system-ui,sans-serif;background:#E9E5FA;color:var(--ink);padding:28px 16px 60px}
+  h1{font:800 26px Sora;text-align:center}
+  .sub{text-align:center;color:#6B6590;margin:6px auto 28px;max-width:640px;font-size:14px;line-height:1.5}
+  .row{display:flex;flex-wrap:wrap;gap:30px;justify-content:center}
+  .col{display:flex;flex-direction:column;align-items:center;gap:12px}.cap{font:700 14px Sora;color:#6D28D9}
+  .phone{width:340px;height:700px;background:var(--bg);border-radius:38px;border:9px solid #1B1640;overflow:hidden;position:relative;box-shadow:0 24px 50px rgba(76,29,149,.22);background-image:radial-gradient(circle at 90% -5%,rgba(124,58,237,.16),transparent 45%),radial-gradient(circle at 0% 25%,rgba(6,182,212,.08),transparent 40%)}
+  .scroll{height:100%;overflow:hidden;padding:0 16px 92px}
+  .status{height:28px;display:flex;justify-content:space-between;padding-top:10px;font-size:11px;font-weight:700}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .lvl{display:flex;align-items:center;gap:10px}.badge{color:#fff;width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--vio),#6D28D9);display:grid;place-items:center;font:800 17px Sora;box-shadow:0 8px 20px rgba(139,92,246,.45)}
+  .lvl b{font:700 14px Sora;display:block}.lvl span{font-size:11px;color:var(--muted)}
+  .xpbar{width:120px;height:6px;border-radius:9px;background:var(--line);margin-top:5px;overflow:hidden}.xpbar i{display:block;width:68%;height:100%;background:linear-gradient(90deg,#22C55E,#06B6D4)}
+  .pillx{display:flex;gap:7px}.px{box-shadow:0 4px 12px rgba(76,29,149,.08);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 11px;font:700 12px Sora}
+  h2{font:800 23px/1.2 Sora;margin-top:20px}h2 em{font-style:normal;color:var(--lime)}
+  .hero{margin-top:14px;border-radius:26px;padding:18px;background:linear-gradient(135deg,#7C3AED,#4F46E5 60%,#0EA5E9);position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .hero small{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.85}.hero{color:#fff}.hero h3{font:700 18px/1.25 Sora;margin:6px 0 12px;max-width:200px}
+  .cta{display:inline-block;background:var(--lime);color:#fff;font:800 13px Sora;padding:11px 18px;border-radius:14px}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 10px}.head h3{font:700 16px Sora}.head a{font-size:12px;color:var(--vio2);font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .t{box-shadow:0 6px 16px rgba(76,29,149,.07);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 8px;text-align:center}
+  .t i{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 7px;border-radius:14px;font-style:normal;font-size:20px}
+  .t b{display:block;font:700 12px Sora}.t span{font-size:10.5px;color:var(--muted)}
+  .streak{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+  .days{display:flex;gap:6px;margin-left:auto}.days i{width:20px;height:20px;border-radius:7px;background:var(--line)}.days i.on{background:linear-gradient(135deg,var(--amber),#FF8A3D)}
+  .nav{position:absolute;bottom:0;left:0;right:0;height:70px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:10px;font-weight:600;color:var(--faint);border-radius:24px 24px 0 0}
+  .nav div{display:flex;flex-direction:column;align-items:center;gap:3px}.nav em{font-style:normal;font-size:19px}.nav .on{color:var(--lime)}
+  /* path */
+  .path{position:relative;margin-top:14px;display:flex;flex-direction:column;gap:14px}
+  .node{box-shadow:0 6px 16px rgba(76,29,149,.07);display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:13px}
+  .node .c{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:800 18px Sora;flex:none}
+  .node.done .c{background:linear-gradient(135deg,#22C55E,#16A34A);color:#fff}
+  .node.now{border-color:var(--vio);box-shadow:0 0 0 3px rgba(124,58,237,.16)}.node.now .c{background:linear-gradient(135deg,var(--vio),#6D28D9);color:#fff;box-shadow:0 8px 20px rgba(139,92,246,.5)}
+  .node.lock{opacity:.55}.node.lock .c{background:var(--card2);color:var(--faint)}
+  .node h4{font:700 14px/1.3 Sora}.node p{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .stars{letter-spacing:2px;color:var(--amber);font-size:12px}.stars s{text-decoration:none;color:var(--line)}
+  .go{margin-left:auto;background:var(--lime);color:#fff;font:800 12px Sora;padding:9px 14px;border-radius:12px}
+  .tabs{display:flex;gap:8px;margin-top:12px;overflow:hidden}.tab{padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font:600 12px Sora;color:var(--muted);white-space:nowrap}.tab.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+  /* test */
+  .qtop{display:flex;align-items:center;gap:12px;margin-top:8px}.qx{width:36px;height:36px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+  .qp{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.qp i{display:block;width:35%;height:100%;border-radius:9px;background:linear-gradient(90deg,#22C55E,#06B6D4)}
+  .qt{font:800 13px Sora;background:#FEF3C7;border:1px solid #FDE68A;padding:8px 12px;border-radius:99px;color:#B45309}
+  .qc{box-shadow:0 8px 20px rgba(76,29,149,.08);margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px}
+  .qc small{font:700 11px Sora;color:var(--vio2);letter-spacing:.08em}.qc p{font:600 16.5px/1.5 Inter;margin-top:8px}.qc p.hi{font-weight:400;font-size:14px;color:var(--muted)}
+  .o{margin-top:11px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;display:flex;align-items:center;gap:13px;font-size:14.5px;font-weight:500}
+  .o b{width:32px;height:32px;border-radius:11px;background:var(--card2);display:grid;place-items:center;font:700 13px Sora;flex:none;color:var(--muted)}
+  .o.sel{border-color:var(--lime);background:#E8FAEE}.o.sel b{background:var(--lime);color:#fff}
+  .foot{position:absolute;bottom:0;left:0;right:0;padding:12px 16px 18px;background:linear-gradient(transparent,var(--bg) 35%);display:flex;gap:10px}
+  .fb{flex:1;text-align:center;padding:15px;border-radius:18px;font:700 14px Sora;background:var(--card);border:1px solid var(--line)}.fb.p{background:var(--lime);color:#fff;border:0;flex:1.7}
+  /* result */
+  .rt{text-align:center;margin-top:10px}
+  .medal{width:150px;height:150px;border-radius:50%;margin:10px auto;background:conic-gradient(var(--lime) 82%,var(--line) 0);display:grid;place-items:center;box-shadow:0 12px 36px rgba(34,197,94,.25)}
+  .medal b{width:124px;height:124px;border-radius:50%;background:#fff;display:grid;place-items:center;font:800 40px Sora;color:#16A34A}
+  .rt h3{font:800 20px Sora}.rt p{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .xp{display:inline-block;margin-top:10px;background:#E8FAEE;color:#15803D;font:700 12px Sora;padding:7px 14px;border-radius:99px;border:1px solid #BBF0CD}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.g3 div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center}.g3 b{font:800 22px Sora;display:block}.g3 span{font-size:10.5px;color:var(--muted);font-weight:600}
+  .br{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-top:10px}
+  .brr{display:flex;align-items:center;gap:10px;font:600 12.5px Sora;margin-bottom:11px}.brr:last-child{margin:0}.brr .tr{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.brr .tr i{display:block;height:100%;border-radius:9px}.brr span{width:68px}.brr b{width:34px;text-align:right}
+  .note{text-align:center;color:#6B6590;font-size:13px;max-width:700px;margin:34px auto 0;line-height:1.6}
+</style></head><body>
+<h1>New app design 4 (light) — preview</h1>
+<p class="sub">Only a picture of the idea. Nothing in the app has changed yet. The same game-like idea as design 3 (levels, XP, streaks, a path of tests), but on a bright white and violet theme.</p>
+<div class="row">
+
+<div class="col"><div class="cap">1 · Home</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="top"><div class="lvl"><div class="badge">7</div><div><b>Level 7 · Rahul</b><div class="xpbar"><i></i></div></div></div><div class="pillx"><span class="px">🔥 5</span><span class="px">⭐ 1.2k</span></div></div>
+  <h2>Let's learn something <em>new</em> today</h2>
+  <div class="hero"><small>CONTINUE WHERE YOU STOPPED</small><h3>Science · Force and Motion</h3><span class="cta" style="background:#fff;color:#4C1D95">Resume · 12/20 →</span></div>
+  <div class="head"><h3>Subjects</h3><a>All</a></div>
+  <div class="tiles"><div class="t"><i style="background:rgba(16,185,129,.18)">🧪</i><b>Science</b><span>8 tests</span></div><div class="t"><i style="background:rgba(99,102,241,.22)">➗</i><b>Maths</b><span>6 tests</span></div><div class="t"><i style="background:rgba(249,115,22,.2)">अ</i><b>Hindi</b><span>5 tests</span></div></div>
+  <div class="streak"><span style="font-size:22px">🔥</span><div><b style="font:700 13px Sora;display:block">5 day streak</b><span style="font-size:11px;color:var(--muted)">Practise today to keep it</span></div><div class="days"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+</div>
+<div class="nav"><div class="on"><em>🏠</em>Home</div><div><em>🗺️</em>Path</div><div><em>🏆</em>Results</div><div><em>👤</em>Me</div></div></div></div>
+
+<div class="col"><div class="cap">2 · Test path</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <h2 style="margin-top:8px">Science <em>path</em></h2>
+  <div class="tabs"><span class="tab on">Science</span><span class="tab">Maths</span><span class="tab">Hindi</span><span class="tab">English</span></div>
+  <div class="path">
+    <div class="node done"><div class="c">✓</div><div><h4>Living Things</h4><p>Best 92%</p><span class="stars">★★★</span></div></div>
+    <div class="node done"><div class="c">✓</div><div><h4>Light and Shadows</h4><p>Best 74%</p><span class="stars">★★<s>★</s></span></div></div>
+    <div class="node now"><div class="c">3</div><div><h4>Force and Motion</h4><p>20 questions · 30 min</p></div><span class="go">Start</span></div>
+    <div class="node lock"><div class="c">🔒</div><div><h4>Electricity</h4><p>Finish the test above</p></div></div>
+  </div>
+</div>
+<div class="nav"><div><em>🏠</em>Home</div><div class="on"><em>🗺️</em>Path</div><div><em>🏆</em>Results</div><div><em>👤</em>Me</div></div></div></div>
+
+<div class="col"><div class="cap">3 · Taking a test</div>
+<div class="phone"><div class="scroll">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="qtop"><span class="qx">✕</span><div class="qp"><i></i></div><span class="qt">⏱ 18:42</span></div>
+  <div class="qc"><small>QUESTION 7 OF 20</small><p>Which of the following is a vector quantity?</p><p class="hi">निम्नलिखित में से कौन सी सदिश राशि है?</p></div>
+  <div class="o"><b>A</b>Speed</div><div class="o sel"><b>B</b>Velocity</div><div class="o"><b>C</b>Distance</div><div class="o"><b>D</b>Mass</div>
+</div>
+<div class="foot"><span class="fb">⚑ Mark</span><span class="fb p">Next →</span></div></div></div>
+
+<div class="col"><div class="cap">4 · Result</div>
+<div class="phone"><div class="scroll" style="padding-bottom:20px">
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+  <div class="rt"><div class="medal"><b>82%</b></div><h3>Excellent · उत्कृष्ट</h3><p>16 of 20 marks · Better than 91%</p><span class="xp">+160 XP earned</span></div>
+  <div class="g3"><div><b style="color:#16A34A">16</b><span>Correct</span></div><div><b style="color:var(--pink)">3</b><span>Wrong</span></div><div><b style="color:var(--muted)">1</b><span>Skipped</span></div></div>
+  <div class="br"><div class="brr"><span>Science</span><div class="tr"><i style="width:90%;background:var(--lime)"></i></div><b>90%</b></div><div class="brr"><span>Maths</span><div class="tr"><i style="width:75%;background:var(--vio2)"></i></div><b>75%</b></div><div class="brr"><span>Hindi</span><div class="tr"><i style="width:60%;background:var(--amber)"></i></div><b>60%</b></div></div>
+  <div class="g3" style="margin-top:10px"><div><b>2/24</b><span>Rank</span></div><div><b>12m</b><span>Time</span></div><div><b style="color:#16A34A">+8%</b><span>vs last</span></div></div>
+  <div style="display:flex;gap:10px;margin-top:14px"><span class="fb">Review</span><span class="fb p">⬇ PDF</span></div>
+</div></div></div>
+
+</div>
+<p class="note"><b>The idea:</b> it feels like a game, not like homework. Students earn XP and levels, build a streak, and unlock the next test. Light and airy, with violet for the brand, green for success and amber for the timer. The hero card and the score ring keep a little colour so the page does not feel flat.</p>
+</body></html>

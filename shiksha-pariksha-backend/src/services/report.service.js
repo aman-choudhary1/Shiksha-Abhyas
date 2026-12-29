@@ -265,22 +265,11 @@ class ReportService {
               [questionId, correctKey]
             );
             const re = await client.query(
-              `WITH affected AS (
-                 SELECT DISTINCT aa.attempt_id FROM attempt_answers aa
-                   JOIN test_attempts ta ON ta.id = aa.attempt_id
-                  WHERE aa.question_id = $1 AND ta.status IN ('submitted','timed_out')
-               ), scores AS (
-                 SELECT ta.id, COALESCE(SUM(CASE WHEN aa.is_correct THEN tq.marks ELSE 0 END), 0)::int AS score
-                   FROM test_attempts ta
-                   JOIN affected a ON a.attempt_id = ta.id
-                   JOIN attempt_answers aa ON aa.attempt_id = ta.id
-                   JOIN test_questions tq ON tq.test_id = ta.test_id AND tq.question_id = aa.question_id
-                  GROUP BY ta.id
-               )
-               UPDATE test_attempts ta
-                  SET score = s.score,
-                      percentage = CASE WHEN ta.total_marks > 0 THEN ROUND(s.score * 100.0 / ta.total_marks, 2) ELSE 0 END
-                 FROM scores s WHERE s.id = ta.id`,
+              `SELECT recalc_attempt_score(ta.id)
+                 FROM test_attempts ta
+                WHERE ta.status IN ('submitted','timed_out')
+                  AND EXISTS (SELECT 1 FROM attempt_answers aa
+                               WHERE aa.attempt_id = ta.id AND aa.question_id = $1)`,
               [questionId]
             );
             rescored = re.rowCount;

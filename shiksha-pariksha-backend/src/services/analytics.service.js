@@ -8,9 +8,10 @@ const db = require('../config/db');
  *   role        teacher | student | parent | student_plus; default every learner role
  *   subject_id  tests of one subject
  *   test_id     one test
- * Admin accounts are never counted as learners.
+ *   district    VSK district code: only learners of that district (a district login is pinned to its own)
+ * Admin and district officer accounts are never counted as learners.
  *
- * Every query starts with the same CTE `p`, so the seven parameters always have a type
+ * Every query starts with the same CTE `p`, so the nine parameters always have a type
  * and each query can use only the ones it needs.
  */
 
@@ -21,11 +22,12 @@ const MAX_DAYS = 3 * 366;
 
 const P = `p AS (
   SELECT $1::timestamptz AS s, $2::timestamptz AS e, $3::text AS role, $4::bigint AS subj,
-         $5::bigint AS test, $6::timestamptz AS ps, $7::timestamptz AS pe, $8::text AS bk
+         $5::bigint AS test, $6::timestamptz AS ps, $7::timestamptz AS pe, $8::text AS bk, $9::text AS dist
 )`;
 // Learner accounts that match the role filter
 const LU = `lu AS (
-  SELECT u.* FROM users u, p WHERE u.role <> 'admin' AND (p.role IS NULL OR u.role = p.role)
+  SELECT u.* FROM users u, p WHERE u.role NOT IN ('admin', 'district') AND (p.role IS NULL OR u.role = p.role)
+     AND (p.dist IS NULL OR u.district_cd = p.dist)
 )`;
 // Attempts (tx) of those learners that match the subject and test filters
 const AT = `tx AS (
@@ -66,6 +68,9 @@ function parseFilters(q = {}) {
   const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY) + 1;
   if (days > MAX_DAYS) throw fail('Choose a range of three years or less');
 
+  const district = q.district === undefined || q.district === null || q.district === '' ? null : String(q.district).trim();
+  if (district !== null && !/^\d{1,10}$/.test(district)) throw fail('district must be a VSK district code');
+
   const role = q.role ? String(q.role) : null;
   if (role && !ROLES.includes(role)) throw fail(`role must be one of ${ROLES.join(', ')}`);
 
@@ -74,12 +79,12 @@ function parseFilters(q = {}) {
   const span = end - start.getTime();
   const bucket = days === 1 ? 'hour' : days <= 92 ? 'day' : days <= 400 ? 'week' : 'month';
   return {
-    from, to, days, role, bucket,
+    from, to, days, role, bucket, district,
     subjectId: toId(q.subject_id),
     testId: toId(q.test_id),
     params: [
       start.toISOString(), new Date(end).toISOString(), role, toId(q.subject_id), toId(q.test_id),
-      new Date(start.getTime() - span).toISOString(), start.toISOString(), bucket,
+      new Date(start.getTime() - span).toISOString(), start.toISOString(), bucket, district,
     ],
   };
 }
@@ -175,13 +180,13 @@ class AnalyticsService {
                COUNT(*) FILTER (WHERE lu.last_login_at IS NULL)::int AS never_logged_in,
                COUNT(*) FILTER (WHERE ${IN('lu.last_login_at')} OR EXISTS (
                  SELECT 1 FROM login_events le WHERE le.user_id = lu.id AND ${IN('le.created_at')}))::int AS active_users,
-               (SELECT COUNT(*) FROM login_events le JOIN users u ON u.id = le.user_id
+               (SELECT COUNT(*) FROM login_events le JOIN lu u ON u.id = le.user_id
                  WHERE u.role = lu.role AND ${IN('le.created_at')})::int AS logins,
-               (SELECT COUNT(*) FROM tx JOIN users u ON u.id = tx.user_id
+               (SELECT COUNT(*) FROM tx JOIN lu u ON u.id = tx.user_id
                  WHERE u.role = lu.role AND ${DONE} AND ${IN('tx.submitted_at')})::int AS submitted,
-               (SELECT COUNT(DISTINCT tx.user_id) FROM tx JOIN users u ON u.id = tx.user_id
+               (SELECT COUNT(DISTINCT tx.user_id) FROM tx JOIN lu u ON u.id = tx.user_id
                  WHERE u.role = lu.role AND ${DONE} AND ${IN('tx.submitted_at')})::int AS takers,
-               (SELECT ROUND(AVG(tx.percentage), 1)::float FROM tx JOIN users u ON u.id = tx.user_id
+               (SELECT ROUND(AVG(tx.percentage), 1)::float FROM tx JOIN lu u ON u.id = tx.user_id
                  WHERE u.role = lu.role AND ${DONE} AND ${IN('tx.submitted_at')}) AS avg_score
           FROM lu, p
          GROUP BY lu.role, p.s, p.e
@@ -287,9 +292,9 @@ class AnalyticsService {
         SELECT lu.udise_code, COUNT(*)::int AS teachers,
                COUNT(*) FILTER (WHERE ${IN('lu.last_login_at')} OR EXISTS (
                  SELECT 1 FROM login_events le WHERE le.user_id = lu.id AND ${IN('le.created_at')}))::int AS active,
-               (SELECT COUNT(*) FROM tx JOIN users u ON u.id = tx.user_id
+               (SELECT COUNT(*) FROM tx JOIN lu u ON u.id = tx.user_id
                  WHERE u.udise_code = lu.udise_code AND ${DONE} AND ${IN('tx.submitted_at')})::int AS submitted,
-               (SELECT ROUND(AVG(tx.percentage), 1)::float FROM tx JOIN users u ON u.id = tx.user_id
+               (SELECT ROUND(AVG(tx.percentage), 1)::float FROM tx JOIN lu u ON u.id = tx.user_id
                  WHERE u.udise_code = lu.udise_code AND ${DONE} AND ${IN('tx.submitted_at')}) AS avg_score,
                COUNT(*) OVER ()::int AS schools
           FROM lu, p
@@ -318,13 +323,13 @@ class AnalyticsService {
            SELECT s.id, s.name FROM subjects s WHERE EXISTS (SELECT 1 FROM practice_tests pt WHERE pt.subject_id = s.id)) x) AS subjects,
         (SELECT COALESCE(json_agg(x ORDER BY x.title), '[]') FROM (
            SELECT id, title, subject_id FROM practice_tests) x) AS tests,
-        (SELECT COALESCE(json_agg(DISTINCT role), '[]') FROM users WHERE role <> 'admin') AS roles`).then((r) => r.rows[0]),
+        (SELECT COALESCE(json_agg(DISTINCT role), '[]') FROM users WHERE role NOT IN ('admin', 'district')) AS roles`).then((r) => r.rows[0]),
     ]);
 
     const s = summary;
     const avg = num(s.avg_score);
     return {
-      filters: { from: f.from, to: f.to, days: f.days, role: f.role, subject_id: f.subjectId, test_id: f.testId, bucket: f.bucket },
+      filters: { from: f.from, to: f.to, days: f.days, role: f.role, subject_id: f.subjectId, test_id: f.testId, bucket: f.bucket, district: f.district },
       summary: {
         registered: s.registered,
         newUsers: s.new_users, prevNewUsers: s.prev_new_users,

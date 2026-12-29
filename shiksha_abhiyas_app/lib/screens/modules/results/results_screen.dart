@@ -10,7 +10,12 @@ import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
 import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
+import '../tests/attempt_review_screen.dart';
+import '../tests/question_report.dart';
 import '../tests/take_test_screen.dart';
+
+import 'package:shiksha_abhiyas_app/core/api_config.dart';
+import 'package:shiksha_abhiyas_app/services/api_service.dart';
 
 const _monthNames = [
   'January',
@@ -171,10 +176,12 @@ class ResultsScreen extends StatelessWidget {
             ),
           FadeIn(
             index: i.clamp(0, 4),
-            child: _ResultRow(result: results[i], tests: tests),
+            child: _ResultRow(role: role, result: results[i], tests: tests),
           ),
           const SizedBox(height: 10),
         ],
+        const SizedBox(height: 14),
+        _MyReports(role: role),
       ],
     );
   }
@@ -279,16 +286,66 @@ class _SubjectBreakdown extends StatelessWidget {
   }
 }
 
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.result, required this.tests});
+class _ResultRow extends StatefulWidget {
+  const _ResultRow({
+    required this.role,
+    required this.result,
+    required this.tests,
+  });
+  final UserRole role;
   final TestResult result;
   final List<PracticeTest> tests;
+
+  @override
+  State<_ResultRow> createState() => _ResultRowState();
+}
+
+class _ResultRowState extends State<_ResultRow> {
+  bool _pdfBusy = false;
+
+  TestResult get result => widget.result;
+
+  Future<void> _pdf() async {
+    setState(() => _pdfBusy = true);
+    await AttemptReviewScreen.sharePdf(
+      context,
+      role: widget.role,
+      attemptId: result.id,
+      title: result.title,
+    );
+    if (mounted) setState(() => _pdfBusy = false);
+  }
+
+  void _retake() {
+    final test = widget.tests.where((t) => t.id == result.testId).firstOrNull;
+    if (test != null) TakeTestScreen.open(context, test);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = subjectStyle(result.subject);
     final good = result.percentage >= 50;
     final tone = good ? AppColors.success : AppColors.warning;
+    ButtonStyle small(Color fg, {bool filled = false}) =>
+        OutlinedButton.styleFrom(
+          foregroundColor: filled ? Colors.white : fg,
+          backgroundColor: filled ? AppColors.primary : null,
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          side: BorderSide(
+            color: filled
+                ? AppColors.primary
+                : AppColors.primary.withValues(alpha: 0.35),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: AppText.heading,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        );
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -335,7 +392,7 @@ class _ResultRow extends StatelessWidget {
                                   runSpacing: 6,
                                   children: [
                                     SoftChip(
-                                      good ? 'Great work' : 'Keep practising',
+                                      good ? 'Great work' : 'Needs practice',
                                       color: tone,
                                     ),
                                     SoftChip(
@@ -343,6 +400,8 @@ class _ResultRow extends StatelessWidget {
                                       icon: s.icon,
                                       color: s.color,
                                     ),
+                                    if (result.attemptNo > 1)
+                                      SoftChip('Attempt ${result.attemptNo}'),
                                   ],
                                 ),
                               ],
@@ -351,60 +410,94 @@ class _ResultRow extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
                         children: [
-                          Expanded(
-                            child: Wrap(
-                              spacing: 12,
-                              runSpacing: 4,
-                              children: [
-                                MetaItem(
-                                  LucideIcons.target,
-                                  '${result.score}/${result.totalMarks} marks',
-                                ),
-                                MetaItem(
-                                  LucideIcons.clock,
-                                  formatTaken(result.timeTakenSec),
-                                ),
-                                MetaItem(
-                                  LucideIcons.calendar,
-                                  formatShortDate(result.submittedAt),
-                                ),
-                              ],
-                            ),
+                          MetaItem(
+                            LucideIcons.target,
+                            '${result.score}/${result.outOf} marks',
                           ),
-                          const SizedBox(width: 8),
+                          MetaItem(
+                            LucideIcons.clock,
+                            formatTaken(result.timeTakenSec),
+                          ),
+                          MetaItem(
+                            LucideIcons.calendar,
+                            formatShortDate(result.submittedAt),
+                          ),
+                        ],
+                      ),
+                      if (result.questionCount > 0) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 12,
+                          children: [
+                            Text(
+                              '${result.correctCount} correct',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success,
+                              ),
+                            ),
+                            Text(
+                              '${result.wrongCount} wrong',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.rose,
+                              ),
+                            ),
+                            Text(
+                              '${result.skippedCount} skipped',
+                              style: AppText.small,
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (result.skipNote != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          result.skipNote!,
+                          style: AppText.small.copyWith(fontSize: 11.5),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
                           OutlinedButton.icon(
-                            onPressed: () {
-                              final test = tests
-                                  .where((t) => t.id == result.testId)
-                                  .firstOrNull;
-                              if (test != null) {
-                                TakeTestScreen.open(context, test);
-                              }
-                            },
+                            onPressed: () => AttemptReviewScreen.open(
+                              context,
+                              role: widget.role,
+                              attemptId: result.id,
+                              title: result.title,
+                            ),
+                            icon: const Icon(LucideIcons.eye, size: 14),
+                            label: const Text('Review'),
+                            style: small(AppColors.primaryDeep, filled: true),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _pdfBusy ? null : _pdf,
+                            icon: _pdfBusy
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(LucideIcons.fileDown, size: 14),
+                            label: const Text('PDF'),
+                            style: small(AppColors.primaryDeep),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _retake,
                             icon: const Icon(LucideIcons.rotateCcw, size: 14),
                             label: const Text('Retake'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.primaryDeep,
-                              minimumSize: const Size(0, 38),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              side: BorderSide(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.35,
-                                ),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              textStyle: const TextStyle(
-                                fontFamily: AppText.heading,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                            style: small(AppColors.primaryDeep),
                           ),
                         ],
                       ),
@@ -415,6 +508,116 @@ class _ResultRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Questions you reported": mistakes the user told the admin about, and
+/// what the admin decided (same as the web My Results).
+class _MyReports extends StatefulWidget {
+  const _MyReports({required this.role});
+  final UserRole role;
+
+  @override
+  State<_MyReports> createState() => _MyReportsState();
+}
+
+class _MyReportsState extends State<_MyReports> {
+  List<Map<String, dynamic>> _rows = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await ApiService().get(ApiConfig.reports(widget.role.name));
+      final rows = (res['data']?['reports'] as List?) ?? const [];
+      if (mounted) {
+        setState(
+          () => _rows = [for (final r in rows) r as Map<String, dynamic>],
+        );
+      }
+    } catch (_) {
+      // Only an extra list; the rest of the page does not need it.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_rows.isEmpty) return const SizedBox.shrink();
+    const status = {
+      'open': ('Reported · under review', AppColors.warning),
+      'fixed': ('Corrected by admin', AppColors.success),
+      'rejected': ('Checked · no change', AppColors.textDim),
+    };
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const GemIcon(
+                LucideIcons.messageSquareWarning,
+                Color(0xFFF59E0B),
+                size: 38,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Questions you reported',
+                      style: AppText.h3.copyWith(fontSize: 15),
+                    ),
+                    const Text(
+                      'Mistakes you told us about, and what the admin decided',
+                      style: AppText.small,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          for (final r in _rows.take(20)) ...[
+            const Divider(height: 24),
+            Text(
+              cleanText(r['question_text_en']) ?? 'Question',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.label,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                reportIssues
+                    .where((i) => i.$1 == '${r['issue_type']}')
+                    .map((i) => i.$2)
+                    .firstOrNull,
+                if (cleanText(r['suggested_key']) != null)
+                  'You suggested ${r['suggested_key']}',
+              ].whereType<String>().join(' · '),
+              style: AppText.small,
+            ),
+            const SizedBox(height: 6),
+            SoftChip(
+              (status['${r['status']}'] ?? status['open']!).$1,
+              color: (status['${r['status']}'] ?? status['open']!).$2,
+            ),
+            if (cleanText(r['admin_note']) != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Admin: ${r['admin_note']}',
+                style: AppText.small.copyWith(fontStyle: FontStyle.italic),
+              ),
+            ],
+          ],
+        ],
       ),
     );
   }

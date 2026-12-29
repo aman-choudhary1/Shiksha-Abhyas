@@ -103,6 +103,7 @@
 .an-delta.is-flat { color: #64748B; background: #F5F6FA; border-color: #E6E8F0; }
 
 /* ── Layout rows ──────────────────────────────────────────── */
+.an-one { margin-bottom: 16px; }
 .an-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: stretch; }
 /* Cards in a row share one height; their content fills it */
 .an-row > .card { display: flex; flex-direction: column; }

@@ -79,7 +79,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await tester.tap(find.text('Sign in as Student').last);
+    await tester.tap(find.text('Sign in as Teacher').last);
     await tester.pumpAndSettle();
     expect(
       find.text('Please enter both your email/phone and password.'),
@@ -321,10 +321,192 @@ void main() {
         ),
         isEmpty,
       );
-      expect(find.text('Excellent effort!'), findsOneWidget);
+      // The result page, like the web one.
+      expect(find.text('Good attempt'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Social Studies not attempted, so it is not counted',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Download result PDF'), findsOneWidget);
+      expect(find.text('More tests'), findsOneWidget);
+      expect(find.text('All results'), findsOneWidget);
+      expect(find.text('Subject-wise result'), findsOneWidget);
+      expect(find.text('Practise wrong questions'), findsNothing); // none wrong
+      // Answers and the explanation are on the page.
+      expect(find.text('Explanation', skipOffstage: false), findsWidgets);
+      expect(find.text('Report mistake', skipOffstage: false), findsWidgets);
     });
   }
+
+  testWidgets('login: a missing server route never shows technical text', (
+    tester,
+  ) async {
+    final dio = ApiService().dio;
+    final original = dio.httpClientAdapter;
+    dio.httpClientAdapter = _FakeServer(); // has no /auth/login: answers 404
+    addTearDown(() => dio.httpClientAdapter = original);
+
+    await openApp(tester);
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'teacher@shiksha.local',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'Secret@123');
+    await tester.tap(find.text('Sign in as Teacher'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Route not found'), findsNothing);
+    expect(find.textContaining('/api/'), findsNothing);
+    expect(
+      find.textContaining('We could not reach the service right now'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('login: a teacher without a VSK account can sign up', (
+    tester,
+  ) async {
+    final server = _FakeServer();
+    final dio = ApiService().dio;
+    final original = dio.httpClientAdapter;
+    dio.httpClientAdapter = server;
+    addTearDown(() => dio.httpClientAdapter = original);
+
+    await openApp(tester);
+    await tester.ensureVisible(find.text('Sign up'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign up'));
+    await tester.pumpAndSettle();
+    expect(find.text('नया खाता बनाएँ'), findsOneWidget);
+
+    // A number that is not valid is turned back before asking the server.
+    await tester.enterText(find.byType(TextField), '12345');
+    await tester.tap(find.text('आगे बढ़ें'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('सही 10 अंकों का मोबाइल नंबर'), findsOneWidget);
+    expect(server.count('POST /api/auth/register/check'), 0);
+
+    // A number that already has an account is sent to sign in.
+    await tester.enterText(find.byType(TextField), '9000000000');
+    await tester.tap(find.text('आगे बढ़ें'));
+    await tester.pumpAndSettle();
+    expect(find.text('इस नंबर से आपका खाता पहले से है'), findsOneWidget);
+    await tester.tap(find.text('दूसरा नंबर डालें'));
+    await tester.pumpAndSettle();
+
+    // A new number: name and password, then it waits for the admin.
+    await tester.enterText(find.byType(TextField), '9876543210');
+    await tester.tap(find.text('आगे बढ़ें'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('नया नंबर, आगे बढ़ें'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'सुनीता वर्मा');
+    await tester.enterText(find.byType(TextField).at(1), '123');
+    await tester.tap(find.text('पंजीकरण करें'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('पासवर्ड कम से कम 6 अक्षर का रखें'),
+      findsOneWidget,
+    );
+    expect(server.count('POST /api/auth/register'), 0);
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.text('पंजीकरण करें'));
+    await tester.pumpAndSettle();
+    expect(server.count('POST /api/auth/register'), 1);
+    expect(server.lastRequestBody, {
+      'full_name': 'सुनीता वर्मा',
+      'phone': '9876543210',
+      'password': 'secret123',
+    });
+    expect(find.text('पंजीकरण हो गया!'), findsOneWidget);
+
+    // Back on sign-in with the number filled in.
+    await tester.tap(find.text('Login पेज पर जाएँ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome Back!'), findsOneWidget);
+    expect(find.text('9876543210'), findsOneWidget);
+  });
+
+  testWidgets('my results: review, PDF, retake and reported questions', (
+    tester,
+  ) async {
+    final server = _FakeServer()
+      ..results = [
+        {
+          'id': 9,
+          'test_id': 7,
+          'title': 'Cell Biology Quiz',
+          'subject_name': 'Science',
+          'score': 1,
+          'total_marks': 4,
+          'counted_marks': 2,
+          'raw_percentage': 25,
+          'skipped_subject': 'Social Studies',
+          'percentage': 50,
+          'time_taken_sec': 75,
+          'submitted_at': '2026-11-18T10:00:00.000Z',
+          'question_count': 4,
+          'correct_count': 1,
+          'wrong_count': 1,
+          'attempt_no': 2,
+        },
+      ]
+      ..reports = [
+        {
+          'id': 1,
+          'question_id': 1,
+          'issue_type': 'wrong_answer',
+          'suggested_key': 'A',
+          'status': 'fixed',
+          'admin_note': 'Thanks, corrected.',
+          'question_text_en': 'What is the powerhouse of the cell?',
+        },
+      ];
+    final dio = ApiService().dio;
+    final original = dio.httpClientAdapter;
+    dio.httpClientAdapter = server;
+    addTearDown(() => dio.httpClientAdapter = original);
+
+    await openApp(tester, as: UserRole.teacher);
+    await tab(tester, 'Results');
+
+    // The list is long: scroll down to the result card.
+    await tester.scrollUntilVisible(
+      find.text('Review'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Marks are out of the counted marks, with the reason.
+    expect(find.text('1/2 marks'), findsOneWidget);
+    expect(find.text('Attempt 2'), findsOneWidget);
+    expect(find.text('1 correct'), findsOneWidget);
+    expect(find.text('2 skipped'), findsOneWidget);
+    expect(find.textContaining('Social Studies not attempted'), findsOneWidget);
+
+    // What the admin decided about a reported question.
+    await tester.scrollUntilVisible(
+      find.text('Questions you reported'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Corrected by admin'), findsOneWidget);
+    expect(find.textContaining('Thanks, corrected.'), findsOneWidget);
+    expect(find.textContaining('You suggested A'), findsOneWidget);
+
+    // Review opens the full answers again from the server.
+    await tester.scrollUntilVisible(
+      find.text('Review'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Review'));
+    await tester.pumpAndSettle();
+    expect(server.count('GET /api/teacher/attempts/9/review'), 1);
+    expect(find.text('Test review'), findsOneWidget);
+    expect(find.text('Subject-wise result'), findsOneWidget);
+    expect(find.text('Practise wrong questions'), findsOneWidget); // 1 wrong
+  });
 
   test('missing Hindi is left out, never shown as "null"', () {
     expect(cleanText(null), isNull);
@@ -487,16 +669,20 @@ void main() {
   });
 
   // ── Student Plus ───────────────────────────────────────────────────────
-  testWidgets('student plus: separate login option on the login screen', (
+  testWidgets('login: student and parent say coming soon, no Student Plus', (
     tester,
   ) async {
     await openApp(tester);
-    expect(find.text('Student Plus'), findsOneWidget);
-    await tester.tap(find.text('Student Plus'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in as Student Plus'), findsOneWidget);
-    // Going back to a normal role works.
-    await tester.tap(find.text('Teacher'));
+    expect(find.text('Student Plus'), findsNothing);
+    for (final role in ['Student', 'Parent']) {
+      await tester.tap(find.text(role));
+      await tester.pumpAndSettle();
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Sign in as $role'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    }
+    await tester.ensureVisible(find.text('Sign in as a teacher instead'));
+    await tester.tap(find.text('Sign in as a teacher instead'));
     await tester.pumpAndSettle();
     expect(find.text('Sign in as Teacher'), findsOneWidget);
   });
@@ -742,12 +928,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Login, including the Student Plus choice.
+      // Login, including a coming-soon portal.
       await start(null);
       expect(find.text('Welcome Back!'), findsOneWidget);
-      await tester.tap(find.text('Student Plus'));
+      await tester.tap(find.text('Student'));
       await tester.pumpAndSettle();
-      expect(find.text('Sign in as Student Plus'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
 
       // Student Plus: every tab and a few screens.
       await start(UserRole.studentPlus);
@@ -792,6 +978,33 @@ class _FakeServer implements HttpClientAdapter {
 
   bool failQuestionsOnce = false;
 
+  /// What My Results lists, and the reports the user has made.
+  List<Map<String, dynamic>> results = [];
+  List<Map<String, dynamic>> reports = [];
+
+  /// One review row, as the server sends it.
+  static Map<String, dynamic> _review(
+    int id,
+    String? picked,
+    String subject,
+    String text,
+  ) => {
+    'question_id': id,
+    'selected_key': picked,
+    'is_correct': picked == null ? null : picked == 'B',
+    'correct_key': 'B',
+    'subject_name': subject,
+    'topic': 'Basics',
+    'question_text_en': text,
+    'question_text_hi': null,
+    'explanation_en': 'Mitochondria make the energy.',
+    'explanation_hi': null,
+    'options': [
+      {'key': 'A', 'text_en': 'Nucleus', 'text_hi': null},
+      {'key': 'B', 'text_en': 'Mitochondria', 'text_hi': null},
+    ],
+  };
+
   int count(String call) => calls.where((c) => c == call).length;
 
   @override
@@ -833,8 +1046,38 @@ class _FakeServer implements HttpClientAdapter {
             },
           ],
         };
+      case 'POST /api/auth/register/check':
+        lastRequestBody = options.data;
+        body = {
+          'status': (options.data as Map)['phone'] == '9000000000'
+              ? 'exists'
+              : 'new',
+        };
+      case 'POST /api/auth/register':
+        lastRequestBody = options.data;
+        body = {'approval_status': 'pending'};
       case 'GET /api/student/results':
-        body = {'results': [], 'pagination': {}};
+        body = {'results': results, 'pagination': {}};
+      case 'GET /api/student/attempts/9/review':
+        body = {
+          'attempt': {
+            'id': 9,
+            'test_id': 7,
+            'title': 'Cell Biology Quiz',
+            'score': 1,
+            'total_marks': 2,
+            'percentage': 50,
+            'raw_percentage': 50,
+            'counted_marks': 2,
+            'skipped_subject': null,
+            'time_taken_sec': 75,
+            'submitted_at': '2026-11-18T10:00:00.000Z',
+          },
+          'review': [
+            _review(1, 'B', 'Science', 'What is the powerhouse of the cell?'),
+            _review(2, 'A', 'Social Science', 'Second question?'),
+          ],
+        };
       case 'POST /api/student/attempts/start':
         body = {
           'attemptId': '9',
@@ -907,7 +1150,7 @@ class _FakeServer implements HttpClientAdapter {
           'explanation_hi': null,
         };
       case 'GET /api/student/reports':
-        body = {'reports': []};
+        body = {'reports': reports};
       case 'POST /api/student/reports':
         lastReportBody = options.data;
         body = {'id': 1};
@@ -921,19 +1164,12 @@ class _FakeServer implements HttpClientAdapter {
           'percentage': 50,
           'timeTakenSec': 75,
           'answeredCount': 1,
+          'rawPercentage': 25,
+          'countedMarks': 2,
+          'skippedSubject': 'Social Studies',
           'review': [
-            {
-              'question_id': 1,
-              'selected_key': 'B',
-              'is_correct': true,
-              'correct_key': 'B',
-            },
-            {
-              'question_id': 2,
-              'selected_key': null,
-              'is_correct': null,
-              'correct_key': 'A',
-            },
+            _review(1, 'B', 'Science', 'What is the powerhouse of the cell?'),
+            _review(2, null, 'Social Studies', 'Second question?'),
           ],
         };
       // Parent portal. Numbers come as text, like the real database sends.
@@ -1324,7 +1560,12 @@ class _FakeServer implements HttpClientAdapter {
     }
     final json = status == 200
         ? jsonEncode({'success': true, 'message': 'ok', 'data': body})
-        : jsonEncode({'success': false});
+        : jsonEncode({
+            'success': false,
+            if (status == 404)
+              'message':
+                  'Route not found: ${options.method} ${options.uri.path}',
+          });
     return ResponseBody.fromString(
       json,
       status,

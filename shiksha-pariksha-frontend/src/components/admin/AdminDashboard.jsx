@@ -60,7 +60,10 @@ function downloadCsv(name, columns, rows) {
   URL.revokeObjectURL(url);
 }
 
-export default function AdminDashboard() {
+// scope="district": the same dashboard for a district officer, with only their district's people
+// (the API pins the district) and without the admin's tools.
+export default function AdminDashboard({ scope = 'admin' }) {
+  const isDistrict = scope === 'district';
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const range = rangeOf(params);
@@ -88,27 +91,29 @@ export default function AdminDashboard() {
 
   const load = useCallback(() => {
     setLoading(true);
-    return api.get('/admin/analytics', { params: query })
+    return api.get(isDistrict ? '/reports/analytics' : '/admin/analytics', { params: query })
       .then((r) => { setData(r.data.data); setError(''); setUpdated(new Date()); })
       .catch((err) => setError(err.response?.data?.message || 'Could not load the dashboard. Check that the server is running and try again.'))
       .finally(() => setLoading(false));
-  }, [query]);
+  }, [query, isDistrict]);
 
   useEffect(() => { load(); }, [load, tick]);
 
   // The question bank changes rarely: load it once
   useEffect(() => {
+    if (isDistrict) return;
     api.get('/admin/dashboard').then((r) => setBank(r.data.data)).catch(() => setBank(false));
-  }, []);
+  }, [isDistrict]);
 
   // Registrations waiting for approval: a reminder above the filters
   const [pending, setPending] = useState(0);
   useEffect(() => {
+    if (isDistrict) return undefined;
     const load = () => api.get('/admin/users/summary').then((r) => setPending(r.data.data?.pending || 0)).catch(() => {});
     load();
     window.addEventListener('sp:users-changed', load);
     return () => window.removeEventListener('sp:users-changed', load);
-  }, [tick]);
+  }, [tick, isDistrict]);
 
   const s = data?.summary;
   const series = data?.series || [];
@@ -170,14 +175,15 @@ export default function AdminDashboard() {
     <div className="fade-up an">
       <header className="an-head">
         <div className="an-head-copy">
-          <h1>Dashboard</h1>
+          <h1>{isDistrict ? 'District dashboard' : 'Dashboard'}</h1>
           <p>
             <CalendarDays size={13} aria-hidden="true" />
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}
+            {isDistrict && data?.filters.district && <> · District {data.filters.district}</>}
             {s && <> · {fmt(s.activeUsers)} active, {fmt(s.submitted)} test{s.submitted === 1 ? '' : 's'} submitted {range.period === 'today' ? 'today' : `from ${rangeText}`}</>}
           </p>
         </div>
-        <div className="an-head-actions">
+        {!isDistrict && <div className="an-head-actions">
           <button
             type="button"
             className="btn btn-secondary btn-sm an-tv-btn"
@@ -196,7 +202,7 @@ export default function AdminDashboard() {
           <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/admin/import')}>
             <FileSpreadsheet size={14} /> Import Excel
           </button>
-        </div>
+        </div>}
       </header>
 
       {pending > 0 && (
@@ -239,10 +245,12 @@ export default function AdminDashboard() {
         )}
         <div className="an-selects">
           <Filter size={15} className="an-filter-icon" aria-hidden="true" />
-          <select className="input-field" value={role} onChange={(e) => set({ role: e.target.value })} aria-label="Role">
-            <option value="">Everyone</option>
-            {Object.keys(ROLE_NAMES).filter((r) => options.roles.includes(r) || r === role).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
-          </select>
+          {!isDistrict && (
+            <select className="input-field" value={role} onChange={(e) => set({ role: e.target.value })} aria-label="Role">
+              <option value="">Everyone</option>
+              {Object.keys(ROLE_NAMES).filter((r) => options.roles.includes(r) || r === role).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
+            </select>
+          )}
           <select className="input-field" value={subject} onChange={(e) => set({ subject: e.target.value, test: '' })} aria-label="Subject">
             <option value="">All subjects</option>
             {options.subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -502,7 +510,7 @@ export default function AdminDashboard() {
 
         </div>
 
-        <div className="an-row">
+        <div className={isDistrict ? 'an-one' : 'an-row'}>
           <Panel
             title="Schools"
             subtitle={data?.schools[0] ? `Teachers by school UDISE code · ${fmt(data.schools[0].schools)} schools in all` : 'Teachers by school UDISE code, from VSK'}
@@ -526,7 +534,7 @@ export default function AdminDashboard() {
               />
             )}
           </Panel>
-          <Panel title="Question bank" subtitle="All questions, not affected by the filters" icon={CalendarRange}>
+          {!isDistrict && <Panel title="Question bank" subtitle="All questions, not affected by the filters" icon={CalendarRange}>
             {bank === null ? <SkeletonList rows={4} height={30} /> : !bank ? (
               <div className="chart-empty">Could not load the question bank.</div>
             ) : (
@@ -545,10 +553,10 @@ export default function AdminDashboard() {
                 ]} />
               </>
             )}
-          </Panel>
+          </Panel>}
         </div>
 
-        <div className="tiles an-tiles">
+        {!isDistrict && <div className="tiles an-tiles">
           {[
             { icon: FileSpreadsheet, title: 'Import questions', sub: 'Upload an Excel sheet', path: '/admin/import', accent: '#5F63EA' },
             { icon: PlusCircle, title: 'Create a test', sub: 'Build from a paper', path: '/admin/tests/create', accent: '#059669' },
@@ -564,7 +572,7 @@ export default function AdminDashboard() {
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
     </div>
   );

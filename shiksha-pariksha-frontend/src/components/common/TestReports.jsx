@@ -152,8 +152,9 @@ export default function TestReports() {
                   </td>
                   <td style={{ maxWidth: 260 }}><div className="truncate" title={r.test_title}>{r.test_title}</div></td>
                   <td>
-                    <span className="fw-600">{r.score ?? '—'}/{r.total_marks ?? '—'}</span>{' '}
+                    <span className="fw-600">{r.score ?? '—'}/{(r.skipped_subject ? r.counted_marks : r.total_marks) ?? '—'}</span>{' '}
                     <span className="cell-sub">{pct(r.percentage)}</span>
+                    {r.skipped_subject && <span className="cell-sub" style={{ display: 'block' }} title={`Whole paper: ${pct(r.raw_percentage)}`}>{r.skipped_subject} not counted</span>}
                     {r.status === 'timed_out' && <span className="badge badge-warning" style={{ marginLeft: 6 }}>Timed out</span>}
                   </td>
                   <td className="cell-muted">{formatDate(r.submitted_at, true)}</td>
