@@ -427,7 +427,7 @@ export default function TakeTest({ role = 'student', exam = false }) {
     : [{ name: '', items: paletteItems }];
 
   return (
-    <Fullscreen scale={scale}>
+    <Fullscreen scale={scale} className={exam ? 'is-strict' : ''}>
       <header className="exam-header">
         <div className="exam-heading">
           {exam ? (
@@ -569,6 +569,15 @@ export default function TakeTest({ role = 'student', exam = false }) {
                       );
                     })}
                   </div>
+                  {exam && (
+                    <p className="sx-sheet-foot" aria-live="polite">
+                      {answers[current.id] ? (
+                        <><Check size={14} aria-hidden="true" /> Your answer: <b>{answers[current.id]}</b> · saved</>
+                      ) : (
+                        <>Choose one answer · <span className="hindi">एक उत्तर चुनें</span></>
+                      )}
+                    </p>
+                  )}
                   </QuestionBody>
                 </motion.article>
               </AnimatePresence>

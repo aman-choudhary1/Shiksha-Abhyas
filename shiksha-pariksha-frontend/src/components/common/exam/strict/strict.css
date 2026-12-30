@@ -467,3 +467,149 @@
 .exam-proctor-note svg { flex-shrink: 0; margin-top: 2px; }
 .exam-proctor-note.is-warn { color: #7C2D12; background: #FFF6E5; border-color: #FBD89B; }
 .exam-proctor-note.is-bad { color: #7F1D1D; background: #FEF2F2; border-color: #F8C9C4; }
+
+/* ═══════════════════════════════════════════════════════════════
+   The paper inside a strict exam: one question sheet in the middle
+   of the hall, OMR bubbles for the options. Practice tests keep
+   their own look; everything here is scoped to .is-strict.
+   ═══════════════════════════════════════════════════════════════ */
+.exam-root.is-strict {
+  background:
+    radial-gradient(900px 380px at 50% -160px, rgba(99, 102, 241, 0.12), transparent 70%),
+    #F1F0F8;
+}
+.exam-root.is-strict .exam-scroll {
+  display: flex;
+  flex-direction: column;
+  padding: 32px 36px;
+}
+/* margin:auto centres a short sheet and lets a long one scroll from its top */
+.exam-root.is-strict .question-card {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  margin: auto;
+  flex-shrink: 0; /* a long question grows the sheet and scrolls; it is never cut off */
+  padding: 0 0 26px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(23, 21, 63, 0.05), 0 30px 60px -36px rgba(23, 21, 63, 0.45);
+}
+.exam-root.is-strict .question-card:has(.q-split) { max-width: 1280px; }
+.exam-root.is-strict .question-card.is-marked { box-shadow: 0 0 0 3px #FCD34D, 0 30px 60px -36px rgba(180, 83, 9, 0.5); }
+
+/* Ink strip across the top of the sheet */
+.exam-root.is-strict .question-meta {
+  margin: 0 0 28px;
+  padding: 14px 22px 14px 18px;
+  border: 0;
+  background: linear-gradient(135deg, var(--sx-ink-2), #3B2F8F);
+  color: #FFFFFF;
+}
+.exam-root.is-strict .q-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #C7C9F7;
+}
+.exam-root.is-strict .q-number .q-label { font-size: 0.86rem; font-weight: 600; }
+.exam-root.is-strict .q-number b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 14px;
+  font-size: 1.45rem;
+  color: var(--sx-ink);
+  background: #FFFFFF;
+}
+.exam-root.is-strict .q-number em { color: #AFB1EC; }
+.exam-root.is-strict .q-subject { background: rgba(255, 255, 255, 0.12); color: #E6E7FD; border: 1px solid rgba(255, 255, 255, 0.16); }
+.exam-root.is-strict .q-marks { background: rgba(16, 185, 129, 0.18); color: #A7F3D0; }
+.exam-root.is-strict .question-meta .btn-flag,
+.exam-root.is-strict .question-meta .btn-report {
+  height: 38px;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #E6E7FD;
+}
+.exam-root.is-strict .question-meta .btn-flag { margin-left: auto; }
+.exam-root.is-strict .question-meta .btn-flag:hover,
+.exam-root.is-strict .question-meta .btn-report:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.35); color: #FFFFFF; }
+.exam-root.is-strict .question-meta .btn-flag.active { background: #F59E0B; border-color: #F59E0B; color: #1C1917; }
+
+.exam-root.is-strict .question-card > :not(.question-meta) { margin-left: 40px; margin-right: 40px; }
+.exam-root.is-strict .question-card .question-text {
+  margin-bottom: 30px;
+  font-size: calc(1.42rem * var(--q-scale, 1));
+  line-height: 1.7;
+  color: var(--sx-text);
+}
+
+/* OMR options: a bubble with the letter fills with ink when chosen */
+.exam-root.is-strict .options { gap: 14px; }
+.exam-root.is-strict .options > .option {
+  --opt: var(--sx-ink-2);
+  min-height: 74px;
+  padding: 16px 20px 16px 16px;
+  gap: 16px;
+  border: 1.5px solid var(--sx-line);
+  border-radius: 18px;
+  background: #FFFFFF;
+}
+.exam-root.is-strict .options > .option .option-key {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #B9B6D6;
+  background: #FFFFFF;
+  color: var(--sx-ink-2);
+  font-size: 1.05rem;
+}
+.exam-root.is-strict .options > .option:hover:not(:disabled) {
+  border-color: #A5A1D6;
+  background: #FAFAFF;
+  box-shadow: 0 10px 24px -18px rgba(23, 21, 63, 0.55);
+}
+.exam-root.is-strict .options > .option:hover:not(:disabled) .option-key { border-color: var(--sx-ink-2); transform: none; }
+.exam-root.is-strict .options > .option.selected {
+  border-color: var(--sx-ink-2);
+  background: #F3F2FC;
+  box-shadow: 0 0 0 3px rgba(59, 47, 143, 0.14);
+}
+.exam-root.is-strict .options > .option.selected .option-key {
+  border-color: var(--sx-ink-2);
+  background: var(--sx-ink-2);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 3px #FFFFFF;
+}
+.exam-root.is-strict .options > .option .option-check { display: none; }
+.exam-root.is-strict .options > .option .option-text { color: var(--sx-text); }
+
+.sx-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--sx-line);
+  font-size: 0.92rem;
+  color: var(--sx-muted);
+}
+.sx-sheet-foot b { color: var(--sx-ink-2); font-size: 1rem; }
+.sx-sheet-foot svg { color: var(--sx-ok); }
+
+@media (max-width: 900px) {
+  .exam-root.is-strict .exam-scroll { padding: 14px 12px; }
+  .exam-root.is-strict .question-card { border-radius: 20px; padding-bottom: 20px; }
+  .exam-root.is-strict .question-meta { margin-bottom: 20px; padding: 12px 14px; gap: 8px; }
+  .exam-root.is-strict .q-number b { min-width: 40px; height: 40px; font-size: 1.25rem; }
+  .exam-root.is-strict .question-card > :not(.question-meta) { margin-left: 16px; margin-right: 16px; }
+  .exam-root.is-strict .question-card .question-text { font-size: calc(1.2rem * var(--q-scale, 1)); margin-bottom: 20px; }
+  .exam-root.is-strict .options > .option { min-height: 62px; padding: 12px 14px 12px 12px; gap: 12px; }
+  .exam-root.is-strict .options > .option .option-key { width: 38px; height: 38px; }
+}
