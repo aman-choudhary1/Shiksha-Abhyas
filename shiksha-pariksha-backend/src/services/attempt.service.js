@@ -5,10 +5,10 @@ class AttemptService {
    * Start a new test attempt for a user (teacher or student)
    * Prevents duplicate active attempts
    */
-  static async startAttempt(testId, userId) {
+  static async startAttempt(testId, userId, { exam = false } = {}) {
     // Check test exists and is published
     const testRes = await db.query(
-      `SELECT id, title, duration_mins, total_marks, is_published, expires_at, target_role
+      `SELECT id, title, duration_mins, total_marks, is_published, expires_at, target_role, is_exam
          FROM practice_tests WHERE id = $1`,
       [testId]
     );
@@ -30,6 +30,15 @@ class AttemptService {
       throw err;
     }
 
+    // An exam is taken only from the Exam Centre, and a practice test never from there
+    if (test.is_exam !== exam) {
+      const err = new Error(test.is_exam
+        ? 'This is an exam. Open it from the Exam Centre.'
+        : 'This test is not an exam. Open it from Practice Tests.');
+      err.statusCode = 403;
+      throw err;
+    }
+
     // Check for existing in-progress attempt
     const existing = await db.query(
       `SELECT id FROM test_attempts WHERE test_id = $1 AND user_id = $2 AND status = 'in_progress'`,
@@ -39,12 +48,25 @@ class AttemptService {
       return { attemptId: existing.rows[0].id, resumed: true, test };
     }
 
+    // An exam can be taken once
+    if (test.is_exam) {
+      const done = await db.query(
+        `SELECT 1 FROM test_attempts WHERE test_id = $1 AND user_id = $2 AND status <> 'in_progress' LIMIT 1`,
+        [testId, userId]
+      );
+      if (done.rowCount) {
+        const err = new Error('You have already taken this exam.');
+        err.statusCode = 409;
+        throw err;
+      }
+    }
+
     // Create new attempt
     const ins = await db.query(
-      `INSERT INTO test_attempts (test_id, user_id, total_marks, status)
-       VALUES ($1, $2, $3, 'in_progress')
+      `INSERT INTO test_attempts (test_id, user_id, total_marks, status, is_exam)
+       VALUES ($1, $2, $3, 'in_progress', $4)
        RETURNING id`,
-      [testId, userId, test.total_marks]
+      [testId, userId, test.total_marks, test.is_exam]
     );
 
     return { attemptId: ins.rows[0].id, resumed: false, test };
@@ -149,7 +171,7 @@ class AttemptService {
   /**
    * Submit the attempt — calculate score, mark as submitted
    */
-  static async submitAttempt(attemptId, userId) {
+  static async submitAttempt(attemptId, userId, reason = 'manual') {
     const attempt = await this._verifyAttemptOwnership(attemptId, userId);
     if (attempt.status !== 'in_progress') {
       const err = new Error('Attempt already submitted');
@@ -158,12 +180,19 @@ class AttemptService {
     }
 
     const timeTaken = Math.floor((Date.now() - new Date(attempt.started_at).getTime()) / 1000);
-    await db.query(
+    // Only the first submit counts (an exam can be submitted by the learner and by the server at once)
+    const upd = await db.query(
       `UPDATE test_attempts
-          SET status = 'submitted', submitted_at = NOW(), time_taken_sec = $1
-        WHERE id = $2`,
-      [timeTaken, attemptId]
+          SET status = 'submitted', submitted_at = NOW(), time_taken_sec = $1,
+              submit_reason = CASE WHEN is_exam THEN $3 END
+        WHERE id = $2 AND status = 'in_progress'`,
+      [timeTaken, attemptId, ['manual', 'time', 'violations'].includes(reason) ? reason : 'manual']
     );
+    if (!upd.rowCount) {
+      const err = new Error('Attempt already submitted');
+      err.statusCode = 400;
+      throw err;
+    }
     // Score, including leaving out a subject the teacher did not take (migration 020)
     await db.query('SELECT recalc_attempt_score($1)', [attemptId]);
     const scored = await db.query(
@@ -190,6 +219,9 @@ class AttemptService {
       countedMarks: r.counted_marks ?? attempt.total_marks,
       skippedSubject: r.skipped_subject || null,
       timeTakenSec: timeTaken,
+      isExam: attempt.is_exam,
+      submitReason: attempt.is_exam ? reason : null,
+      violations: attempt.violations || 0,
       answeredCount: r.answered_count ?? 0,
       review,
     };

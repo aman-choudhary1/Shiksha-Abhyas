@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, Check, ClipboardList, Clock, FileDown, Loader2, MinusCircle, RotateCcw, Target, Trophy, X } from 'lucide-react';
+import { BarChart3, Check, ClipboardList, Clock, FileDown, Loader2, MinusCircle, RotateCcw, ShieldAlert, ShieldCheck, Target, Trophy, X } from 'lucide-react';
 import useResultDownload from './useResultDownload';
 import { ScoreRing } from '../../ui/Charts';
 import { HeroDeco } from '../../ui/Hero';
@@ -55,7 +55,8 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
 
   const count = (id) => rows.filter((r) => statusOf(r) === id).length;
   const pct = Math.round(Number(result.percentage) || 0);
-  const v = verdict(pct);
+  // An exam cannot be taken again, so its message does not talk about the next attempt
+  const v = result.isExam && pct < 60 ? { ...verdict(pct), text: 'Go through the answers below to see where the marks were lost.' } : verdict(pct);
   const time = result.timeTakenSec || 0;
 
   const stats = [
@@ -79,7 +80,7 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
           <div className="hero">
             <HeroDeco />
             <div className="hero-copy">
-              <div className="hero-date">Test submitted · {test?.title}</div>
+              <div className="hero-date">{result.isExam ? 'Exam submitted' : 'Test submitted'} · {test?.title}</div>
               <h1>
                 {pct >= 60 ? <Trophy size={24} /> : <BarChart3 size={24} />} {v.title}
               </h1>
@@ -92,13 +93,27 @@ export default function ExamResult({ result, test, questions, lang, role, onResu
                 <button type="button" className="btn btn-hero-ghost" onClick={() => download(result.attemptId)} disabled={Boolean(busyId)}>
                   {busyId ? <Loader2 size={15} className="spin-icon" /> : <FileDown size={15} />} Download result PDF
                 </button>
-                <button type="button" className="btn btn-hero-ghost" onClick={onTests}><ClipboardList size={15} /> More tests</button>
+                <button type="button" className="btn btn-hero-ghost" onClick={onTests}><ClipboardList size={15} /> {result.isExam ? 'Exam Centre' : 'More tests'}</button>
                 <button type="button" className="btn btn-hero-ghost" onClick={onResults}><BarChart3 size={15} /> All results</button>
               </div>
             </div>
             <div className="hero-aside"><ScoreRing value={pct} size={140} label="Score" /></div>
           </div>
         </motion.section>
+
+        {result.isExam && (
+          <div className={`exam-proctor-note ${result.submitReason === 'violations' ? 'is-bad' : result.violations ? 'is-warn' : ''}`} role="note">
+            {result.submitReason === 'violations' ? <ShieldAlert size={18} /> : <ShieldCheck size={18} />}
+            <span>
+              {result.submitReason === 'violations'
+                ? `The paper was submitted by the system after ${result.violations} warnings for leaving the exam.`
+                : result.submitReason === 'time'
+                  ? 'Time was over, so the paper was submitted.'
+                  : 'You submitted the exam.'}
+              {' '}Warnings: <b>{result.violations || 0}</b>. This exam cannot be taken again.
+            </span>
+          </div>
+        )}
 
         <div className="result-stats">
           {stats.map((s, i) => {

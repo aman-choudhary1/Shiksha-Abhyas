@@ -37,7 +37,7 @@ router.get('/tests', async (req, res, next) => {
             ORDER BY (status = 'in_progress') DESC, started_at DESC
             LIMIT 1
          ) ta ON true
-        WHERE pt.is_published = true AND pt.target_role IN ('teacher','both')
+        WHERE pt.is_published = true AND NOT pt.is_exam AND pt.target_role IN ('teacher','both')
         ORDER BY pt.created_at DESC
         LIMIT $2 OFFSET $3`,
       [req.user.id, parseInt(limit), offset]
@@ -47,13 +47,83 @@ router.get('/tests', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ── EXAM CENTRE ──────────────────────────────────────────────
+// Leaving full screen or the exam window gives a warning; at this many the server submits the paper
+const EXAM_WARNING_LIMIT = 3;
+const VIOLATIONS = ['left_fullscreen', 'left_window', 'reload'];
+
+// GET /api/teacher/exams — published exams with this teacher's attempt (an exam is taken once)
+router.get('/exams', async (req, res, next) => {
+  try {
+    const r = await db.query(
+      `SELECT pt.id, pt.title, pt.description, pt.total_marks, pt.duration_mins, pt.expires_at,
+              s.name AS subject_name,
+              (SELECT COUNT(*)::int FROM test_questions tq WHERE tq.test_id = pt.id) AS question_count,
+              ta.id AS my_attempt_id, ta.status AS my_status, ta.score, ta.percentage,
+              ta.violations, ta.submit_reason, ta.submitted_at
+         FROM practice_tests pt
+    LEFT JOIN subjects s ON s.id = pt.subject_id
+    LEFT JOIN LATERAL (
+           SELECT id, status, score, percentage, violations, submit_reason, submitted_at FROM test_attempts
+            WHERE test_id = pt.id AND user_id = $1
+            ORDER BY (status = 'in_progress') DESC, started_at DESC
+            LIMIT 1
+         ) ta ON true
+        WHERE pt.is_published AND pt.is_exam AND pt.target_role IN ('teacher','both')
+        ORDER BY pt.created_at DESC
+        LIMIT 200`,
+      [req.user.id]
+    );
+    return ApiResponse.success(res, { exams: r.rows, warningLimit: EXAM_WARNING_LIMIT }, 'Exams fetched');
+  } catch (err) { next(err); }
+});
+
+// POST /api/teacher/attempts/:id/violation — the learner left full screen or the window during an exam
+router.post('/attempts/:id/violation', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const type = String(req.body?.type || '');
+    if (!VIOLATIONS.includes(type)) return ApiResponse.error(res, 'Unknown violation type', 400);
+
+    const attempt = await AttemptService._verifyActiveAttempt(id, req.user.id);
+    if (!attempt.is_exam) return ApiResponse.error(res, 'This attempt is not an exam', 400);
+
+    const r = await db.query(
+      `UPDATE test_attempts
+          SET violations = violations + 1,
+              violation_log = CASE WHEN jsonb_array_length(violation_log) < 100
+                                   THEN violation_log || jsonb_build_array(jsonb_build_object('type', $2::text, 'at', NOW()))
+                                   ELSE violation_log END
+        WHERE id = $1 AND status = 'in_progress'
+    RETURNING violations`,
+      [id, type]
+    );
+    if (!r.rowCount) return ApiResponse.error(res, 'Attempt already submitted', 409);
+
+    const violations = r.rows[0].violations;
+    if (violations < EXAM_WARNING_LIMIT) {
+      return ApiResponse.success(res, { violations, limit: EXAM_WARNING_LIMIT, submitted: false }, 'Warning recorded');
+    }
+    // Last warning: the server submits the paper
+    try {
+      const result = await AttemptService.submitAttempt(id, req.user.id, 'violations');
+      return ApiResponse.success(res, { violations, limit: EXAM_WARNING_LIMIT, submitted: true, result }, 'Exam submitted');
+    } catch (err) {
+      if (err.statusCode === 400) {
+        return ApiResponse.success(res, { violations, limit: EXAM_WARNING_LIMIT, submitted: true, result: null }, 'Exam already submitted');
+      }
+      throw err;
+    }
+  } catch (err) { next(err); }
+});
+
 // POST /api/teacher/attempts/start
 router.post('/attempts/start', async (req, res, next) => {
   try {
     const { test_id } = req.body;
     if (!test_id) return ApiResponse.error(res, 'test_id is required', 400);
 
-    const result = await AttemptService.startAttempt(parseInt(test_id), req.user.id);
+    const result = await AttemptService.startAttempt(parseInt(test_id), req.user.id, { exam: req.body.exam === true });
     return ApiResponse.success(res, result, result.resumed ? 'Attempt resumed' : 'Attempt started');
   } catch (err) { next(err); }
 });
@@ -93,7 +163,8 @@ router.delete('/attempts/:id/answer/:questionId', async (req, res, next) => {
 // POST /api/teacher/attempts/:id/submit
 router.post('/attempts/:id/submit', async (req, res, next) => {
   try {
-    const result = await AttemptService.submitAttempt(parseInt(req.params.id), req.user.id);
+    const reason = req.body?.reason === 'time' ? 'time' : 'manual';
+    const result = await AttemptService.submitAttempt(parseInt(req.params.id), req.user.id, reason);
     return ApiResponse.success(res, result, 'Test submitted successfully');
   } catch (err) { next(err); }
 });

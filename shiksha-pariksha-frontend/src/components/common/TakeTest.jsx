@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   Send,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import api from '../../services/api';
@@ -26,6 +27,9 @@ import Fullscreen from './exam/Fullscreen';
 import { LangSwitch, TextSize } from './exam/ReadingTools';
 import useExamPrefs from './exam/useExamPrefs';
 import ReportQuestion from './exam/ReportQuestion';
+import StrictGate from './exam/strict/StrictGate';
+import StrictLock from './exam/strict/StrictLock';
+import useStrictExam, { exitFullscreen } from './exam/strict/useStrictExam';
 import './TakeTest.css';
 import './ExamTheme.css';
 import './ExamPro.css';
@@ -51,7 +55,8 @@ const slide = {
   exit: (dir) => ({ opacity: 0, x: dir * -48 }),
 };
 
-export default function TakeTest({ role = 'student' }) {
+/* exam: a strict exam from the teachers' Exam Centre (full screen, warnings, once) */
+export default function TakeTest({ role = 'student', exam = false }) {
   const { testId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -74,11 +79,15 @@ export default function TakeTest({ role = 'student' }) {
   const [showSubmit, setShowSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [limit, setLimit] = useState(3);
+  const [startWarnings, setStartWarnings] = useState(0);
+  const [resumed, setResumed] = useState(false);
 
   const sync = useAnswerSync(role, attemptId);
   const deadline = useRef(0);
   const shownAt = useRef(0);
   const submittingRef = useRef(false);
+  const stopStrict = useRef(null);
   const retryTimer = useRef(null);
   const warned = useRef(false);
   const paletteRef = useRef(null);
@@ -87,30 +96,32 @@ export default function TakeTest({ role = 'student' }) {
 
   const { index } = position;
   const current = questions[index];
-  const backToTests = useCallback(() => navigate(`/${role}/tests`), [navigate, role]);
+  const backToTests = useCallback(() => navigate(exam ? `/${role}/exam-centre` : `/${role}/tests`), [navigate, role, exam]);
 
   // 1. Test details for the instruction screen (the clock has not started yet)
   useEffect(() => {
     let active = true;
-    api.get(`/${role}/tests?limit=200`)
+    api.get(exam ? `/${role}/exams` : `/${role}/tests?limit=200`)
       .then((res) => {
         if (!active) return;
-        const found = (res.data.data?.tests || []).find((t) => String(t.id) === String(testId));
+        const d = res.data.data || {};
+        const found = ((exam ? d.exams : d.tests) || []).find((t) => String(t.id) === String(testId));
+        if (exam && d.warningLimit) setLimit(d.warningLimit);
         setTest(found || null);
         setPhase('intro');
       })
       .catch(() => active && setPhase('intro'));
     return () => { active = false; };
-  }, [role, testId]);
+  }, [role, testId, exam]);
 
   useEffect(() => () => clearTimeout(retryTimer.current), []);
 
-  // 2. Start or resume the attempt
-  const start = async () => {
+  // 2. Start or resume the attempt. An exam waits for `hold` (its countdown) before showing the paper.
+  const start = async (hold) => {
     setStarting(true);
     try {
-      const startRes = await api.post(`/${role}/attempts/start`, { test_id: testId });
-      const { attemptId: id, test: meta } = startRes.data.data;
+      const startRes = await api.post(`/${role}/attempts/start`, exam ? { test_id: testId, exam: true } : { test_id: testId });
+      const { attemptId: id, test: meta, resumed: wasResumed } = startRes.data.data;
       const qRes = await api.get(`/${role}/attempts/${id}/questions`);
       const list = qRes.data.data.questions || [];
 
@@ -132,8 +143,16 @@ export default function TakeTest({ role = 'student' }) {
       setMarked(flags);
       setPosition({ index: Object.keys(saved).length && firstOpen > 0 ? firstOpen : 0, dir: 1 });
       setTimeLeft(remaining);
+      if (exam) {
+        setStartWarnings(qRes.data.data.attempt?.violations || 0);
+        setResumed(Boolean(wasResumed));
+        // The deadline is already fixed, so the countdown uses up its few seconds of exam time
+        if (hold) await hold;
+        shownAt.current = Date.now();
+      }
       setPhase('exam');
     } catch (err) {
+      if (exam) exitFullscreen();
       setError(err.response?.data?.message || 'Failed to load the test. Please try again.');
       setPhase('error');
     } finally {
@@ -158,8 +177,9 @@ export default function TakeTest({ role = 'student' }) {
         });
         if (!go) return;
       }
-      const res = await api.post(`/${role}/attempts/${attemptId}/submit`);
+      const res = await api.post(`/${role}/attempts/${attemptId}/submit`, exam ? { reason: auto ? 'time' : 'manual' } : undefined);
       localStorage.removeItem(`sp_marked_${attemptId}`);
+      stopStrict.current?.();
       setResult(res.data.data);
       setShowSubmit(false);
       setPhase('result');
@@ -179,7 +199,37 @@ export default function TakeTest({ role = 'student' }) {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [attemptId, role, sync, confirm, toast, navigate]);
+  }, [attemptId, role, sync, confirm, toast, navigate, exam]);
+
+  // 3b. Strict exam: warnings, blocked keys, and the server submitting the paper at the limit
+  const blockedAt = useRef(0);
+  const onBlocked = useCallback((what) => {
+    if (Date.now() - blockedAt.current < 2500) return;
+    blockedAt.current = Date.now();
+    toast.info(what);
+  }, [toast]);
+  const onServerSubmit = useCallback((res) => {
+    submittingRef.current = true;
+    setShowSubmit(false);
+    if (attemptId) localStorage.removeItem(`sp_marked_${attemptId}`);
+    if (!res) { navigate(`/${role}/results`); return; }
+    setResult(res);
+    setPhase('result');
+    toast.error(`Your paper was submitted after ${res.violations || limit} warnings.`);
+  }, [attemptId, navigate, role, toast, limit]);
+  const strict = useStrictExam({
+    active: exam && phase === 'exam',
+    attemptId,
+    limit,
+    initial: startWarnings,
+    resumed,
+    onSubmitted: onServerSubmit,
+    onBlocked,
+  });
+  useEffect(() => { stopStrict.current = strict.stop; }, [strict.stop]);
+  // Full screen ends with the exam
+  useEffect(() => { if (exam && phase === 'result') exitFullscreen(); }, [exam, phase]);
+  useEffect(() => () => { if (exam) exitFullscreen(); }, [exam]);
 
   const submitRef = useRef(submit);
   useEffect(() => { submitRef.current = submit; }, [submit]);
@@ -305,7 +355,9 @@ export default function TakeTest({ role = 'student' }) {
   if (phase === 'loading' || phase === 'error' || phase === 'intro') {
     return (
       <Fullscreen>
-        {phase === 'intro' ? (
+        {phase === 'intro' && exam ? (
+          <StrictGate test={test} limit={limit} starting={starting} onStart={start} onBack={backToTests} />
+        ) : phase === 'intro' ? (
           <ExamIntro test={test} starting={starting} onStart={start} onBack={backToTests} />
         ) : (
           <div className="exam-center">
@@ -316,7 +368,7 @@ export default function TakeTest({ role = 'student' }) {
                 <span className="exam-error-icon"><AlertTriangle size={26} /></span>
                 <h2>Unable to start the test</h2>
                 <p className="text-muted">{error}</p>
-                <button type="button" className="btn btn-primary" onClick={backToTests}>Back to tests</button>
+                <button type="button" className="btn btn-primary" onClick={backToTests}>{exam ? 'Back to Exam Centre' : 'Back to tests'}</button>
               </div>
             )}
           </div>
@@ -378,9 +430,20 @@ export default function TakeTest({ role = 'student' }) {
     <Fullscreen scale={scale}>
       <header className="exam-header">
         <div className="exam-heading">
-          <button type="button" className="exam-icon-btn" onClick={leave} title="Leave test" aria-label="Leave test">
-            <LogOut size={17} />
-          </button>
+          {exam ? (
+            <span className="sx-proctor" title="Strict exam: leaving full screen or this window gives a warning">
+              <ShieldCheck size={17} aria-hidden="true" />
+              <span className="sx-live" aria-hidden="true" />
+              <span className="sx-proctor-text">
+                <b>Proctored</b>
+                <em className={strict.warnings ? 'has-warn' : ''}>{strict.warnings}/{limit} warnings</em>
+              </span>
+            </span>
+          ) : (
+            <button type="button" className="exam-icon-btn" onClick={leave} title="Leave test" aria-label="Leave test">
+              <LogOut size={17} />
+            </button>
+          )}
           <div style={{ minWidth: 0 }}>
             <h1 className="exam-title" title={test?.title}>{test?.title}</h1>
             <div className="exam-sub">
@@ -607,6 +670,20 @@ export default function TakeTest({ role = 'student' }) {
           </button>
         </aside>
       </div>
+
+      <AnimatePresence>
+        {exam && strict.lock && !submitting && (
+          <StrictLock
+            key="lock"
+            lock={strict.lock}
+            warnings={strict.warnings}
+            limit={limit}
+            timeText={formatTime(timeLeft)}
+            online={strict.online}
+            onResume={strict.resume}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showSubmit && (

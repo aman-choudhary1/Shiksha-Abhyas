@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2, ClipboardList, Clock, Globe, EyeOff } from 'lucide-react';
+import { Plus, Trash2, ClipboardList, Clock, Globe, EyeOff, ShieldCheck } from 'lucide-react';
 import api from '../../services/api';
 import { PageHeader, EmptyState, SkeletonList, SearchInput } from '../ui/Layout';
 import { formatDate } from '../../utils/format';
@@ -10,6 +10,7 @@ const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'published', label: 'Published' },
   { id: 'draft', label: 'Drafts' },
+  { id: 'exam', label: 'Exam Centre' },
 ];
 
 export default function ManageTests() {
@@ -46,6 +47,29 @@ export default function ManageTests() {
     }
   };
 
+  // An exam is taken by teachers in the Exam Centre: full screen, with warnings, once per person
+  const handleToggleExam = async (t) => {
+    const toExam = !t.is_exam;
+    if (toExam) {
+      const ok = await confirm({
+        title: 'Move this test to the Exam Centre?',
+        message: `Teachers will take "${t.title}" in strict exam mode: full screen, only once, and the paper submits itself after 3 warnings for leaving the exam. It leaves the practice test list.${t.attempt_count ? ` ${t.attempt_count} attempt(s) already made on it stay, and those teachers cannot take it again.` : ''}`,
+        confirmLabel: 'Move to Exam Centre',
+      });
+      if (!ok) return;
+    }
+    setBusyId(t.id);
+    try {
+      await api.put(`/admin/tests/${t.id}/exam`, { is_exam: toExam });
+      toast.success(toExam ? `"${t.title}" is now an exam` : `"${t.title}" is a practice test again`);
+      await loadTests();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Update failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDelete = async (t) => {
     const ok = await confirm({
       title: 'Delete this test?',
@@ -70,6 +94,7 @@ export default function ManageTests() {
   const filtered = tests.filter((t) => {
     if (filter === 'published' && !t.is_published) return false;
     if (filter === 'draft' && t.is_published) return false;
+    if (filter === 'exam' && !t.is_exam) return false;
     return t.title?.toLowerCase().includes(q) || t.subject_name?.toLowerCase().includes(q);
   });
 
@@ -77,6 +102,7 @@ export default function ManageTests() {
     all: tests.length,
     published: tests.filter((t) => t.is_published).length,
     draft: tests.filter((t) => !t.is_published).length,
+    exam: tests.filter((t) => t.is_exam).length,
   };
 
   return (
@@ -152,6 +178,11 @@ export default function ManageTests() {
                     <span className="badge badge-muted" style={{ textTransform: 'capitalize' }}>
                       {t.target_role === 'both' ? 'Students & teachers' : `${t.target_role}s`}
                     </span>
+                    {t.is_exam && (
+                      <span className="badge badge-warning" style={{ marginLeft: 6 }} title="Teachers take it in the Exam Centre">
+                        <ShieldCheck size={11} /> Exam
+                      </span>
+                    )}
                   </td>
                   <td className="fw-600">{t.question_count || 0}</td>
                   <td className="cell-muted">
@@ -172,6 +203,17 @@ export default function ManageTests() {
                       >
                         {t.is_published ? <EyeOff size={13} /> : <Globe size={13} />}
                         {t.is_published ? 'Unpublish' : 'Publish'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${t.is_exam ? 'btn-primary' : 'btn-secondary'}`}
+                        onClick={() => handleToggleExam(t)}
+                        disabled={busyId === t.id}
+                        aria-pressed={Boolean(t.is_exam)}
+                        title={t.is_exam ? 'Move back to practice tests' : 'Teachers take it as a strict exam'}
+                      >
+                        <ShieldCheck size={13} />
+                        {t.is_exam ? 'Exam: on' : 'Make exam'}
                       </button>
                       <button
                         type="button"

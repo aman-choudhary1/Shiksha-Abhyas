@@ -95,7 +95,8 @@ const ROW_SQL = `ta.id, ta.test_id, pt.title AS test_title, u.full_name, u.sso_l
                  u.school_name, u.udise_code, u.district_cd,
                  ta.score, ta.total_marks, ta.percentage::float AS percentage, ta.status, ta.time_taken_sec, ta.submitted_at,
                  ta.counted_marks, ta.raw_percentage::float AS raw_percentage,
-                 (SELECT name FROM subjects WHERE id = ta.skipped_subject_id) AS skipped_subject`;
+                 (SELECT name FROM subjects WHERE id = ta.skipped_subject_id) AS skipped_subject,
+                 ta.is_exam, ta.violations, ta.submit_reason`;
 
 // GET /api/reports/attempts?page&limit — one row per submitted attempt, newest first
 router.get('/attempts', async (req, res, next) => {
@@ -140,6 +141,9 @@ router.get('/attempts/export', async (req, res, next) => {
       { header: 'Status', key: 'status', width: 12 },
       { header: 'Time taken (min)', key: 'minutes', width: 15 },
       { header: 'Submitted (IST)', key: 'submitted', width: 20 },
+      { header: 'Exam Centre', key: 'exam', width: 12 },
+      { header: 'Exam warnings', key: 'violations', width: 14 },
+      { header: 'How it was submitted', key: 'how', width: 22 },
     ];
     ws.getRow(1).font = { bold: true };
     ws.views = [{ state: 'frozen', ySplit: 1 }];
@@ -149,6 +153,9 @@ router.get('/attempts/export', async (req, res, next) => {
         total_marks: r.skipped_subject ? r.counted_marks : r.total_marks,
         minutes: r.time_taken_sec == null ? null : Math.round(r.time_taken_sec / 6) / 10,
         submitted: r.submitted_at ? new Date(r.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '',
+        exam: r.is_exam ? 'Yes' : 'No',
+        violations: r.is_exam ? r.violations : null,
+        how: !r.is_exam ? '' : ({ manual: 'By the teacher', time: 'Time over', violations: 'Too many warnings' }[r.submit_reason] || ''),
       });
     }
 

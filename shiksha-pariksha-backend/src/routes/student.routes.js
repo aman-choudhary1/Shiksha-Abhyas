@@ -30,7 +30,7 @@ router.get('/tests', async (req, res, next) => {
             ORDER BY (status = 'in_progress') DESC, started_at DESC
             LIMIT 1
          ) ta ON true
-        WHERE pt.is_published = true
+        WHERE pt.is_published = true AND NOT pt.is_exam
           AND pt.target_role IN ('student','both')
           ${subject_id  ? `AND pt.subject_id  = ${parseInt(subject_id)}`  : ''}
           ${class_level ? `AND pt.class_level = ${parseInt(class_level)}` : ''}

@@ -192,9 +192,10 @@ router.get('/tests', async (req, res, next) => {
   try {
     const r = await db.query(
       `SELECT pt.id, pt.title, pt.description, pt.total_marks, pt.duration_mins,
-              pt.class_level, pt.is_published, pt.target_role, pt.created_at,
+              pt.class_level, pt.is_published, pt.target_role, pt.created_at, pt.is_exam,
               s.name AS subject_name,
-              COUNT(tq.question_id) AS question_count
+              COUNT(tq.question_id) AS question_count,
+              (SELECT COUNT(*)::int FROM test_attempts ta WHERE ta.test_id = pt.id) AS attempt_count
          FROM practice_tests pt
     LEFT JOIN subjects s ON s.id = pt.subject_id
     LEFT JOIN test_questions tq ON tq.test_id = pt.id
@@ -262,6 +263,21 @@ router.put('/tests/:id/publish', async (req, res, next) => {
       [publish !== false, req.params.id]
     );
     return ApiResponse.success(res, null, publish !== false ? 'Test published' : 'Test unpublished');
+  } catch (err) { next(err); }
+});
+
+// PUT /admin/tests/:id/exam { is_exam } — an exam is taken in the teachers' Exam Centre: full screen, once
+router.put('/tests/:id/exam', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) return ApiResponse.error(res, 'Invalid test id', 400);
+    const isExam = req.body?.is_exam === true;
+    const r = await db.query(
+      'UPDATE practice_tests SET is_exam = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
+      [isExam, id]
+    );
+    if (!r.rowCount) return ApiResponse.notFound(res, 'Test not found');
+    return ApiResponse.success(res, { id, is_exam: isExam }, isExam ? 'Test moved to the Exam Centre' : 'Test moved back to practice tests');
   } catch (err) { next(err); }
 });
 

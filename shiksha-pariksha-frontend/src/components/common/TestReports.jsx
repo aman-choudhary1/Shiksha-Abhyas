@@ -156,6 +156,12 @@ export default function TestReports() {
                     <span className="cell-sub">{pct(r.percentage)}</span>
                     {r.skipped_subject && <span className="cell-sub" style={{ display: 'block' }} title={`Whole paper: ${pct(r.raw_percentage)}`}>{r.skipped_subject} not counted</span>}
                     {r.status === 'timed_out' && <span className="badge badge-warning" style={{ marginLeft: 6 }}>Timed out</span>}
+                    {r.is_exam && (
+                      <span className={`badge ${r.submit_reason === 'violations' ? 'badge-danger' : r.violations ? 'badge-warning' : 'badge-muted'}`} style={{ marginLeft: 6 }}
+                        title={r.submit_reason === 'violations' ? 'Submitted by the system after too many warnings' : 'Taken in the Exam Centre'}>
+                        Exam{r.violations ? ` · ${r.violations} warning${r.violations > 1 ? 's' : ''}` : ''}
+                      </span>
+                    )}
                   </td>
                   <td className="cell-muted">{formatDate(r.submitted_at, true)}</td>
                 </tr>
