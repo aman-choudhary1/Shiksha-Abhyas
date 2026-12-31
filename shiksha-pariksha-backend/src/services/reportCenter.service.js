@@ -15,7 +15,7 @@ const Insights = require('./insights.service');
 
 const MAX_ROWS = 200000;
 const PREVIEW_MAX = 5000;
-const { LEARNERS, attempts, PRACTICE, PEOPLE, LOCAL } = Insights.SQL;
+const { LEARNERS, attempts, PRACTICE, PEOPLE, ACTIVE, LOCAL } = Insights.SQL;
 const run = (sql, params) => (db.reportQuery || db.query)(sql, params).then((r) => r.rows);
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
 
@@ -26,6 +26,8 @@ const GROUPS = {
   test_only: 'Tests only', both: 'Tests and practice', practice_only: 'Practice only',
   started_only: 'Started a test, did not submit', signed_in_only: 'Signed in, nothing yet', never_signed_in: 'Never signed in',
 };
+// For choosing people: the six groups, and everyone who started anything
+const GROUP_CHOICES = { active: 'Started a test or practice (all)', ...GROUPS };
 const ISSUES = { wrong_answer: 'Wrong answer', question_error: 'Mistake in the question', option_error: 'Mistake in the options', translation: 'Translation', other: 'Other' };
 const STATUS = { open: 'Open', fixed: 'Fixed', rejected: 'Not a mistake' };
 const APPROVAL = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected' };
@@ -57,15 +59,15 @@ function people(c) {
 }
 const GROUP_COLUMNS = [
   ['accounts', 'Accounts', 11, 'int'], ['signed_in', 'Signed in', 11, 'int'],
-  ['learners', 'Did a test or practice', 21, 'int'], ['learner_share', '% of accounts', 13, 'pct'],
+  ['learners', 'Started a test or practice', 25, 'int'], ['learner_share', '% of accounts', 13, 'pct'],
   ['testers', 'Submitted a test', 16, 'int'], ['practisers', 'Practised', 11, 'int'],
   ['started_only', 'Started, never submitted', 23, 'int'],
   ['submitted', 'Tests submitted', 15, 'int'], ['avg_score', 'Average score', 14, 'pct'],
   ['test_q', 'Test questions answered', 23, 'int'], ['practice_q', 'Practice questions answered', 26, 'int'],
 ];
 const GROUP_SQL = `COUNT(*)::int AS accounts, COUNT(ppl.last_login_at)::int AS signed_in,
-  COUNT(*) FILTER (WHERE submitted > 0 OR practice_q > 0)::int AS learners,
-  ROUND(100.0 * COUNT(*) FILTER (WHERE submitted > 0 OR practice_q > 0) / COUNT(*), 1) AS learner_share,
+  COUNT(*) FILTER (WHERE ${ACTIVE})::int AS learners,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE ${ACTIVE}) / COUNT(*), 1) AS learner_share,
   COUNT(*) FILTER (WHERE submitted > 0)::int AS testers, COUNT(*) FILTER (WHERE practice_q > 0)::int AS practisers,
   COUNT(*) FILTER (WHERE grp = 'started_only')::int AS started_only,
   SUM(submitted)::int AS submitted, ROUND((SUM(avg_score * submitted) / NULLIF(SUM(submitted), 0))::numeric, 1) AS avg_score,
@@ -107,7 +109,7 @@ const REPORTS = [
   },
   {
     id: 'learning', section: 'people', personal: true, title: 'What each person did',
-    about: 'One row per account: tests, scores, practice, questions answered in all, days active. Choose a group to list only the people who practise, or only those who have not started.',
+    about: 'One row per account: tests, scores, practice, questions answered in all, days active. Choose a group to list everyone who started a test or practice, only those who practise, or those who have not started.',
     filters: ['period', ...WHO, 'group', 'subject', 'test'],
     columns: [...PERSON, ['grp', 'Group', 28, 'text', GROUPS], ['started', 'Tests started', 13, 'int'], ['submitted', 'Tests submitted', 15, 'int'],
       ['unfinished', 'Left unfinished', 15, 'int'], ['avg_score', 'Average score', 14, 'pct'], ['best_score', 'Best score', 11, 'pct'],
@@ -118,12 +120,12 @@ const REPORTS = [
              ppl.test_q, ppl.practice_q, ROUND(100.0 * ppl.practice_ok / NULLIF(ppl.practice_q, 0), 1) AS practice_acc,
              ppl.test_q + ppl.practice_q + ppl.left_q AS total_q, ppl.days, u.last_login_at
         FROM ppl JOIN users u ON u.id = ppl.id
-       WHERE ${[c.staffGroup && `u.staff_group = ${c.p(c.staffGroup)}`, c.group && `ppl.grp = ${c.p(c.group)}`].filter(Boolean).join(' AND ') || 'TRUE'}
+       WHERE ${[c.staffGroup && `u.staff_group = ${c.p(c.staffGroup)}`, c.group && (c.group === 'active' ? ACTIVE : `ppl.grp = ${c.p(c.group)}`)].filter(Boolean).join(' AND ') || 'TRUE'}
        ORDER BY total_q DESC, u.full_name, u.id`,
   },
   {
     id: 'districts', section: 'people', summary: true, title: 'District by district',
-    about: 'Accounts, sign-ins, people who took a test or practised, and average score for each district.',
+    about: 'Accounts, sign-ins, people who started a test or practice, and average score for each district.',
     filters: ['period', 'role', 'subject', 'test'],
     columns: [['district', 'District code', 14], ...GROUP_COLUMNS],
     build: (c) => `${people(c)} SELECT COALESCE(ppl.district_cd, 'Not known') AS district, ${GROUP_SQL} FROM ppl GROUP BY 1 ORDER BY learners DESC, accounts DESC, 1`,
@@ -364,7 +366,7 @@ async function context(rep, query) {
   return {
     f, params, p,
     staffGroup: has('staff_group') && STAFF_GROUPS[query.staff_group] ? query.staff_group : null,
-    group: has('group') && GROUPS[query.group] ? query.group : null,
+    group: has('group') && GROUP_CHOICES[query.group] ? query.group : null,
     examId: has('paper') && query.exam_id ? query.exam_id : null,
     period: (col) => (f.all ? 'TRUE' : `${col} >= ${p(f.params[0])}::timestamptz AND ${col} < ${p(f.params[1])}::timestamptz`),
   };
@@ -379,7 +381,7 @@ async function describe(rep, c) {
   if (c.f.role) out.push(['Role', ROLES[c.f.role]]);
   if (c.f.district) out.push(['District', c.f.district]);
   if (c.staffGroup) out.push(['Staff group', STAFF_GROUPS[c.staffGroup]]);
-  if (c.group) out.push(['Group', GROUPS[c.group]]);
+  if (c.group) out.push(['Group', GROUP_CHOICES[c.group]]);
   const [n] = c.f.subjectId || c.f.testId || c.examId ? await run(`SELECT (SELECT name FROM subjects WHERE id = $1::bigint) AS subject,
     (SELECT title FROM practice_tests WHERE id = $2::bigint) AS test, (SELECT ${PAPER} FROM exams e WHERE id = $3::bigint) AS paper`, [c.f.subjectId, c.f.testId, c.examId]) : [{}];
   if (n.subject) out.push(['Subject', n.subject]);
@@ -502,7 +504,7 @@ class ReportCenter {
       })),
       options: {
         role: list(ROLES, (id) => o.roles.includes(id)), district: o.districts.map((d) => ({ id: d, name: `District ${d}` })),
-        staff_group: list(STAFF_GROUPS), group: list(GROUPS), subject: o.subjects, test: o.tests, paper: o.papers,
+        staff_group: list(STAFF_GROUPS), group: list(GROUP_CHOICES), subject: o.subjects, test: o.tests, paper: o.papers,
       },
     };
   }
@@ -554,10 +556,10 @@ class ReportCenter {
     const { people: pe, questions: qu, tests: te, progress: pr } = ins;
     const rows = [
       ['Accounts', pe.registered, 'All learner accounts'], ['Signed in at least once', pe.signedIn, ''],
-      ['Did a test or practice', pe.learners, 'Submitted a test, or answered a practice question'],
+      ['Started a test or practice', pe.learners, 'Started a test, submitted or not, or answered a practice question'],
       ['Submitted a test', pe.testers, ''], ['Practised', pe.practisers, ''],
       ...ins.groups.map((g) => [GROUPS[g.key], g.people, `${g.share ?? 0}% of accounts; every account is in exactly one group`]),
-      ['Came back on another day', pe.returned, 'Out of those who did a test or practice'],
+      ['Came back on another day', pe.returned, 'Out of those who started a test or practice'],
       ['Questions answered in all', qu.total, 'Submitted tests + unfinished tests + practice'], ['Answered in submitted tests', qu.test, `${qu.testAccuracy ?? 0}% correct`],
       ['Answered in unfinished tests', qu.unfinished, 'Saved, but the test was not submitted'], ['Answered in practice', qu.practice, `${qu.practiceAccuracy ?? 0}% correct`],
       ['Tests started', te.started, ''], ['Tests submitted', te.submitted, ''], ['Tests left unfinished', te.unfinished, 'Time is over and the test was not submitted'],

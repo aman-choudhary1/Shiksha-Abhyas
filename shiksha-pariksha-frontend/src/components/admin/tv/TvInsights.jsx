@@ -36,10 +36,10 @@ export default function TvInsights({ data }) {
     { label: 'Practice', value: q.practice, color: '#38BDF8' },
   ];
   const people = [
-    { Icon: UsersRound, label: 'Did a test or practice', hi: 'टेस्ट या अभ्यास किया', value: p.learners, sub: `${p.learnerShare ?? 0}% of all accounts`, color: '#818CF8' },
+    { Icon: UsersRound, label: 'Started a test or practice', hi: 'टेस्ट या अभ्यास शुरू किया', value: p.learners, sub: `${p.learnerShare ?? 0}% of all accounts, tests submitted or not`, color: '#818CF8' },
     { Icon: ClipboardCheck, label: 'Submitted a test', hi: 'टेस्ट जमा किया', value: p.testers, sub: `${t.perTester ?? 0} tests each on average`, color: '#2DD4BF' },
     { Icon: Target, label: 'Practised', hi: 'अभ्यास किया', value: p.practisers, sub: `${fmt(q.perPractiser ?? 0)} questions each on average`, color: '#38BDF8' },
-    { Icon: Repeat, label: 'Came back another day', hi: 'दोबारा आए', value: p.returned, sub: `${p.returnedShare ?? 0}% of those learning`, color: '#C084FC' },
+    { Icon: Repeat, label: 'Came back another day', hi: 'दोबारा आए', value: p.returned, sub: `${p.returnedShare ?? 0}% of those who started`, color: '#C084FC' },
   ];
   return (
     <div className="tvi">

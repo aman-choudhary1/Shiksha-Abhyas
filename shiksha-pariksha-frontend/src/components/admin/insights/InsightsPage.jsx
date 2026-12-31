@@ -121,7 +121,7 @@ export default function InsightsPage() {
         <div className="an-kpis ins-kpis">
           {!data ? [0, 1, 2, 3].map((i) => <div key={i} className="an-kpi skeleton" style={{ height: 168 }} />) : (
             <>
-              <Kpi icon={UsersRound} label="Did a test or practice" value={p.learners} level={p.learnerShare} hint={`${p.learnerShare ?? 0}% of ${fmt(p.registered)} accounts`} color="#4F46E5" color2="#818CF8" />
+              <Kpi icon={UsersRound} label="Test or practice" value={p.learners} level={p.learnerShare} hint={`${p.learnerShare ?? 0}% of accounts · submitted or not`} color="#4F46E5" color2="#818CF8" />
               <Kpi icon={ClipboardCheck} label="Submitted a test" value={p.testers} level={p.testerShare} hint={`${p.testerShare ?? 0}% of accounts · ${plural(t.submitted, 'test')}`} color="#0D9488" color2="#2DD4BF" />
               <Kpi icon={Target} label="Practised" value={p.practisers} level={p.practiserShare} hint={`${p.practiserShare ?? 0}% of accounts · ${fmt(q.practice)} answers`} color="#DB2777" color2="#F472B6" />
               <Kpi icon={ListChecks} label="Questions answered" value={q.total} level={share(q.test + q.practice, q.total)} hint={`Tests ${fmt(q.test + q.unfinished)} · practice ${fmt(q.practice)}`} color="#7C3AED" color2="#A78BFA" />
@@ -129,7 +129,9 @@ export default function InsightsPage() {
           )}
         </div>
 
-        <Panel title="Where every account stands" subtitle={data ? `${plural(p.registered, 'account')}, each in exactly one group. Click a group to get its list.` : ' '} icon={Layers} className="mb-4">
+        <Panel title="Where every account stands" subtitle={data ? `${plural(p.registered, 'account')}, each in exactly one group. Click a group to get its list.` : ' '} icon={Layers} className="mb-4"
+          actions={p?.learners > 0 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => openReport('learning', { group: 'active' })}><Download size={14} /> List of {fmt(p.learners)} who started</button>}
+        >
           {!data ? wide(150) : <AccountsBar groups={data.groups} onPick={(group) => openReport('learning', { group })} />}
         </Panel>
 
@@ -193,7 +195,7 @@ export default function InsightsPage() {
               )}
             </Panel>
             <Panel title="Do people come back?" subtitle="Days with a test or practice, for each person" icon={Repeat}>
-              {!data ? wide(150) : !p.learners ? <div className="chart-empty">Nobody did a test or practice in this period.</div> : (
+              {!data ? wide(150) : !p.learners ? <div className="chart-empty">Nobody started a test or practice in this period.</div> : (
                 <ColumnChart ariaLabel="People by number of active days" unit=" people" height={130} data={data.habits.days} />
               )}
             </Panel>
