@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity, ClipboardCheck, Clock, LogIn, Maximize2, Minimize2, Monitor, Smartphone,
-  Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, PartyPopper, Goal, Award,
+  Pause, Play, Tablet, Target, Trophy, UserPlus, Users, UsersRound, X, Zap, BookOpen, PartyPopper, Goal, Award,
 } from 'lucide-react';
 import api from '../../../services/api';
 import cgLogo from '../../../assets/cglogo.png';
-import { CountUp, bucketLabel, fmt } from '../analytics/AnalyticsCharts';
+import { CountUp, fmt } from '../analytics/AnalyticsCharts';
+import { TrendArea, smooth } from './tvCharts';
+import TvInsights from './TvInsights';
 import './tv.css';
 
 const REFRESH_SEC = 60;
@@ -21,6 +23,14 @@ const TREND_PARTS = 'series';
 // "Since launch" totals: the widest range the API allows (about three years)
 const LIFE_DAYS = 1095;
 const SPOT_SEC = 14;
+/* The two screens take turns; the first stays long enough to show all four spotlights */
+const SCREENS = [
+  { id: 'overview', label: 'Overview', secs: SPOT_SEC * 4 },
+  { id: 'insights', label: 'Insights', secs: 40 },
+];
+// The server works insights out afresh every ten minutes
+const INSIGHTS_MS = 5 * 60 * 1000;
+const INSIGHTS_TIMEOUT_MS = 90000;
 const ROLE_NAMES = { teacher: 'Teachers', student: 'Students', parent: 'Parents', student_plus: 'Student Plus' };
 const ROLE_COLORS = { teacher: '#34D399', student: '#818CF8', parent: '#FB923C', student_plus: '#C084FC' };
 const DEVICE = { mobile: { label: 'Mobile', Icon: Smartphone, color: '#818CF8' }, desktop: { label: 'Desktop', Icon: Monitor, color: '#2DD4BF' }, tablet: { label: 'Tablet', Icon: Tablet, color: '#FBBF24' } };
@@ -306,26 +316,6 @@ function Celebration({ item, onDone }) {
   );
 }
 
-/* Smooth path through points */
-function smooth(pts) {
-  if (pts.length < 2) return '';
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 1; i < pts.length; i += 1) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    const cx = (x0 + x1) / 2;
-    d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`;
-  }
-  return d;
-}
-
-function niceTop(v) {
-  if (v <= 4) return 4;
-  const pow = 10 ** Math.floor(Math.log10(v));
-  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => s * pow >= v) || 10;
-  return step * pow;
-}
-
 /* Trend over the chosen range: two areas on one scale */
 const TREND_RANGES = [7, 30, 90];
 const TREND_KEY = 'sp:tv-trend-days';
@@ -333,71 +323,6 @@ const savedTrendDays = () => {
   const v = Number(localStorage.getItem(TREND_KEY));
   return TREND_RANGES.includes(v) ? v : 30;
 };
-
-/* Size of an element in CSS pixels, so the chart draws at its real size and text is never stretched */
-function useBox() {
-  const ref = useRef(null);
-  const [box, setBox] = useState({ w: 1000, h: 300 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(([e]) => {
-      const { width, height } = e.contentRect;
-      if (width > 0 && height > 0) setBox({ w: Math.round(width), h: Math.round(height) });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, box];
-}
-
-function TrendArea({ data, lines, days }) {
-  const [ref, { w: W, h: H }] = useBox();
-  const pad = { l: 52, r: 16, t: 12, b: 26 };
-  const max = niceTop(Math.max(1, ...data.flatMap((d) => lines.map((l) => d[l.key] || 0))));
-  const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, data.length - 1);
-  const y = (v) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const ticks = (H < 200 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => Math.round(max * f));
-  const labelEvery = Math.ceil(data.length / Math.max(3, Math.floor(W / 140)));
-  return (
-    <svg ref={ref} className="tv-trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Last ${days} days: people signed in and tests submitted per day`}>
-      <defs>
-        {lines.map((l) => (
-          <linearGradient key={l.key} id={`tvg-${l.key}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={l.color} stopOpacity="0.45" />
-            <stop offset="100%" stopColor={l.color} stopOpacity="0" />
-          </linearGradient>
-        ))}
-      </defs>
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="tv-gridline" />
-          <text x={pad.l - 10} y={y(t) + 4} className="tv-axis" textAnchor="end">{fmt(t)}</text>
-        </g>
-      ))}
-      {data.map((d, i) => ((i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.6) || i === data.length - 1) && (
-        <text key={d.t} x={x(i)} y={H - 8} className="tv-axis" textAnchor={i === data.length - 1 ? 'end' : 'middle'}>
-          {i === data.length - 1 ? 'Today' : bucketLabel(d.t, 'day')}
-        </text>
-      ))}
-      {lines.map((l) => {
-        const pts = data.map((d, i) => [x(i), y(d[l.key] || 0)]);
-        const line = smooth(pts);
-        return (
-          <g key={l.key}>
-            <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#tvg-${l.key})`} />
-            <path d={line} fill="none" stroke={l.color} strokeWidth="3" strokeLinecap="round" />
-          </g>
-        );
-      })}
-      {lines.map((l) => {
-        const last = data[data.length - 1];
-        if (!last) return null;
-        return <circle key={l.key} className="tv-pulse" cx={x(data.length - 1)} cy={y(last[l.key] || 0)} r="5" fill={l.color} stroke="#0B1030" strokeWidth="2" />;
-      })}
-    </svg>
-  );
-}
 
 /* Today hour by hour; the current hour glows */
 function HourBars({ data }) {
@@ -575,6 +500,24 @@ export default function TvDashboard() {
   const [full, setFull] = useState(() => !!document.fullscreenElement);
   const paused = useRef(false);
 
+  // Insights load on their own, so a slow answer never holds up the live numbers
+  const [insights, setInsights] = useState(null);
+  const [asked] = useState(() => new URLSearchParams(window.location.search).get('screen'));
+  const [screen, setScreen] = useState(asked === 'insights' ? 'insights' : 'overview');
+  const [turning, setTurning] = useState(!SCREENS.some((x) => x.id === asked)); // ?screen= keeps one screen
+  useEffect(() => {
+    let live = true;
+    let timer;
+    const next = (ms) => { if (live) timer = setTimeout(fetchIt, ms); };
+    function fetchIt() {
+      api.get('/reports/insights', { params: { all: 1 }, timeout: INSIGHTS_TIMEOUT_MS })
+        .then((r) => { if (live) setInsights(r.data.data); next(INSIGHTS_MS); })
+        .catch(() => next(60000));
+    }
+    fetchIt();
+    return () => { live = false; clearTimeout(timer); };
+  }, []);
+
   const busy = useRef(false);
   const load = useCallback(() => {
     if (busy.current) return Promise.resolve();
@@ -641,11 +584,27 @@ export default function TvDashboard() {
       if (e.key === 'f' || e.key === 'F') toggleFull();
       if (e.key === 'ArrowRight') setSpot((v) => (v + 1) % 4);
       if (e.key === 'ArrowLeft') setSpot((v) => (v + 3) % 4);
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') setScreen((v) => (v === 'overview' ? 'insights' : 'overview'));
+      if (e.key === 'p' || e.key === 'P') setTurning((v) => !v);
     };
     window.addEventListener('keydown', key);
     document.title = 'TV · Shiksha Abhyas';
     return () => { document.removeEventListener('fullscreenchange', on); window.removeEventListener('keydown', key); };
   }, []);
+
+  // Take turns, but only once there are insights to show, and never during a celebration
+  const celebrating = party.length > 0;
+  const canTurn = turning && !!insights && !celebrating;
+  useEffect(() => {
+    if (!canTurn) return undefined;
+    const t = setTimeout(() => {
+      setSpot(0);
+      setScreen((v) => (v === 'overview' ? 'insights' : 'overview'));
+    }, SCREENS.find((x) => x.id === screen).secs * 1000);
+    return () => clearTimeout(t);
+  }, [canTurn, screen]);
+  // The card that reached the milestone is on the first screen
+  const shownScreen = celebrating ? 'overview' : screen;
 
   const exit = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -701,6 +660,17 @@ export default function TvDashboard() {
         </div>
 
         <div className="tv-controls">
+          <div className="tv-screens" role="group" aria-label="Screen">
+            {SCREENS.map((x) => (
+              <button key={x.id} type="button" className={x.id === shownScreen ? 'is-on' : ''} aria-pressed={x.id === shownScreen} onClick={() => setScreen(x.id)}>
+                {x.label}
+                {x.id === shownScreen && canTurn && !reduce && <i key={shownScreen} style={{ animationDuration: `${x.secs}s` }} />}
+              </button>
+            ))}
+            <button type="button" className="is-icon" onClick={() => setTurning((v) => !v)} aria-label={turning ? 'Stay on this screen' : 'Change screens by itself'} title={`${turning ? 'Stay on this screen' : 'Change screens by itself'} (P)`}>
+              {turning ? <Pause size={14} /> : <Play size={14} />}
+            </button>
+          </div>
           <span className="tv-refresh" title={updated ? `Updated ${updated.toLocaleTimeString('en-IN')}` : 'Loading'}>
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
               <circle cx="11" cy="11" r="9" className="tv-ring-bg" />
@@ -718,6 +688,7 @@ export default function TvDashboard() {
       {error && <div className="tv-error" role="status">{error}</div>}
       <Celebration item={party[0]} onDone={endParty} />
 
+      {shownScreen === 'insights' ? <TvInsights data={insights} /> : <>
       <section className="tv-impact" aria-label="Since launch">
         {m && life ? (
           <>
@@ -759,7 +730,7 @@ export default function TvDashboard() {
           <div className="tv-panel-body">
             {trend ? (
               <div className={`tv-trend-wrap ${trend.days !== trendDays ? 'is-loading' : ''}`}>
-                <TrendArea data={trend.series} days={trend.days} lines={[{ key: 'login_users', color: '#818CF8' }, { key: 'submitted', color: '#2DD4BF' }]} />
+                <TrendArea data={trend.series} label={`Last ${trend.days} days: people signed in and tests submitted per day`} lines={[{ key: 'login_users', color: '#818CF8' }, { key: 'submitted', color: '#2DD4BF' }]} />
               </div>
             ) : <div className="tv-skel-block" />}
           </div>
@@ -808,6 +779,7 @@ export default function TvDashboard() {
           ) : <div className="tv-panel-body"><div className="tv-skel-block" /></div>}
         </section>
       </main>
+      </>}
 
     </div>
   );

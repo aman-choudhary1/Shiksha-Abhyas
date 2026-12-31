@@ -12,6 +12,8 @@ import {
   MessageSquareWarning,
   Users,
   FileBarChart,
+  FolderDown,
+  Lightbulb,
 } from 'lucide-react';
 import api from '../../services/api';
 import PortalShell from '../common/PortalShell';
@@ -29,10 +31,14 @@ import QuestionBank from './QuestionBank';
 import QuestionReports from './QuestionReports';
 import UserManager from './UserManager';
 import TvDashboard from './tv/TvDashboard';
+import InsightsPage from './insights/InsightsPage';
+import ReportCenter from './reports/ReportCenter';
 import './QuestionReports.css';
 
 const NAV = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/admin/insights', icon: Lightbulb, label: 'Insights' },
+  { to: '/admin/downloads', icon: FolderDown, label: 'Download Reports' },
   { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/import', icon: FileSpreadsheet, label: 'Import Questions' },
   { to: '/admin/questions', icon: Database, label: 'Question Bank' },
@@ -99,6 +105,8 @@ export default function AdminPortal() {
     >
       <Routes>
         <Route index element={<AdminDashboard />} />
+        <Route path="insights" element={<InsightsPage />} />
+        <Route path="downloads" element={<ReportCenter />} />
         <Route path="users" element={<UserManager />} />
         <Route path="tests" element={<ManageTests />} />
         <Route path="results" element={<TestReports />} />

@@ -173,8 +173,8 @@
   box-shadow: 0 10px 26px -10px rgba(251, 191, 36, 0.9);
 }
 .tv-hero-label b { display: block; font-family: var(--font-heading); font-size: clamp(1rem, 1.35vw, 1.7rem); font-weight: 800; letter-spacing: -0.01em; }
-.tv-hero-label span, .tv-mile header span, .tv-today-tag small { display: block; font-family: 'Noto Sans Devanagari', var(--font-body); }
-.tv-hero-label span { color: #FDE68A; opacity: 0.85; font-size: clamp(0.78rem, 0.95vw, 1.2rem); }
+.tv-hero-label div span, .tv-mile header div span, .tv-today-tag small { display: block; font-family: 'Noto Sans Devanagari', var(--font-body); }
+.tv-hero-label div span { color: #FDE68A; opacity: 0.85; font-size: clamp(0.78rem, 0.95vw, 1.2rem); }
 .tv-hero-value {
   font-family: var(--font-heading);
   font-size: clamp(3.2rem, 6vw, 8rem);
@@ -235,7 +235,7 @@
 }
 .tv-mile header > div { min-width: 0; }
 .tv-mile header b { display: block; font-size: clamp(0.85rem, 1vw, 1.3rem); font-weight: 700; line-height: 1.2; }
-.tv-mile header span { color: var(--dim); font-size: clamp(0.7rem, 0.82vw, 1.05rem); }
+.tv-mile header div span { color: var(--dim); font-size: clamp(0.7rem, 0.82vw, 1.05rem); }
 .tv-mile-value {
   margin-top: auto;
   font-family: var(--font-heading);
