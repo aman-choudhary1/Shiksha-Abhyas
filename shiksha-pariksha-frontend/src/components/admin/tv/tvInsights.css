@@ -1,0 +1,95 @@
+/* TV screen 2: insights. Uses the colours and sizes of tv.css */
+
+/* screen switch in the top bar */
+.tv-screens { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.tv-controls .tv-screens button {
+  position: relative; overflow: hidden; width: auto; height: 32px; padding: 0 12px; display: inline-flex; align-items: center;
+  border: 0; border-radius: 9px; background: transparent; color: var(--dim); font: inherit; font-size: clamp(0.74rem, 0.8vw, 0.95rem); font-weight: 700; white-space: nowrap;
+}
+.tv-controls .tv-screens button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+.tv-controls .tv-screens button.is-on { color: #FFFFFF; background: rgba(129, 140, 248, 0.28); }
+.tv-controls .tv-screens button.is-icon { padding: 0 9px; }
+.tv-screens button i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: left; background: #A5B4FC; animation: tvFill linear forwards; }
+
+.tvi {
+  grid-row: 2 / -1; min-height: 0;
+  display: grid; gap: var(--gap);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.05fr) auto minmax(0, 1.1fr);
+}
+.tvi-card {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: clamp(12px, 1.7vh, 24px) clamp(14px, 1.3vw, 26px);
+  border: 1px solid var(--line); border-radius: clamp(14px, 1.1vw, 22px); background: var(--panel);
+}
+.tvi.is-loading .tvi-card { grid-column: span 6; }
+.tvi h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-family: var(--font-heading); font-size: clamp(0.98rem, 1.25vw, 1.6rem); font-weight: 800; line-height: 1.2; }
+.tvi h2 svg { color: #A5B4FC; flex-shrink: 0; }
+.tvi h2 small, .tvi-groups small, .tvi-person small { font-family: 'Noto Sans Devanagari', var(--font-body); font-weight: 500; color: var(--dim); }
+.tvi h2 small { font-size: 0.72em; }
+
+.tvi-total { grid-column: span 5; justify-content: space-between; gap: 8px; background: radial-gradient(90% 120% at 0% 0%, rgba(129, 140, 248, 0.22), transparent 62%), linear-gradient(155deg, #1B1F5A, #0C1033); border-color: rgba(129, 140, 248, 0.36); }
+.tvi-total-num { font-family: var(--font-heading); font-size: clamp(3rem, 6vw, 8rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tvi-split, .tvi-bar { display: flex; gap: 3px; border-radius: 10px; overflow: hidden; }
+.tvi-split { height: clamp(12px, 1.6vh, 20px); }
+.tvi-split i, .tvi-bar span { min-width: 4px; }
+.tvi-parts { display: flex; flex-wrap: wrap; gap: 6px clamp(14px, 1.8vw, 36px); margin: 0; padding: 0; list-style: none; }
+.tvi-parts li { display: grid; }
+.tvi-parts span { display: flex; align-items: center; gap: 8px; color: var(--dim); font-weight: 600; font-size: clamp(0.76rem, 0.9vw, 1.15rem); white-space: nowrap; }
+.tvi-parts span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tvi-parts b { font-family: var(--font-heading); font-size: clamp(1.1rem, 1.6vw, 2.1rem); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+
+.tvi-accounts { grid-column: span 7; justify-content: space-between; gap: 10px; }
+.tvi-bar { flex: 1; min-height: 40px; max-height: clamp(56px, 9vh, 110px); border-radius: 14px; }
+.tvi-bar span { display: grid; place-items: center; transition: flex-grow 1s ease; }
+.tvi-bar b { color: #071024; font-family: var(--font-heading); font-size: clamp(1.1rem, 1.7vw, 2.2rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tvi-bar b.is-light { color: #E2E8FF; }
+.tvi-groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1vw, 18px); margin: 0; padding: 0; list-style: none; }
+.tvi-groups li { min-width: 0; display: grid; align-content: start; gap: 1px; padding-top: 8px; border-top: 4px solid var(--c); }
+.tvi-groups b { font-family: var(--font-heading); font-size: clamp(1.15rem, 1.65vw, 2.2rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tvi-groups span { font-size: clamp(0.72rem, 0.86vw, 1.1rem); font-weight: 600; line-height: 1.25; }
+.tvi-groups small { font-size: clamp(0.66rem, 0.76vw, 0.98rem); line-height: 1.35; }
+
+.tvi-people { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.tvi-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; background: linear-gradient(100deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%), var(--panel); }
+.tvi-person-icon { width: clamp(36px, 2.6vw, 50px); height: clamp(36px, 2.6vw, 50px); display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); }
+.tvi-person > div { min-width: 0; display: grid; }
+.tvi-person > div > span { font-size: clamp(0.8rem, 0.98vw, 1.25rem); font-weight: 700; line-height: 1.2; }
+.tvi-person small { font-size: clamp(0.68rem, 0.8vw, 1.02rem); }
+.tvi-person > b { font-family: var(--font-heading); font-size: clamp(1.6rem, 2.4vw, 3.2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tvi-person p { grid-column: 2 / -1; margin: 0; color: var(--dim); font-size: clamp(0.7rem, 0.82vw, 1.05rem); }
+
+.tvi-trend { grid-column: span 6; }
+.tvi-trend header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tvi-plot { flex: 1; min-height: 0; margin-top: 8px; }
+.tvi-left, .tvi-scores { grid-column: span 3; justify-content: space-between; gap: 8px; }
+.tvi-left-num, .tvi-scores p { margin: 0; color: var(--dim); font-size: clamp(0.74rem, 0.86vw, 1.1rem); }
+.tvi-left-num b { color: #FFFFFF; font-family: var(--font-heading); font-size: clamp(1.6rem, 2.3vw, 3rem); letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tvi-rows { display: grid; gap: clamp(5px, 1vh, 14px); margin: 0; padding: 0; list-style: none; }
+.tvi-rows li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: clamp(0.72rem, 0.86vw, 1.1rem); font-weight: 600; }
+.tvi-rows .tv-bar { height: 10px; }
+.tvi-rows .tv-bar i { box-shadow: none; }
+.tvi-rows b { min-width: 2.6em; text-align: right; font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+.tvi-jump { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tvi-jump div { display: grid; }
+.tvi-jump small { color: var(--dim); font-size: clamp(0.7rem, 0.82vw, 1.05rem); }
+.tvi-jump b { font-family: var(--font-heading); font-size: clamp(1.4rem, 2.1vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tvi-jump > span { padding: 4px 10px; border-radius: 9px; font-weight: 800; font-size: clamp(0.8rem, 1vw, 1.3rem); font-variant-numeric: tabular-nums; }
+.tvi-jump .is-up { background: rgba(52, 211, 153, 0.16); color: #6EE7B7; }
+.tvi-jump .is-down { background: rgba(248, 113, 113, 0.16); color: #FCA5A5; }
+
+@media (max-width: 1100px), (max-height: 600px) {
+  .tvi { display: flex; flex-direction: column; }
+  .tvi-card { flex-shrink: 0; gap: 12px; overflow: visible; }
+  .tvi-bar { flex: none; height: 56px; }
+  .tvi-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tvi-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tvi-plot { flex: none; height: 240px; }
+  .tv-controls { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .tvi-people { grid-template-columns: 1fr; }
+  .tvi-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .tv-screens button i { animation: none; } }

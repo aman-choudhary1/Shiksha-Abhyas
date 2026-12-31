@@ -10,6 +10,8 @@ const { authenticate, authorize } = require('../middleware/auth.middleware');
 const ApiResponse = require('../utils/apiResponse');
 const db = require('../config/db');
 const AnalyticsService = require('../services/analytics.service');
+const InsightsService = require('../services/insights.service');
+const ReportCenter = require('../services/reportCenter.service');
 
 const router = express.Router();
 router.use(authenticate, authorize('admin', 'district'));
@@ -34,6 +36,35 @@ router.get('/analytics', async (req, res, next) => {
     return ApiResponse.success(res, await AnalyticsService.overview(query), 'Analytics fetched');
   } catch (err) { next(err); }
 });
+
+// GET /reports/insights: who takes tests, practises, does both or neither, and questions answered in all
+router.get('/insights', async (req, res, next) => {
+  try {
+    const query = req.scopeDistrict ? { ...req.query, district: req.scopeDistrict } : req.query;
+    return ApiResponse.success(res, await InsightsService.overview(query), 'Insights fetched');
+  } catch (err) { next(err); }
+});
+
+// ── DOWNLOAD CENTRE: every report of the project, for the admin only ─────────
+const center = express.Router();
+center.use(authorize('admin'));
+
+// The list of reports and the choices for the filters
+center.get('/', async (req, res, next) => {
+  try { return ApiResponse.success(res, await ReportCenter.catalog(), 'Reports fetched'); } catch (err) { next(err); }
+});
+// Every summary report in one workbook, a sheet for each
+center.get('/workbook', async (req, res, next) => {
+  try { await ReportCenter.workbook(req.query, res); } catch (err) { next(err); }
+});
+// First rows of a report and how many there are; limit up to 5,000 for the printable copy
+center.get('/:id', async (req, res, next) => {
+  try { return ApiResponse.success(res, await ReportCenter.preview(req.params.id, req.query), 'Report fetched'); } catch (err) { next(err); }
+});
+center.get('/:id/download', async (req, res, next) => {
+  try { await ReportCenter.download(req.params.id, req.query, res); } catch (err) { next(err); }
+});
+router.use('/center', center);
 
 const STAFF_GROUPS = ['REGULAR', 'SAGES', 'GUEST', 'NAGAR_NIGAM', 'OTHER'];
 const VSK_ROLES = ['Teacher', 'headMaster', 'nonTeaching'];

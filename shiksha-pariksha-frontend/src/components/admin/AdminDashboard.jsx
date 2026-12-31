@@ -10,6 +10,7 @@ import { BarList, ColumnChart, SegmentBar } from '../ui/Charts';
 import { Panel, SkeletonList } from '../ui/Layout';
 import { timeAgo } from '../../utils/format';
 import { CountUp, Delta, Funnel, Heatmap, ScoreCell, SortTable, TrendChart, fmt } from './analytics/AnalyticsCharts';
+import InsightsBand from './insights/InsightsBand';
 import './analytics/analytics.css';
 
 const PERIODS = [
@@ -299,6 +300,8 @@ export default function AdminDashboard({ scope = 'admin' }) {
             );
           })}
         </div>
+
+        <InsightsBand query={query} onOpen={isDistrict ? undefined : () => navigate('/admin/insights')} />
 
         <div className="an-row an-row-wide">
           <Panel

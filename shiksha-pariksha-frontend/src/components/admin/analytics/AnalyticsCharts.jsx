@@ -103,7 +103,7 @@ export function Spark({ values, color }) {
  * Several counts over time on one axis, with a crosshair tooltip.
  * series: [{ key, label, color }]; data: [{ t, [key]: number }]
  */
-export function TrendChart({ data, series, bucket, height = 260 }) {
+export function TrendChart({ data, series, bucket, height = 260, totals = true }) {
   const [ref, width] = useWidth();
   const [hidden, setHidden] = useState(() => new Set());
   const [active, setActive] = useState(null);
@@ -153,7 +153,7 @@ export function TrendChart({ data, series, bucket, height = 260 }) {
           >
             <span className="an-swatch" style={{ background: s.color }} />
             {s.label}
-            <strong>{fmt(data.reduce((sum, d) => sum + (d[s.key] || 0), 0))}</strong>
+            {totals && <strong>{fmt(data.reduce((sum, d) => sum + (d[s.key] || 0), 0))}</strong>}
           </button>
         ))}
       </div>
