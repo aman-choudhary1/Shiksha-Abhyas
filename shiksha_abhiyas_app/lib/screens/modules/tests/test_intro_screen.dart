@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import 'exam_guide.dart';
 import 'take_test_screen.dart';
@@ -38,7 +39,6 @@ class _TestIntroScreenState extends State<TestIntroScreen> {
   @override
   Widget build(BuildContext context) {
     final t = widget.test;
-    final style = subjectStyle(t.subject);
     final retake = t.isCompleted;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -46,46 +46,81 @@ class _TestIntroScreenState extends State<TestIntroScreen> {
         body: SafeArea(
           child: Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+                child: Row(
+                  children: [
+                    SoftIconButton(
+                      LucideIcons.chevronLeft,
+                      tooltip: 'Back',
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Test details',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppText.heading,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 42),
+                  ],
+                ),
+              ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
                   children: [
                     FadeIn(
-                      child: InkCard(
-                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+                      child: WhiteCard(
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                const AppBadge(
-                                  'Practice test',
-                                  color: AppColors.primaryDeep,
+                                LetterTile(t.subject, size: 52),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t.title,
+                                        style: const TextStyle(
+                                          fontFamily: AppText.heading,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.text,
+                                          height: 1.25,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${t.subject} · Practice test',
+                                        style: AppText.small,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(width: 8),
-                                AppBadge(t.subject, color: style.color),
                               ],
                             ),
-                            const SizedBox(height: 14),
-                            Text(t.title, style: AppText.h1),
                             if (t.description.isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 12),
                               Text(t.description, style: AppText.bodyText),
                             ],
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 16),
                             Row(
                               children: [
-                                _Fact(
-                                  LucideIcons.clock,
-                                  '${t.durationMins}',
-                                  'minutes',
-                                ),
-                                const SizedBox(width: 10),
-                                _Fact(
-                                  LucideIcons.target,
-                                  '${t.totalMarks}',
-                                  'total marks',
-                                ),
+                                _Fact('${t.durationMins}', 'Minutes'),
+                                _Fact('${t.totalMarks}', 'Marks'),
+                                if (t.classLevel != null)
+                                  _Fact('${t.classLevel}', 'Class'),
                               ],
                             ),
                           ],
@@ -94,39 +129,46 @@ class _TestIntroScreenState extends State<TestIntroScreen> {
                     ),
                     const SizedBox(height: 16),
                     const FadeIn(index: 1, child: ExamGuideCard()),
-                    const SizedBox(height: 22),
-                    const SectionHeader('Before you begin'),
-                    FadeIn(
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Before you start',
+                      style: TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const FadeIn(
                       index: 1,
-                      child: AppCard(
-                        padding: const EdgeInsets.symmetric(
+                      child: WhiteCard(
+                        padding: EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 6,
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
                             _Rule(
                               LucideIcons.clock,
                               'The timer starts when you press Start and keeps '
                               'running even if you close the app.',
                             ),
-                            Divider(height: 1),
                             _Rule(
                               LucideIcons.save,
                               'Every answer is saved automatically. The test '
                               'submits itself when time is over.',
                             ),
-                            Divider(height: 1),
                             _Rule(
                               LucideIcons.flag,
                               'Use "Mark for review" to come back to a '
                               'question later.',
                             ),
-                            Divider(height: 1),
                             _Rule(
                               LucideIcons.languages,
                               'You can read questions in English, Hindi, or '
                               'both.',
+                              last: true,
                             ),
                           ],
                         ),
@@ -135,38 +177,21 @@ class _TestIntroScreenState extends State<TestIntroScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                child: Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(LucideIcons.arrowLeft, size: 18),
-                      label: const Text('Back'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.text,
-                        minimumSize: const Size(0, 54),
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        side: const BorderSide(color: AppColors.border),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GradientButton(
-                        label: t.isInProgress
-                            ? 'Resume test'
-                            : (retake ? 'Retake test' : 'Start test'),
-                        icon: t.isInProgress
-                            ? LucideIcons.rotateCcw
-                            : LucideIcons.play,
-                        onPressed: _start,
-                        height: 54,
-                      ),
-                    ),
-                  ],
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                decoration: const BoxDecoration(
+                  color: AppColors.bg,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: GradientButton(
+                  label: t.isInProgress
+                      ? 'Resume test'
+                      : (retake ? 'Retake test' : 'Start test'),
+                  icon: t.isInProgress
+                      ? LucideIcons.rotateCcw
+                      : LucideIcons.play,
+                  onPressed: _start,
+                  height: 54,
                 ),
               ),
             ],
@@ -177,36 +202,28 @@ class _TestIntroScreenState extends State<TestIntroScreen> {
   }
 }
 
-/// "100 minutes" / "100 total marks" chip.
+/// "30 / Minutes" stat inside the details card.
 class _Fact extends StatelessWidget {
-  const _Fact(this.icon, this.value, this.label);
-  final IconData icon;
+  const _Fact(this.value, this.label);
   final String value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.primary),
-          const SizedBox(width: 8),
           Text(
             value,
             style: const TextStyle(
               fontFamily: AppText.heading,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
+              height: 1.1,
             ),
           ),
-          const SizedBox(width: 5),
           Text(label, style: AppText.small),
         ],
       ),
@@ -215,23 +232,34 @@ class _Fact extends StatelessWidget {
 }
 
 class _Rule extends StatelessWidget {
-  const _Rule(this.icon, this.text);
+  const _Rule(this.icon, this.text, {this.last = false});
   final IconData icon;
   final String text;
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconChip(icon, color: AppColors.primary, size: 36),
-          const SizedBox(width: 14),
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 12),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(text, style: AppText.bodyText.copyWith(height: 1.45)),
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text,
+                height: 1.4,
+              ),
             ),
           ),
         ],

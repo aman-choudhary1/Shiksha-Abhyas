@@ -6,6 +6,9 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/dashboard/portal_shell.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
 import 'package:shiksha_abhiyas_app/widgets/motion.dart';
 
 import 'attempt_bloc/attempt_bloc.dart';
@@ -43,6 +46,7 @@ class _TestResultViewState extends State<TestResultView> {
   _Show _show = _Show.all;
   String? _subject; // null = all subjects
   bool _pdfBusy = false;
+  final _reviewKey = GlobalKey();
   final _reported = <int>{};
 
   List<ReviewItem> get _items => [
@@ -141,39 +145,48 @@ class _TestResultViewState extends State<TestResultView> {
       bool primary = false,
       bool busy = false,
     }) {
-      final style = ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 12),
-        ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-      final child = busy
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 15);
-      return primary
-          ? FilledButton.icon(
-              onPressed: onTap,
-              icon: child,
-              label: Text(label),
-              style: style,
-            )
-          : OutlinedButton.icon(
-              onPressed: onTap,
-              icon: child,
-              label: Text(label),
-              style: style.copyWith(
-                foregroundColor: const WidgetStatePropertyAll(
-                  AppColors.primaryDeep,
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            color: primary ? AppColors.primary : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            border: primary
+                ? null
+                : Border.all(color: AppColors.primary, width: 1.4),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (busy)
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: primary ? Colors.white : AppColors.primary,
+                  ),
+                )
+              else
+                Icon(
+                  icon,
+                  size: 16,
+                  color: primary ? Colors.white : AppColors.text,
+                ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: primary ? Colors.white : AppColors.text,
                 ),
               ),
-            );
+            ],
+          ),
+        ),
+      );
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -197,140 +210,199 @@ class _TestResultViewState extends State<TestResultView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        InkCard(
+                        SizedBox(
+                          width: double.infinity,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              const Positioned(
+                                right: -18,
+                                top: -22,
+                                child: Illustration(ArtKind.trophy, size: 132),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 110),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Eyebrow(
+                                      widget.reviewing
+                                          ? 'Test review'
+                                          : 'Result',
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      widget.title,
+                                      style: const TextStyle(
+                                        fontFamily: AppText.heading,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.text,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 22),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        // 1. The score: the one thing to read first.
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF0F766E), Color(0xFF0B4A47)],
+                            ),
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryDeep.withValues(
+                                  alpha: 0.25,
+                                ),
+                                blurRadius: 20,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
+                                  ScoreRing(
+                                    res.percentage,
+                                    size: 92,
+                                    thickness: 10,
+                                    color: AppColors.primaryEnd,
+                                    trackColor: const Color(0x33FFFFFF),
+                                    textColor: Colors.white,
+                                  ),
+                                  const SizedBox(width: 16),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '${widget.reviewing ? 'TEST REVIEW' : 'TEST SUBMITTED'} · ${widget.title.toUpperCase()}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppText.small.copyWith(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.6,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
                                           headline,
-                                          style: AppText.h1.copyWith(
-                                            fontSize: 25,
+                                          style: const TextStyle(
+                                            fontFamily: AppText.heading,
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          blurb,
-                                          style: AppText.bodyText.copyWith(
-                                            fontSize: 13,
+                                          '${res.score} of ${res.outOf} marks. $blurb',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xCCFFFFFF),
+                                            height: 1.4,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 14),
-                                  ScoreRing(
-                                    res.percentage,
-                                    size: 92,
-                                    thickness: 10,
-                                    color: AppColors.primary,
-                                    trackColor: Colors.white.withValues(
-                                      alpha: 0.75,
-                                    ),
-                                    textColor: AppColors.ink,
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  _Chip(
+                                    LucideIcons.clipboardList,
+                                    '${res.score}/${res.outOf}',
+                                    'marks',
+                                  ),
+                                  const SizedBox(width: 10),
+                                  _Chip(
+                                    LucideIcons.clock,
+                                    formatTaken(res.timeTakenSec),
+                                    'time taken',
                                   ),
                                 ],
                               ),
                               if (res.skipNote != null) ...[
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 12),
                                 Text(
                                   res.skipNote!,
                                   style: AppText.small.copyWith(
                                     fontSize: 11.5,
-                                    color: AppColors.ink,
+                                    color: const Color(0xB3FFFFFF),
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  if (practiceOpen)
-                                    action(
-                                      'Practise wrong questions',
-                                      LucideIcons.rotateCcw,
-                                      () => showPortalTab(context, 'Practice'),
-                                      primary: true,
-                                    ),
-                                  action(
-                                    'Download result PDF',
-                                    LucideIcons.fileDown,
-                                    _pdfBusy ? null : _pdf,
-                                    busy: _pdfBusy,
-                                  ),
-                                  action(
-                                    'More tests',
-                                    LucideIcons.clipboardList,
-                                    () => showPortalTab(context, 'Tests'),
-                                  ),
-                                  action(
-                                    'All results',
-                                    LucideIcons.chartNoAxesColumn,
-                                    () => showPortalTab(context, 'Results'),
-                                  ),
-                                ],
-                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 12),
+                        // 2. Your answers at a glance.
+                        _AnswerSplit(
+                          correct: allItems.where((r) => r.correct).length,
+                          wrong: wrongTotal,
+                          skipped: allItems.where((r) => r.skipped).length,
+                        ),
+                        const SizedBox(height: 14),
+                        // 3. What to do next.
                         Row(
                           children: [
-                            _Stat(
-                              LucideIcons.target,
-                              '${res.score}/${res.outOf}',
-                              'Marks',
-                              AppColors.primary,
+                            Expanded(
+                              flex: 3,
+                              child: action(
+                                'Review answers',
+                                LucideIcons.listChecks,
+                                () {
+                                  final c = _reviewKey.currentContext;
+                                  if (c != null) {
+                                    Scrollable.ensureVisible(
+                                      c,
+                                      duration: const Duration(
+                                        milliseconds: 400,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                    );
+                                  }
+                                },
+                                primary: true,
+                              ),
                             ),
                             const SizedBox(width: 10),
-                            _Stat(
-                              LucideIcons.clock,
-                              formatTaken(res.timeTakenSec),
-                              'Time taken',
-                              const Color(0xFF0EA5E9),
+                            Expanded(
+                              flex: 2,
+                              child: action(
+                                'PDF',
+                                LucideIcons.fileDown,
+                                _pdfBusy ? null : _pdf,
+                                busy: _pdfBusy,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 4),
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _Stat(
-                              LucideIcons.check,
-                              '${allItems.where((r) => r.correct).length}',
-                              'Correct',
-                              AppColors.success,
+                            if (practiceOpen)
+                              _Link(
+                                'Practise wrong questions',
+                                () => showPortalTab(context, 'Practice'),
+                                LucideIcons.rotateCcw,
+                              ),
+                            _Link(
+                              'More tests',
+                              () => showPortalTab(context, 'Tests'),
+                              LucideIcons.play,
                             ),
-                            const SizedBox(width: 10),
-                            _Stat(
-                              LucideIcons.x,
-                              '$wrongTotal',
-                              'Wrong',
-                              AppColors.rose,
-                            ),
-                            const SizedBox(width: 10),
-                            _Stat(
-                              LucideIcons.circleMinus,
-                              '${allItems.where((r) => r.skipped).length}',
-                              'Skipped',
-                              AppColors.textDim,
+                            _Link(
+                              'All results',
+                              () => showPortalTab(context, 'Results'),
+                              LucideIcons.chartColumn,
                             ),
                           ],
                         ),
@@ -340,7 +412,8 @@ class _TestResultViewState extends State<TestResultView> {
                         ],
                         if (_items.isNotEmpty) ...[
                           const SizedBox(height: 22),
-                          const SectionHeader(
+                          SectionHeader(
+                            key: _reviewKey,
                             'Answer review',
                             subtitle:
                                 'See the correct answer for every question',
@@ -428,71 +501,218 @@ class _SubjectResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(16),
+    return WhiteCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Subject-wise result', style: AppText.h3.copyWith(fontSize: 15)),
-          const Text('Correct answers in each subject', style: AppText.small),
-          const SizedBox(height: 12),
-          for (final e in subjects.entries) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    e.key,
-                    style: AppText.label,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          const Row(
+            children: [
+              Icon(LucideIcons.layers, size: 18, color: AppColors.primary),
+              SizedBox(width: 8),
+              Text(
+                'Subject-wise result',
+                style: TextStyle(
+                  fontFamily: AppText.heading,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
                 ),
-                Text('${e.value[0]}/${e.value[1]}', style: AppText.small),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final e in subjects.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${e.value[0]}/${e.value[1]}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  GradientBar(
+                    e.value[1] == 0 ? 0 : e.value[0] / e.value[1] * 100,
+                    subjectLook(e.key).color,
+                    height: 7,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 5),
-            ScoreBar(
-              e.value[1] == 0 ? 0 : e.value[0] / e.value[1] * 100,
-              height: 7,
-            ),
-            const SizedBox(height: 10),
-          ],
         ],
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.icon, this.value, this.label, this.color);
+class _Link extends StatelessWidget {
+  const _Link(this.text, this.onTap, this.icon);
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: TextButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 14),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(text)),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryDeep,
+          textStyle: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small pill: icon, value and what it is.
+class _Chip extends StatelessWidget {
+  const _Chip(this.icon, this.value, this.label);
   final IconData icon;
   final String value;
   final String label;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        child: Column(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
           children: [
-            IconChip(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                style: const TextStyle(
-                  fontFamily: AppText.heading,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
+            Icon(icon, size: 16, color: AppColors.primaryEnd),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      label,
+                      style: AppText.small.copyWith(
+                        fontSize: 11,
+                        color: const Color(0xB3FFFFFF),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            Text(label, style: AppText.small),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Correct / wrong / skipped as one bar with a count under each part.
+class _AnswerSplit extends StatelessWidget {
+  const _AnswerSplit({
+    required this.correct,
+    required this.wrong,
+    required this.skipped,
+  });
+  final int correct;
+  final int wrong;
+  final int skipped;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget legend(Color color, IconData icon, int n, String label) => Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$n',
+            style: const TextStyle(
+              fontFamily: AppText.heading,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.text,
+              height: 1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: AppText.small.copyWith(fontSize: 11.5)),
+        ],
+      ),
+    );
+    Widget gap() => Container(width: 1, height: 56, color: AppColors.border);
+    return WhiteCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Your answers', style: AppText.h3.copyWith(fontSize: 15)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              legend(AppColors.success, LucideIcons.check, correct, 'Correct'),
+              gap(),
+              legend(AppColors.rose, LucideIcons.x, wrong, 'Wrong'),
+              gap(),
+              legend(
+                AppColors.warning,
+                LucideIcons.chevronsRight,
+                skipped,
+                'Skipped',
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -533,7 +753,8 @@ class _ReviewCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.card,
       ),
       clipBehavior: Clip.antiAlias,
@@ -541,7 +762,6 @@ class _ReviewCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 4, color: color),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -550,9 +770,17 @@ class _ReviewCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text('Q$number', style: AppText.h3),
+                        Text(
+                          'QUESTION $number',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: AppColors.primary,
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        AppBadge(label, color: color),
+                        MiniTag(label, color: color),
                         if (item.subject != null) ...[
                           const SizedBox(width: 8),
                           Expanded(
@@ -593,13 +821,24 @@ class _ReviewCard extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.tint(AppColors.primary, 0.07),
-                          borderRadius: BorderRadius.circular(14),
+                          color: const Color(0xFFFCF0DC),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.25),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Explanation', style: AppText.label),
+                            const Text(
+                              'EXPLANATION',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                                color: Color(0xFFB45309),
+                              ),
+                            ),
                             const SizedBox(height: 4),
                             for (var i = 0; i < explanation.length; i++)
                               Text(
@@ -664,70 +903,55 @@ class _ReviewOption extends StatelessWidget {
         : (isYours ? AppColors.rose : null);
     final lines = option.lines(lang);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: color == null
-            ? AppColors.surfaceSoft
-            : AppColors.tint(color, 0.1),
-        borderRadius: BorderRadius.circular(14),
+        color: color == null ? Colors.white : AppColors.tint(color, 0.09),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: color == null ? AppColors.border : AppColors.tint(color, 0.5),
+          color: color == null ? AppColors.border : AppColors.tint(color, 0.55),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                option.key,
-                style: TextStyle(
-                  fontFamily: AppText.heading,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: color ?? AppColors.textMuted,
-                ),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color ?? AppColors.tealTint,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              option.key,
+              style: TextStyle(
+                fontFamily: AppText.heading,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: color == null ? AppColors.textMuted : Colors.white,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < lines.length; i++)
-                      Text(
-                        lines[i],
-                        style: TextStyle(
-                          fontSize: i == 0 ? 14 : 12.5,
-                          color: i == 0 ? AppColors.text : AppColors.textDim,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-          if (color != null) ...[
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  isCorrect ? LucideIcons.check : LucideIcons.x,
-                  size: 13,
-                  color: color,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  isCorrect ? 'Correct answer' : 'Your answer',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: color,
+                for (var i = 0; i < lines.length; i++)
+                  Text(
+                    lines[i],
+                    style: TextStyle(
+                      fontSize: i == 0 ? 14 : 12.5,
+                      fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                      color: i == 0 ? AppColors.text : AppColors.textDim,
+                    ),
                   ),
-                ),
               ],
             ),
+          ),
+          if (color != null) ...[
+            const SizedBox(width: 8),
+            MiniTag(isCorrect ? 'Correct answer' : 'Your answer', color: color),
           ],
         ],
       ),

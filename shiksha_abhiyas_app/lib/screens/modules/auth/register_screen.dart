@@ -172,7 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFFE3EDFF), Color(0xFFE6F3FD), Color(0xFFFFF3EA)],
+              colors: [Color(0xFFE3F2EE), Color(0xFFE6F3FD), Color(0xFFFFF3EA)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

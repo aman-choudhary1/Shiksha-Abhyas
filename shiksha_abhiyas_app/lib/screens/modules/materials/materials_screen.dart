@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shiksha_abhiyas_app/core/api_config.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/services/api_service.dart';
-import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import '../parent/parent_data.dart';
 
@@ -79,20 +79,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
 
         return Column(
           children: [
-            SizedBox(
-              height: 58,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                scrollDirection: Axis.horizontal,
-                itemCount: subjects.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => FilterPill(
-                  subjects[i],
-                  selected: selected == subjects[i],
-                  onTap: () => setState(() => _subject = subjects[i]),
-                ),
-              ),
+            ChipRow(
+              labels: subjects,
+              selected: subjects.indexOf(selected),
+              onChanged: (i) => setState(() => _subject = subjects[i]),
             ),
+            const SizedBox(height: 12),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: refresh,
@@ -108,21 +100,16 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                           ),
                         ],
                       )
-                    : GridView.builder(
+                    : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(
-                          16,
-                          4,
-                          16,
+                          18,
+                          0,
+                          18,
                           kNavClearance,
                         ),
                         itemCount: items.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: context.cardColumns,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          mainAxisExtent: context.fit(166, 48),
-                        ),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (_, i) => FadeIn(
                           index: i.clamp(0, 4),
                           child: _MaterialTile(
@@ -156,114 +143,77 @@ class _MaterialTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = subjectStyle(material.subject);
-    return Container(
-      decoration: BoxDecoration(
-        color: s.pastel,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
+    final look = subjectLook(material.subject);
+    final meta = [
+      material.subject,
+      material.fileType.toUpperCase(),
+      if (sizeLabel.isNotEmpty) sizeLabel,
+    ].join(' · ');
+    return WhiteCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: look.color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(LucideIcons.fileText, size: 21, color: look.color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    // Little "document" with a PDF tag.
-                    Container(
-                      width: 42,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(11),
-                        boxShadow: [
-                          BoxShadow(
-                            color: s.color.withValues(alpha: 0.25),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(LucideIcons.fileText, size: 20, color: s.color),
-                          const SizedBox(height: 3),
-                          Text(
-                            material.fileType.toUpperCase(),
-                            style: TextStyle(
-                              fontFamily: AppText.heading,
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                              color: s.color,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    MetaItem(
-                      LucideIcons.download,
-                      '${material.downloads}',
-                      color: AppColors.textMuted,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: Text(
-                    material.title,
-                    style: AppText.h3.copyWith(fontSize: 15, height: 1.25),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
                 Text(
-                  '${material.subject}${material.classLevel != null ? ' · Class ${material.classLevel}' : ''}',
-                  style: AppText.small.copyWith(
-                    color: s.color,
-                    fontWeight: FontWeight.w600,
+                  material.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppText.heading,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                    height: 1.25,
                   ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  meta,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Text(sizeLabel, style: AppText.small),
-                    const Spacer(),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: s.color,
-                        shape: BoxShape.circle,
-                      ),
-                      child: busy
-                          ? const Padding(
-                              padding: EdgeInsets.all(10),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              LucideIcons.download,
-                              size: 17,
-                              color: Colors.white,
-                            ),
-                    ),
-                  ],
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: AppColors.tealTint,
+              shape: BoxShape.circle,
+            ),
+            child: busy
+                ? const Padding(
+                    padding: EdgeInsets.all(9),
+                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                  )
+                : const Icon(
+                    LucideIcons.download,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+          ),
+        ],
       ),
     );
   }

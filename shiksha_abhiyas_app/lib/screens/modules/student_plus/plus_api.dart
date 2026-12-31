@@ -582,7 +582,7 @@ class ActivityItem {
   Color get color => switch (category) {
     'sports' => const Color(0xFF22C55E),
     'arts' => const Color(0xFFEC4899),
-    'club' => const Color(0xFF6366F1),
+    'club' => const Color(0xFF2F6FDE),
     'community' => const Color(0xFF14B8A6),
     _ => const Color(0xFFF59E0B),
   };

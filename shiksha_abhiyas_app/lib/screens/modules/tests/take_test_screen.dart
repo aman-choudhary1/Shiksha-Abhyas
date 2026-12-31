@@ -10,7 +10,9 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/student/student_bloc/student_bloc.dart';
 import 'package:shiksha_abhiyas_app/services/local_database.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import 'attempt_bloc/attempt_bloc.dart';
 import 'question_report.dart';
@@ -336,7 +338,6 @@ class _ExamViewState extends State<_ExamView> {
 
   Widget _exam(BuildContext context, {required bool submitting}) {
     final q = _current;
-    final style = subjectStyle(widget.test.subject);
     final isLast = _index == _questions.length - 1;
     final answered = _answers.containsKey(q.id);
 
@@ -406,28 +407,16 @@ class _ExamViewState extends State<_ExamView> {
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 11,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: style.pastel,
-                                          borderRadius: BorderRadius.circular(
-                                            99,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'Question ${_index + 1} / ${_questions.length}',
-                                          style: TextStyle(
-                                            fontFamily: AppText.heading,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: style.color,
-                                          ),
+                                      Text(
+                                        'QUESTION ${_index + 1} OF ${_questions.length}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.9,
+                                          color: AppColors.primary,
                                         ),
                                       ),
-                                      AppBadge(
+                                      MiniTag(
                                         '+${q.marks} mark',
                                         color: AppColors.success,
                                       ),
@@ -463,8 +452,8 @@ class _ExamViewState extends State<_ExamView> {
                             _Lines(
                               q.lines(_lang),
                               first: AppText.h2.copyWith(
-                                fontSize: 21,
-                                height: 1.4,
+                                fontSize: 19,
+                                height: 1.45,
                               ),
                               rest: AppText.bodyText.copyWith(
                                 fontSize: 15.5,
@@ -627,13 +616,55 @@ class _SectionSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Go to a topic', style: AppText.h2),
-            const SizedBox(height: 4),
-            Text(
-              'Tap a topic to jump to its first question.',
-              style: AppText.small,
+            SizedBox(
+              height: 72,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Positioned(
+                    right: -6,
+                    top: -20,
+                    child: Illustration(ArtKind.book, size: 112),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 110),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AppColors.tealTint,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            LucideIcons.layers,
+                            size: 20,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Go to a Topic', style: AppText.h2),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Tap a topic to jump to its first question.',
+                                style: AppText.small.copyWith(fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
@@ -717,13 +748,26 @@ class _SectionSheet extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            if (selected) ...[
-                              const SizedBox(width: 10),
+                            const SizedBox(width: 10),
+                            if (selected)
                               const AppBadge(
                                 'Current',
                                 color: AppColors.primaryDeep,
+                              )
+                            else
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: AppColors.tealTint,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  LucideIcons.chevronRight,
+                                  size: 16,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                            ],
                           ],
                         ),
                       ),
@@ -783,29 +827,92 @@ class _SubmitDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Ready to Submit?', style: AppText.h2),
-            const SizedBox(height: 4),
-            Text(
-              'Review your test progress before final submission:',
-              style: AppText.bodyText.copyWith(fontSize: 13.5),
+            SizedBox(
+              height: 96,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Positioned(
+                    right: -14,
+                    top: -22,
+                    child: Illustration(ArtKind.notes, size: 112),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 96),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('Ready to Submit?', style: AppText.h2),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 44,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5B83D),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Review your test progress before final submission:',
+                          style: AppText.bodyText.copyWith(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Row(
               children: [
-                _SummaryBox('$answered', 'Answered', AppColors.success),
+                _SummaryBox(
+                  '$answered',
+                  'Answered',
+                  AppColors.success,
+                  LucideIcons.check,
+                ),
                 const SizedBox(width: 8),
-                _SummaryBox('$unanswered', 'Unanswered', AppColors.warning),
+                _SummaryBox(
+                  '$unanswered',
+                  'Unanswered',
+                  AppColors.warning,
+                  LucideIcons.circleHelp,
+                ),
                 const SizedBox(width: 8),
-                _SummaryBox('$marked', 'Marked', AppColors.primary),
+                _SummaryBox(
+                  '$marked',
+                  'Marked',
+                  AppColors.student,
+                  LucideIcons.bookmark,
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            Center(
-              child: Text(
-                'Once submitted, you will immediately see your score and '
-                'accuracy summary.',
-                textAlign: TextAlign.center,
-                style: AppText.small.copyWith(fontSize: 12.5),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.info,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Once submitted, you will immediately see your score '
+                      'and accuracy summary.',
+                      style: AppText.small.copyWith(fontSize: 12.5),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 18),
@@ -839,10 +946,11 @@ class _SubmitDialog extends StatelessWidget {
 }
 
 class _SummaryBox extends StatelessWidget {
-  const _SummaryBox(this.value, this.label, this.color);
+  const _SummaryBox(this.value, this.label, this.color, this.icon);
   final String value;
   final String label;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -850,12 +958,19 @@ class _SummaryBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.surfaceSoft,
+          color: AppColors.tint(color, 0.1),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
         ),
         child: Column(
           children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: Icon(icon, size: 14, color: Colors.white),
+            ),
+            const SizedBox(height: 6),
             Text(
               value,
               style: TextStyle(
@@ -999,15 +1114,8 @@ class _ExamHeader extends StatelessWidget {
                     height: 40,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                     child: submitting
                         ? const Center(
@@ -1128,8 +1236,9 @@ class _LangToggle extends StatelessWidget {
       height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF2FE),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: AppColors.border),
       ),
       child: Stack(
         children: [
@@ -1142,18 +1251,8 @@ class _LangToggle extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.35),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  color: AppColors.primaryDeep,
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
             ),
@@ -1178,7 +1277,7 @@ class _LangToggle extends StatelessWidget {
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: l == selected
-                                  ? AppColors.primaryDeep
+                                  ? Colors.white
                                   : AppColors.textMuted,
                             ),
                           ),
@@ -1269,27 +1368,13 @@ class _OptionTile extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          // Chosen: a soft wash of the option's colour fading to white.
-          gradient: selected
-              ? LinearGradient(
-                  colors: [AppColors.tint(color, 0.16), Colors.white],
-                )
-              : null,
-          color: selected ? null : Colors.white,
-          borderRadius: BorderRadius.circular(22),
+          // Chosen: a light teal wash with a teal outline.
+          color: selected ? AppColors.tint(color, 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? color : Colors.transparent,
-            width: 1.8,
+            color: selected ? color : AppColors.border,
+            width: selected ? 1.8 : 1,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.25),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : AppShadows.card,
         ),
         child: Row(
           children: [
@@ -1299,15 +1384,8 @@ class _OptionTile extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                gradient: selected
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [color, Color.lerp(color, Colors.white, 0.3)!],
-                      )
-                    : null,
-                color: selected ? null : AppColors.tint(color, 0.14),
-                borderRadius: BorderRadius.circular(14),
+                color: selected ? color : AppColors.tint(color, 0.1),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Text(
                 option.key,
@@ -1393,11 +1471,12 @@ class _ControlBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryDeep.withValues(alpha: 0.16),
-                blurRadius: 30,
-                offset: const Offset(0, 12),
+                color: AppColors.ink.withValues(alpha: 0.12),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),

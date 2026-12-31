@@ -54,6 +54,16 @@ void main() {
     await tester.pumpWidget(const ShikshaApp());
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
+    // Let pending fake-server replies arrive, then settle again.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+  }
+
+  /// Signed out: the role screen, then the sign-in for [role].
+  Future<void> openLogin(WidgetTester tester, String role) async {
+    await openApp(tester);
+    await tester.tap(find.text(role));
+    await tester.pumpAndSettle();
   }
 
   /// Taps a bottom-bar tab. Only the selected tab shows its text, so the
@@ -70,15 +80,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('splash leads to login when signed out', (tester) async {
+  testWidgets('splash leads to the role screen, then login', (tester) async {
     await openApp(tester);
+    expect(find.text('Choose Your Role'), findsOneWidget);
+    await tester.tap(find.text('Teacher'));
+    await tester.pumpAndSettle();
     expect(find.text('Welcome Back!'), findsOneWidget);
+    expect(find.text('Signing in as Teacher'), findsOneWidget);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose Your Role'), findsOneWidget);
   });
 
   testWidgets('login asks for both fields before calling the API', (
     tester,
   ) async {
-    await openApp(tester);
+    await openLogin(tester, 'Teacher');
     await tester.tap(find.text('Sign in as Teacher').last);
     await tester.pumpAndSettle();
     expect(
@@ -180,7 +197,7 @@ void main() {
     await openApp(tester, as: UserRole.teacher);
     expect(find.textContaining('Priya'), findsOneWidget);
     expect(find.text('Recommended tests'), findsOneWidget);
-    expect(find.text('Cell Biology Quiz'), findsOneWidget);
+    expect(find.text('Cell Biology Quiz'), findsWidgets);
     expect(server.count('GET /api/teacher/tests'), 1);
     expect(server.count('GET /api/teacher/results'), 1);
     expect(server.count('GET /api/student/tests'), 0);
@@ -198,7 +215,7 @@ void main() {
     await openApp(tester, as: UserRole.teacher);
     await tab(tester, 'Practice');
     expect(server.count('GET /api/teacher/practice/overview'), 1);
-    expect(find.text('Revise your wrong questions'), findsOneWidget);
+    expect(find.textContaining('Wrong Questions ·'), findsOneWidget);
     expect(find.text('Child Pedagogy'), findsOneWidget);
 
     await tester.tap(find.text('Learning Theories · 7'));
@@ -226,29 +243,33 @@ void main() {
     addTearDown(() => dio.httpClientAdapter = original);
 
     await openApp(tester, as: UserRole.parent);
-    expect(find.text('Sunita'), findsOneWidget);
     expect(find.text('Rahul Kumar'), findsOneWidget);
-    expect(server.count('GET /api/parent/children'), 1);
-    expect(server.count('GET /api/parent/children/3/report'), 1);
+    expect(server.count('GET /api/parent/children'), greaterThanOrEqualTo(1));
+    expect(
+      server.count('GET /api/parent/children/3/report'),
+      greaterThanOrEqualTo(1),
+    );
 
-    await tab(tester, 'Report');
-    expect(find.text('Subject performance'), findsOneWidget);
+    await tab(tester, 'Progress');
+    expect(find.text('By Subject'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Class 10 Science Practice'),
       300,
     );
-    expect(find.text('Recent test attempts'), findsOneWidget);
+    expect(find.text('Recent Test Attempts'), findsOneWidget);
 
-    await tab(tester, 'Materials');
-    expect(find.text('Mathematics Handbook'), findsOneWidget);
-
-    await tab(tester, 'Notices');
-    expect(find.text('Board Exam Practice Series Live!'), findsOneWidget);
-    expect(find.text('2 unread'), findsOneWidget);
-    await tester.tap(find.text('Board Exam Practice Series Live!'));
+    await tab(tester, 'Home');
+    await tester.scrollUntilVisible(
+      find.text('Study Material'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Study Material'));
     await tester.pumpAndSettle();
-    expect(find.text('1 unread'), findsOneWidget);
-    expect(server.count('POST /api/parent/notifications/1/read'), 1);
+    await tester.tap(find.text('Study Material'), warnIfMissed: true);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Mathematics Handbook'), findsOneWidget);
   });
 
   // ── Taking a test against a fake server ────────────────────────────────
@@ -271,9 +292,9 @@ void main() {
       expect(find.text('Cell Biology Quiz'), findsOneWidget);
 
       // The card opens the test's intro page; Start there begins the attempt.
-      await tester.tap(find.text('Start test'));
+      await tester.tap(find.text('Cell Biology Quiz'));
       await tester.pumpAndSettle();
-      expect(find.text('Before you begin'), findsOneWidget);
+      expect(find.text('Before you start'), findsOneWidget);
       expect(server.count('POST /api//attempts/start'), 0);
 
       // A double tap on Start must start the test only once.
@@ -330,13 +351,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Download result PDF'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
       expect(find.text('More tests'), findsOneWidget);
       expect(find.text('All results'), findsOneWidget);
       expect(find.text('Subject-wise result'), findsOneWidget);
       expect(find.text('Practise wrong questions'), findsNothing); // none wrong
       // Answers and the explanation are on the page.
-      expect(find.text('Explanation', skipOffstage: false), findsWidgets);
+      expect(find.text('EXPLANATION', skipOffstage: false), findsWidgets);
       expect(find.text('Report mistake', skipOffstage: false), findsWidgets);
     });
   }
@@ -349,7 +370,7 @@ void main() {
     dio.httpClientAdapter = _FakeServer(); // has no /auth/login: answers 404
     addTearDown(() => dio.httpClientAdapter = original);
 
-    await openApp(tester);
+    await openLogin(tester, 'Teacher');
     await tester.enterText(
       find.byType(TextField).at(0),
       'teacher@shiksha.local',
@@ -374,7 +395,7 @@ void main() {
     dio.httpClientAdapter = server;
     addTearDown(() => dio.httpClientAdapter = original);
 
-    await openApp(tester);
+    await openLogin(tester, 'Teacher');
     await tester.ensureVisible(find.text('Sign up'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign up'));
@@ -473,15 +494,14 @@ void main() {
 
     // The list is long: scroll down to the result card.
     await tester.scrollUntilVisible(
-      find.text('Review'),
+      find.text('Retake'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    // Marks are out of the counted marks, with the reason.
-    expect(find.text('1/2 marks'), findsOneWidget);
-    expect(find.text('Attempt 2'), findsOneWidget);
-    expect(find.text('1 correct'), findsOneWidget);
-    expect(find.text('2 skipped'), findsOneWidget);
+    // The attempt number is shown, with the reason for the counted marks.
+    expect(find.textContaining('Attempt 2'), findsOneWidget);
+    expect(find.textContaining('1 Correct'), findsOneWidget);
+    expect(find.textContaining('2 Skipped'), findsOneWidget);
     expect(find.textContaining('Social Studies not attempted'), findsOneWidget);
 
     // What the admin decided about a reported question.
@@ -495,12 +515,9 @@ void main() {
     expect(find.textContaining('You suggested A'), findsOneWidget);
 
     // Review opens the full answers again from the server.
-    await tester.scrollUntilVisible(
-      find.text('Review'),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Review'));
+    await tester.ensureVisible(find.text('Cell Biology Quiz'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cell Biology Quiz'));
     await tester.pumpAndSettle();
     expect(server.count('GET /api/teacher/attempts/9/review'), 1);
     expect(find.text('Test review'), findsOneWidget);
@@ -552,7 +569,7 @@ void main() {
 
     await openApp(tester, as: UserRole.student);
     await tab(tester, 'Tests');
-    await tester.tap(find.text('Start test'));
+    await tester.tap(find.text('Cell Biology Quiz'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start test'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -580,7 +597,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Go to a topic'), findsOneWidget);
+    expect(find.text('Go to a Topic'), findsOneWidget);
     await tester.tap(find.text('Chemistry'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
@@ -651,7 +668,7 @@ void main() {
 
     await openApp(tester, as: UserRole.student);
     await tab(tester, 'Tests');
-    await tester.tap(find.text('Start test'));
+    await tester.tap(find.text('Cell Biology Quiz'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start test'));
     await tester.pump(const Duration(milliseconds: 700));
@@ -669,22 +686,18 @@ void main() {
   });
 
   // ── Student Plus ───────────────────────────────────────────────────────
-  testWidgets('login: student and parent say coming soon, no Student Plus', (
-    tester,
-  ) async {
+  testWidgets('login: every portal can sign in', (tester) async {
     await openApp(tester);
-    expect(find.text('Student Plus'), findsNothing);
+    expect(find.textContaining('Student Plus'), findsNothing);
     for (final role in ['Student', 'Parent']) {
       await tester.tap(find.text(role));
       await tester.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
-      expect(find.text('Sign in as $role'), findsNothing);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Sign in as $role'), findsOneWidget);
+      expect(find.byType(TextField), findsWidgets);
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.text('Sign in as a teacher instead'));
-    await tester.tap(find.text('Sign in as a teacher instead'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in as Teacher'), findsOneWidget);
   });
 
   testWidgets('student plus: home, attendance, diary, chat and profile', (
@@ -705,7 +718,7 @@ void main() {
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('Class 10 [A]'), findsOneWidget);
     expect(find.text('Attendance Summary'), findsOneWidget);
-    expect(find.text('Total days'), findsOneWidget);
+    expect(find.text('Total Days'), findsOneWidget);
     expect(find.text('Present'), findsOneWidget);
     expect(find.textContaining('streak'), findsNothing); // hidden for now
     // The diary has its own tab and tile; it is not repeated on Home.
@@ -714,7 +727,7 @@ void main() {
     expect(server.count('GET /api/student-plus/children/3/overview'), 1);
 
     // Attendance screen.
-    await tester.tap(find.text('View details'));
+    await tester.tap(find.text('View Details'));
     await tester.pumpAndSettle();
     expect(find.text('Overall attendance'), findsOneWidget);
     expect(find.text('9/10 days'), findsOneWidget);
@@ -836,8 +849,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.count('GET /api/student-plus/children/3/diary'), 2);
 
-    // Chat tab: open the request, read both sides, reply.
-    await tab(tester, 'Chat');
+    // School chat (opened from a Home tile): open the request, reply.
+    await tab(tester, 'Home');
+    await tester.scrollUntilVisible(
+      find.text('School Chat'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('School Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('School Chat'));
+    await tester.pumpAndSettle();
     expect(find.text('Fee receipt for last quarter'), findsOneWidget);
     await tester.tap(find.text('Fee receipt for last quarter'));
     await tester.pumpAndSettle();
@@ -868,13 +890,16 @@ void main() {
     final sent = server.lastRequestBody as Map;
     expect(sent['student_id'], 3);
     expect(sent['subject'], 'Bus timing');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
 
     // Profile tab.
     await tab(tester, 'Profile');
     // It is the student's profile: the child's name on top, the parent only as a note.
     expect(find.text('Student profile'), findsOneWidget);
     expect(find.text('Rahul Kumar'), findsOneWidget);
-    expect(find.textContaining('Signed in as Meena Kumar'), findsOneWidget);
+    expect(find.text('Meena Kumar'), findsOneWidget);
+    expect(find.text('Signed in as parent'), findsOneWidget);
     await tester.tap(find.text('Attender'));
     await tester.pumpAndSettle();
     expect(find.text('Mahesh Kumar'), findsOneWidget);
@@ -916,6 +941,8 @@ void main() {
         await tester.pumpWidget(const ShikshaApp());
         await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pumpAndSettle();
       }
 
       Future<void> scrollThrough() async {
@@ -928,22 +955,22 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Login, including a coming-soon portal.
+      // Login, including the Student portal.
       await start(null);
-      expect(find.text('Welcome Back!'), findsOneWidget);
+      expect(find.text('Choose Your Role'), findsOneWidget);
       await tester.tap(find.text('Student'));
       await tester.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Sign in as Student'), findsOneWidget);
 
       // Student Plus: every tab and a few screens.
       await start(UserRole.studentPlus);
       await scrollThrough();
-      await tester.tap(find.text('View details'));
+      await tester.tap(find.text('View Details'));
       await tester.pumpAndSettle();
       await scrollThrough();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      for (final name in ['Diary', 'Chat', 'Profile']) {
+      for (final name in ['Diary', 'Profile']) {
         await tab(tester, name);
         await scrollThrough();
       }

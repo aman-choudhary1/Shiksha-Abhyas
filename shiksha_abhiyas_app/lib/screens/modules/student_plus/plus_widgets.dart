@@ -548,12 +548,12 @@ class ChildPicker extends StatelessWidget {
 Color plusAccent(String key) => switch (key.toLowerCase()) {
   // Academic Overview: blue to violet
   'achievements' => const Color(0xFF3F6FE8),
-  'syllabus' => const Color(0xFF5B5BE6),
+  'syllabus' => const Color(0xFF0F766E),
   'attendance' => const Color(0xFF2E8AE6),
   'student diary' => const Color(0xFF7C5CE0),
   'learning feedback' => const Color(0xFFA855D8),
   'academic performance' => const Color(0xFF4F6FE8),
-  'personal info' => const Color(0xFF3B6FE0),
+  'personal info' => const Color(0xFF2F6FDE),
   'calendar' => const Color(0xFF2E8AE6),
   // Student Services: teal to green
   'apply leave' => const Color(0xFF0E9F8E),
@@ -569,7 +569,7 @@ Color plusAccent(String key) => switch (key.toLowerCase()) {
   'gallery' => const Color(0xFFD9489A),
   'school contact' => const Color(0xFF8E5CE0),
   // Request categories
-  'general' => const Color(0xFF3B6FE0),
+  'general' => const Color(0xFF2F6FDE),
   'academic' => const Color(0xFF7C5CE0),
   'fee' => const Color(0xFFF08A00),
   'transport' => const Color(0xFF0E9F8E),

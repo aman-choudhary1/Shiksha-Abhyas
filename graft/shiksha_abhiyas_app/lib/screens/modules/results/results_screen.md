@@ -1,21 +1,29 @@
 # shiksha_abhiyas_app/lib/screens/modules/results/results_screen.dart
 
-- _monthNames · constant · L20-L33 — const _monthNames = [
-- ResultsScreen · class · L35-L188 — class ResultsScreen extends StatelessWidget
-- build · method · L42-L50 — Widget build(BuildContext context)
-- _content · method · L52-L187 — Widget _content(
-- _duration · function · L191-L195 — String _duration(int sec)
-- _SubjectBreakdown · class · L198-L287 — class _SubjectBreakdown extends StatelessWidget
-- build · method · L203-L286 — Widget build(BuildContext context)
-- _ResultRow · class · L289-L301 — class _ResultRow extends StatefulWidget
-- createState · method · L300-L300 — State<_ResultRow> createState() => _ResultRowState();
-- _ResultRowState · class · L303-L514 — class _ResultRowState extends State<_ResultRow>
-- _pdf · method · L308-L317 — Future<void> _pdf() async
-- _retake · method · L319-L322 — void _retake()
-- build · method · L325-L513 — Widget build(BuildContext context)
-- _MyReports · class · L518-L524 — class _MyReports extends StatefulWidget
-- createState · method · L523-L523 — State<_MyReports> createState() => _MyReportsState();
-- _MyReportsState · class · L526-L624 — class _MyReportsState extends State<_MyReports>
-- initState · method · L530-L533 — void initState()
-- _load · method · L535-L547 — Future<void> _load() async
-- build · method · L550-L623 — Widget build(BuildContext context)
+- ResultsScreen · class · L21-L29 — class ResultsScreen extends StatefulWidget
+- createState · method · L28-L28 — State<ResultsScreen> createState() => _ResultsScreenState();
+- _ResultsScreenState · class · L31-L244 — class _ResultsScreenState extends State<ResultsScreen>
+- build · method · L36-L44 — Widget build(BuildContext context)
+- _filtered · method · L46-L56 — List<TestResult> _filtered(List<TestResult> all)
+- _content · method · L58-L243 — Widget _content(
+- _month · function · L246-L262 — String _month(TestResult r)
+- _SubjectBreakdown · class · L265-L354 — class _SubjectBreakdown extends StatelessWidget
+- build · method · L270-L353 — Widget build(BuildContext context)
+- _ResultRow · class · L356-L368 — class _ResultRow extends StatefulWidget
+- createState · method · L367-L367 — State<_ResultRow> createState() => _ResultRowState();
+- _ResultRowState · class · L370-L539 — class _ResultRowState extends State<_ResultRow>
+- _pdf · method · L375-L384 — Future<void> _pdf() async
+- _retake · method · L386-L389 — void _retake()
+- build · method · L392-L538 — Widget build(BuildContext context)
+- _Meta · class · L541-L568 — class _Meta extends StatelessWidget
+- build · method · L547-L567 — Widget build(BuildContext context)
+- _Count · class · L570-L607 — class _Count extends StatelessWidget
+- build · method · L577-L606 — Widget build(BuildContext context)
+- _MiniLink · class · L609-L641 — class _MiniLink extends StatelessWidget
+- build · method · L616-L640 — Widget build(BuildContext context)
+- _MyReports · class · L645-L651 — class _MyReports extends StatefulWidget
+- createState · method · L650-L650 — State<_MyReports> createState() => _MyReportsState();
+- _MyReportsState · class · L653-L751 — class _MyReportsState extends State<_MyReports>
+- initState · method · L657-L660 — void initState()
+- _load · method · L662-L674 — Future<void> _load() async
+- build · method · L677-L750 — Widget build(BuildContext context)

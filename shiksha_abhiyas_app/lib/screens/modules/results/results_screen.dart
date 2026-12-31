@@ -5,10 +5,11 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 
 import '../student/student_data.dart';
 
-import 'package:shiksha_abhiyas_app/core/responsive.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
 import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import '../tests/attempt_review_screen.dart';
 import '../tests/question_report.dart';
@@ -17,26 +18,19 @@ import '../tests/take_test_screen.dart';
 import 'package:shiksha_abhiyas_app/core/api_config.dart';
 import 'package:shiksha_abhiyas_app/services/api_service.dart';
 
-const _monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-class ResultsScreen extends StatelessWidget {
+class ResultsScreen extends StatefulWidget {
   const ResultsScreen({super.key, required this.role, required this.goToTab});
 
   final UserRole role;
   final ValueChanged<int> goToTab;
+
+  @override
+  State<ResultsScreen> createState() => _ResultsScreenState();
+}
+
+class _ResultsScreenState extends State<ResultsScreen> {
+  UserRole get role => widget.role;
+  int _filter = 0; // 0 all, 1 this week, 2 best
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +43,18 @@ class ResultsScreen extends StatelessWidget {
     );
   }
 
+  List<TestResult> _filtered(List<TestResult> all) {
+    switch (_filter) {
+      case 1:
+        final since = DateTime.now().subtract(const Duration(days: 7));
+        return all.where((r) => r.submittedAt.isAfter(since)).toList();
+      case 2:
+        return all.where((r) => r.percentage >= 80).toList();
+      default:
+        return all;
+    }
+  }
+
   Widget _content(
     BuildContext context,
     List<PracticeTest> tests,
@@ -57,141 +63,335 @@ class ResultsScreen extends StatelessWidget {
     if (results.isEmpty) {
       return EmptyState(
         icon: LucideIcons.target,
+        art: ArtKind.trophy,
         title: 'No test attempts yet',
         message: "You haven't submitted any practice tests. Take a test to start tracking your performance.",
         actionLabel: 'Browse tests',
-        onAction: () => goToTab(1),
+        onAction: () => widget.goToTab(1),
       );
     }
 
+    final shown = _filtered(results);
     final avg =
-        results.map((r) => r.percentage).reduce((a, b) => a + b) /
-        results.length;
-    final best = results
-        .map((r) => r.percentage)
-        .reduce((a, b) => a > b ? a : b);
-
+        results.fold<double>(0, (a, r) => a + r.percentage) / results.length;
+    final best = results.fold<double>(
+      0,
+      (a, r) => r.percentage > a ? r.percentage : a,
+    );
+    final secs = results.fold<int>(0, (a, r) => a + r.timeTakenSec);
+    final timeLabel = secs >= 3600
+        ? '${secs ~/ 3600}h ${(secs % 3600) ~/ 60}m'
+        : '${secs ~/ 60}m';
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: kPagePadding,
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, kNavClearance),
       children: [
-        FadeIn(
-          child: GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            mainAxisExtent: context.fit(108, 30),
+        ArtBanner(
+          title: best >= 80
+              ? 'Great work. Your best is ${best.round()}%'
+              : 'Every test makes you stronger',
+          subtitle: 'Review answers, retake and watch your score climb.',
+          art: ArtKind.trophy,
+          dark: true,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+          child: StatStrip(
+            [
+              StatItem(
+                LucideIcons.circleCheck,
+                '${results.length}',
+                'Tests completed',
+                AppColors.primary,
+              ),
+              StatItem(
+                LucideIcons.target,
+                '${avg.round()}%',
+                'Average score',
+                AppColors.warning,
+              ),
+              StatItem(
+                LucideIcons.trophy,
+                '${best.round()}%',
+                'Best score',
+                AppColors.success,
+              ),
+              StatItem(
+                LucideIcons.clock,
+                timeLabel,
+                'Time spent',
+                AppColors.student,
+              ),
+            ],
+            columns: 2,
+            inline: true,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          child: Column(
             children: [
-              StatCard(
-                icon: LucideIcons.circleCheck,
-                color: const Color(0xFF6366F1),
-                label: 'Completed',
-                value: '${results.length}',
-                caption: 'Total attempts',
-              ),
-              StatCard(
-                icon: LucideIcons.target,
-                color: const Color(0xFFF59E0B),
-                label: 'Average',
-                value: '${avg.round()}%',
-                progress: avg,
-              ),
-              StatCard(
-                icon: LucideIcons.trophy,
-                color: const Color(0xFF10B981),
-                label: 'Best score',
-                value: '${best.round()}%',
-                progress: best,
-              ),
-              StatCard(
-                icon: LucideIcons.clock,
-                color: const Color(0xFF0EA5E9),
-                label: 'Time spent',
-                value: _duration(
-                  results.fold<int>(0, (a, r) => a + r.timeTakenSec),
-                ),
-                caption: 'Total time in tests',
-              ),
+              FadeIn(child: _ProgressCard(results)),
+              const SizedBox(height: 12),
+              FadeIn(index: 1, child: _SubjectBreakdown(results: results)),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        FadeIn(
-          index: 1,
-          child: AppCard(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const GemIcon(
-                      LucideIcons.trendingUp,
-                      Color(0xFF6366F1),
-                      size: 38,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Score trend',
-                            style: AppText.h3.copyWith(fontSize: 15),
-                          ),
-                          Text(
-                            'Your last ${results.length > 8 ? 8 : results.length} tests',
-                            style: AppText.small,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TrendChart(results.take(8).toList(), height: 150),
-              ],
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 0, 18, 10),
+          child: Text(
+            'Score History',
+            style: TextStyle(
+              fontFamily: AppText.heading,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
             ),
           ),
         ),
+        ChipRow(
+          labels: const ['All', 'This week', 'Best'],
+          selected: _filter,
+          onChanged: (i) => setState(() => _filter = i),
+        ),
         const SizedBox(height: 14),
-        FadeIn(index: 2, child: _SubjectBreakdown(results: results)),
-        const SizedBox(height: 22),
-        const SectionHeader('Score history'),
-        for (var i = 0; i < results.length; i++) ...[
-          if (i == 0 ||
-              results[i].submittedAt.month != results[i - 1].submittedAt.month)
-            Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 10, bottom: 10),
-              child: Text(
-                '${_monthNames[results[i].submittedAt.month - 1]} ${results[i].submittedAt.year}',
-                style: AppText.label.copyWith(
-                  letterSpacing: 0.4,
-                  color: AppColors.textDim,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (shown.isEmpty)
+                const WhiteCard(
+                  child: EmptyState(
+                    icon: LucideIcons.searchX,
+                    title: 'Nothing here yet',
+                    message: 'Try another filter.',
+                  ),
                 ),
-              ),
-            ),
-          FadeIn(
-            index: i.clamp(0, 4),
-            child: _ResultRow(role: role, result: results[i], tests: tests),
+              for (var i = 0; i < shown.length; i++) ...[
+                if (i == 0 || _month(shown[i]) != _month(shown[i - 1])) ...[
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 8, top: i == 0 ? 0 : 6),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.calendarDays,
+                          size: 14,
+                          color: AppColors.textDim,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(_month(shown[i]), style: AppText.small),
+                      ],
+                    ),
+                  ),
+                ],
+                FadeIn(
+                  index: i.clamp(0, 4),
+                  child: _ResultRow(role: role, result: shown[i], tests: tests),
+                ),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 14),
+              _MyReports(role: role),
+            ],
           ),
-          const SizedBox(height: 10),
-        ],
-        const SizedBox(height: 14),
-        _MyReports(role: role),
+        ),
       ],
     );
   }
 }
 
-/// "3h 20m" / "45m" for a number of seconds.
-String _duration(int sec) {
-  final h = sec ~/ 3600;
-  final m = (sec % 3600) ~/ 60;
-  return h > 0 ? '${h}h ${m}m' : '${m}m';
+String _month(TestResult r) {
+  const m = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return '${m[r.submittedAt.month - 1]} ${r.submittedAt.year}';
+}
+
+/// Plain-language progress: the latest score, how it compares with the one
+/// before, and a bar for each of the last few tests.
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard(this.results);
+  final List<TestResult> results; // newest first
+
+  @override
+  Widget build(BuildContext context) {
+    final recent = results.take(6).toList().reversed.toList();
+    final latest = results.first.percentage;
+    final diff = results.length > 1 ? latest - results[1].percentage : null;
+    final best = recent
+        .map((r) => r.percentage)
+        .reduce((a, b) => a > b ? a : b);
+    final avg =
+        recent.map((r) => r.percentage).reduce((a, b) => a + b) / recent.length;
+    final scale = best < 10 ? 10.0 : best;
+    const barArea = 92.0;
+
+    String note;
+    if (diff == null) {
+      note = 'Take more tests to see how you are improving.';
+    } else if (diff > 0.5) {
+      note = 'Up ${diff.round()} points from your last test';
+    } else if (diff < -0.5) {
+      note =
+          'Last test was ${results[1].percentage.round()}%. Keep practising, you can beat it';
+    } else {
+      note = 'Same as your last test. Keep going';
+    }
+
+    return WhiteCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.tint(AppColors.student, 0.14),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  LucideIcons.trendingUp,
+                  size: 19,
+                  color: AppColors.student,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your progress',
+                      style: AppText.h3.copyWith(fontSize: 15.5),
+                    ),
+                    Text(
+                      'Your last ${recent.length} ${recent.length == 1 ? 'test' : 'tests'}',
+                      style: AppText.small,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${latest.round()}%',
+                style: const TextStyle(
+                  fontFamily: AppText.heading,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('latest score', style: AppText.small),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.tealTint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  diff != null && diff > 0.5
+                      ? LucideIcons.trendingUp
+                      : LucideIcons.sparkles,
+                  size: 15,
+                  color: AppColors.primaryDeep,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: AppText.small.copyWith(
+                      color: AppColors.primaryDeep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: barArea + 44,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < recent.length; i++)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${recent[i].percentage.round()}%',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: i == recent.length - 1
+                                ? AppColors.primaryDeep
+                                : AppColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: 22,
+                          height: (recent[i].percentage / scale * barArea)
+                              .clamp(5.0, barArea),
+                          decoration: BoxDecoration(
+                            color: i == recent.length - 1
+                                ? AppColors.primary
+                                : AppColors.tint(AppColors.primary, 0.28),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          formatShortDate(recent[i].submittedAt),
+                          maxLines: 1,
+                          style: AppText.small.copyWith(fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Best: ${best.round()}%  ·  Average: ${avg.round()}%',
+            style: AppText.small.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Average score per subject, weakest first, with a hint on what to practise.
@@ -215,12 +415,15 @@ class _SubjectBreakdown extends StatelessWidget {
     ]..sort((a, b) => a.avg.compareTo(b.avg));
     final weakest = rows.first;
 
-    return AppCard(
+    return WhiteCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('By subject', style: AppText.h3.copyWith(fontSize: 15)),
+          Text(
+            'Average score by subject',
+            style: AppText.h3.copyWith(fontSize: 15),
+          ),
           const SizedBox(height: 14),
           for (final r in rows) ...[
             Row(
@@ -239,7 +442,7 @@ class _SubjectBreakdown extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${r.avg.round()}%  ·  ${r.count} ${r.count == 1 ? 'test' : 'tests'}',
+                  '${r.avg.round()}% average · ${r.count} ${r.count == 1 ? 'test' : 'tests'}',
                   style: AppText.small,
                 ),
               ],
@@ -323,190 +526,250 @@ class _ResultRowState extends State<_ResultRow> {
 
   @override
   Widget build(BuildContext context) {
-    final s = subjectStyle(result.subject);
-    final good = result.percentage >= 50;
-    final tone = good ? AppColors.success : AppColors.warning;
-    ButtonStyle small(Color fg, {bool filled = false}) =>
-        OutlinedButton.styleFrom(
-          foregroundColor: filled ? Colors.white : fg,
-          backgroundColor: filled ? AppColors.primary : null,
-          minimumSize: const Size(0, 38),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          side: BorderSide(
-            color: filled
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.35),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(
-            fontFamily: AppText.heading,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        );
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.card,
+    final tone = result.percentage >= 75
+        ? AppColors.success
+        : (result.percentage >= 50 ? AppColors.warning : AppColors.rose);
+    return WhiteCard(
+      padding: const EdgeInsets.all(12),
+      onTap: () => AttemptReviewScreen.open(
+        context,
+        role: widget.role,
+        attemptId: result.id,
+        title: result.title,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(width: 5, color: tone),
+              ScoreRing(
+                result.percentage,
+                size: 54,
+                thickness: 6,
+                color: tone,
+                trackColor: AppColors.surface2,
+                fontSize: 12,
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          ScoreRing(
-                            result.percentage,
-                            size: 58,
-                            thickness: 6,
-                            color: tone,
-                            fontSize: 13,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  result.title,
-                                  style: AppText.h3.copyWith(fontSize: 15),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    SoftChip(
-                                      good ? 'Great work' : 'Needs practice',
-                                      color: tone,
-                                    ),
-                                    SoftChip(
-                                      result.subject,
-                                      icon: s.icon,
-                                      color: s.color,
-                                    ),
-                                    if (result.attemptNo > 1)
-                                      SoftChip('Attempt ${result.attemptNo}'),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppText.heading,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                        height: 1.25,
                       ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          MetaItem(
-                            LucideIcons.target,
-                            '${result.score}/${result.outOf} marks',
-                          ),
-                          MetaItem(
-                            LucideIcons.clock,
-                            formatTaken(result.timeTakenSec),
-                          ),
-                          MetaItem(
-                            LucideIcons.calendar,
-                            formatShortDate(result.submittedAt),
-                          ),
-                        ],
-                      ),
-                      if (result.questionCount > 0) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 12,
-                          children: [
-                            Text(
-                              '${result.correctCount} correct',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.success,
-                              ),
-                            ),
-                            Text(
-                              '${result.wrongCount} wrong',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.rose,
-                              ),
-                            ),
-                            Text(
-                              '${result.skippedCount} skipped',
-                              style: AppText.small,
-                            ),
-                          ],
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 3,
+                      children: [
+                        _Meta(LucideIcons.bookOpen, result.subject),
+                        _Meta(
+                          LucideIcons.calendar,
+                          formatShortDate(result.submittedAt),
                         ),
-                      ],
-                      if (result.skipNote != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          result.skipNote!,
-                          style: AppText.small.copyWith(fontSize: 11.5),
+                        _Meta(
+                          LucideIcons.clock,
+                          formatTaken(result.timeTakenSec),
                         ),
+                        if (result.attemptNo > 1)
+                          _Meta(
+                            LucideIcons.rotateCcw,
+                            'Attempt ${result.attemptNo}',
+                          ),
                       ],
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () => AttemptReviewScreen.open(
-                              context,
-                              role: widget.role,
-                              attemptId: result.id,
-                              title: result.title,
-                            ),
-                            icon: const Icon(LucideIcons.eye, size: 14),
-                            label: const Text('Review'),
-                            style: small(AppColors.primaryDeep, filled: true),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _pdfBusy ? null : _pdf,
-                            icon: _pdfBusy
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(LucideIcons.fileDown, size: 14),
-                            label: const Text('PDF'),
-                            style: small(AppColors.primaryDeep),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _retake,
-                            icon: const Icon(LucideIcons.rotateCcw, size: 14),
-                            label: const Text('Retake'),
-                            style: small(AppColors.primaryDeep),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
+              const RoundGo(),
             ],
           ),
+          if (result.questionCount > 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _Count(
+                  LucideIcons.check,
+                  '${result.correctCount} Correct',
+                  AppColors.success,
+                ),
+                const SizedBox(width: 6),
+                _Count(
+                  LucideIcons.x,
+                  '${result.wrongCount} Wrong',
+                  AppColors.rose,
+                ),
+                const SizedBox(width: 6),
+                _Count(
+                  LucideIcons.skipForward,
+                  '${result.skippedCount} Skipped',
+                  AppColors.textMuted,
+                ),
+              ],
+            ),
+          ],
+          if (result.skipNote != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F7),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    LucideIcons.info,
+                    size: 14,
+                    color: AppColors.textDim,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      result.skipNote!,
+                      style: AppText.small.copyWith(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.tealTint,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _MiniLink(
+                    _pdfBusy ? 'Making PDF…' : 'PDF',
+                    LucideIcons.fileDown,
+                    _pdfBusy ? null : _pdf,
+                  ),
+                ),
+                Container(width: 1, height: 18, color: const Color(0xFF9BD4C9)),
+                Expanded(
+                  child: _MiniLink('Retake', LucideIcons.rotateCcw, _retake),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta(this.icon, this.text);
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: AppColors.textDim),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.icon, this.label, this.color);
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: AppColors.tint(color, 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniLink extends StatelessWidget {
+  const _MiniLink(this.label, this.icon, this.onTap);
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: AppColors.primaryDeep),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryDeep,
+              ),
+            ),
+          ],
         ),
       ),
     );

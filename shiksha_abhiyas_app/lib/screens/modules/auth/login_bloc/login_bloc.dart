@@ -55,9 +55,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       final response = await ApiService().post(ApiConfig.login, body);
       if (response['success'] == true) {
         final data = response['data'];
-        final role = UserRole.values
+        var role = UserRole.values
             .where((r) => r.apiName == data['user']['role'])
             .firstOrNull;
+        // Student Plus accounts sign in through the Parent portal.
+        if (role == UserRole.studentPlus) role = UserRole.parent;
         if (role == null) {
           emit(LoginErrorState('This account can only sign in on the web.'));
         } else if (role.comingSoon ||

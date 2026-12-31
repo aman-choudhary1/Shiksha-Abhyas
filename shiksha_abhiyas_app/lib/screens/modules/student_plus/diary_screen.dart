@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import 'plus_api.dart';
 import 'plus_widgets.dart';
@@ -92,12 +93,22 @@ class _DiaryViewState extends State<DiaryView> {
                         top: last == null ? 0 : 12,
                         bottom: 10,
                       ),
-                      child: Text(
-                        h,
-                        style: AppText.label.copyWith(
-                          letterSpacing: 0.3,
-                          color: AppColors.textDim,
-                        ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            LucideIcons.calendarDays,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            h,
+                            style: AppText.label.copyWith(
+                              color: AppColors.textMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -127,13 +138,22 @@ class _DiaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TintCard(
-      color: e.color,
+    return WhiteCard(
+      radius: 20,
       padding: const EdgeInsets.all(14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBubble(e.icon, e.color, size: 42),
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: e.color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(e.icon, size: 22, color: e.color),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -149,7 +169,13 @@ class _DiaryCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(e.title, style: AppText.h3.copyWith(fontSize: 15)),
+                Text(
+                  e.title,
+                  style: AppText.h3.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 if (e.body != null) ...[
                   const SizedBox(height: 4),
                   Text(e.body!, style: AppText.bodyText.copyWith(height: 1.45)),

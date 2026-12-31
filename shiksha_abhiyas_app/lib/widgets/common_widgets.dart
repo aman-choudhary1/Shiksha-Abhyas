@@ -4,6 +4,9 @@ import 'motion.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+
+import 'illustrations.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/models.dart';
@@ -249,7 +252,8 @@ class AppCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.border),
           boxShadow: AppShadows.card,
         ),
         child: Material(
@@ -272,7 +276,7 @@ class InkCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
-    this.glow = AppColors.primary,
+    this.glow = AppColors.primaryEnd,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -284,20 +288,9 @@ class InkCard extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE3EDFF), Color(0xFFE4F4FF), Color(0xFFFFF2E5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.14),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: AppColors.tealTint,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFFC6E8E1)),
       ),
       child: Stack(
         children: [
@@ -311,7 +304,7 @@ class InkCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    glow.withValues(alpha: 0.22),
+                    glow.withValues(alpha: 0.35),
                     glow.withValues(alpha: 0),
                   ],
                 ),
@@ -406,7 +399,7 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    final shadowColor = (gradient as LinearGradient).colors.first;
+    const shadowColor = AppColors.primary;
     return Bouncy(
       enabled: enabled,
       child: Opacity(
@@ -414,14 +407,14 @@ class GradientButton extends StatelessWidget {
         child: Container(
           height: height,
           decoration: BoxDecoration(
-            gradient: gradient,
-            borderRadius: BorderRadius.circular(height / 2.6),
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(height / 2),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: shadowColor.withValues(alpha: 0.32),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
+                      color: shadowColor.withValues(alpha: 0.14),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
                   ]
                 : null,
@@ -429,7 +422,7 @@ class GradientButton extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(height / 2.6),
+              borderRadius: BorderRadius.circular(height / 2),
               onTap: enabled ? onPressed : null,
               child: Center(
                 child: loading
@@ -603,6 +596,13 @@ class TrendChart extends StatelessWidget {
         ),
       );
     }
+    // Zoom the scale to the data so low scores don't hug the bottom edge.
+    final top = data.map((d) => d.percentage).reduce((a, b) => a > b ? a : b);
+    final maxY = top >= 70
+        ? 100.0
+        : (((top + 10) / 20).ceil() * 20.0).clamp(40.0, 100.0);
+    final yStep = maxY / 2;
+    final xStep = (data.length / 4).ceil();
     return SizedBox(
       height: height,
       child: Padding(
@@ -610,13 +610,13 @@ class TrendChart extends StatelessWidget {
         child: LineChart(
           LineChartData(
             minY: 0,
-            maxY: 100,
+            maxY: maxY,
             minX: 0,
             maxX: (data.length - 1).toDouble(),
             gridData: FlGridData(
               show: !compact,
               drawVerticalLine: false,
-              horizontalInterval: 50,
+              horizontalInterval: yStep,
               getDrawingHorizontalLine: (_) => FlLine(
                 color: dark ? Colors.white12 : AppColors.border,
                 strokeWidth: 1,
@@ -632,7 +632,7 @@ class TrendChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 36,
-                  interval: 50,
+                  interval: yStep,
                   getTitlesWidget: (v, meta) =>
                       Text('${v.toInt()}%', style: label),
                 ),
@@ -645,6 +645,12 @@ class TrendChart extends StatelessWidget {
                   getTitlesWidget: (v, meta) {
                     final i = v.toInt();
                     if (i < 0 || i >= data.length) return const SizedBox();
+                    if (i % xStep != 0 && i != data.length - 1) {
+                      return const SizedBox();
+                    }
+                    if (i != data.length - 1 && data.length - 1 - i < xStep) {
+                      return const SizedBox();
+                    }
                     return Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
@@ -750,8 +756,13 @@ class GreetingBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${greeting()} 👋',
-                      style: AppText.bodyText.copyWith(fontSize: 13.5),
+                      greeting().toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                        color: AppColors.primary,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -768,18 +779,23 @@ class GreetingBar extends StatelessWidget {
               GestureDetector(
                 onTap: onProfile,
                 child: Container(
-                  padding: const EdgeInsets.all(3),
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.primaryGradient,
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Container(
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: const BoxDecoration(
+                  child: Text(
+                    user.name.trim().isEmpty
+                        ? '?'
+                        : user.name.trim().characters.first.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: AppText.heading,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                       color: Colors.white,
-                      shape: BoxShape.circle,
                     ),
-                    child: UserAvatar(user, size: 42),
                   ),
                 ),
               ),
@@ -839,41 +855,28 @@ class FloatNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 28, 22, 12),
+          padding: const EdgeInsets.fromLTRB(18, 24, 18, 12),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(99),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primaryDeep.withValues(alpha: 0.16),
-                  blurRadius: 28,
-                  offset: const Offset(0, 12),
+                  color: AppColors.primaryDeep.withValues(alpha: 0.30),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(99),
               child: BackdropFilter(
                 filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Container(
-                  height: context.sz(74).clamp(70.0, 84.0),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
+                  height: 68,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.82),
-                        const Color(0xFFEBF3FF).withValues(alpha: 0.78),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
+                    color: const Color(0xFF0B4A47),
+                    borderRadius: BorderRadius.circular(99),
                   ),
                   child: Row(
                     children: [
@@ -912,7 +915,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.textDim;
+    final color = selected ? const Color(0xFF0B3D3A) : Colors.white70;
     return Semantics(
       button: true,
       selected: selected,
@@ -921,43 +924,28 @@ class _NavButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Center(
-          // A rounded tile (not a long capsule) that glows when selected.
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 280),
+            duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
-            width: 66,
-            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 54),
+            height: 52,
             decoration: BoxDecoration(
-              gradient: selected ? gradient : null,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: gradient.colors.first.withValues(alpha: 0.6),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
+              color: selected ? const Color(0xFF7FE8D6) : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedScale(
-                  scale: selected ? 1.08 : 1,
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOutBack,
-                  child: Icon(item.icon, size: 22, color: color),
-                ),
-                const SizedBox(height: 4),
+                Icon(item.icon, size: 21, color: color),
+                const SizedBox(height: 2),
                 Text(
                   item.label,
                   maxLines: 1,
-                  overflow: TextOverflow.clip,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: AppText.heading,
                     fontSize: 10.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -980,17 +968,20 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.art = ArtKind.empty,
   });
   final IconData icon;
   final String title;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final ArtKind art;
 
   @override
   Widget build(BuildContext context) {
     return _StateView(
       icon: icon,
+      art: art,
       color: AppColors.primary,
       title: title,
       message: message,
@@ -1033,7 +1024,9 @@ class _StateView extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.art,
   });
+  final ArtKind? art;
   final IconData icon;
   final Color color;
   final String title;
@@ -1049,41 +1042,43 @@ class _StateView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Soft concentric halo behind the icon.
-            Container(
-              width: 128,
-              height: 128,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color.withValues(alpha: 0.07),
-              ),
-              child: Container(
-                width: 92,
-                height: 92,
+            if (art != null)
+              Illustration(art!, size: 190)
+            else
+              Container(
+                width: 128,
+                height: 128,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: 0.07),
                 ),
                 child: Container(
-                  width: 62,
-                  height: 62,
+                  width: 92,
+                  height: 92,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.25),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    color: color.withValues(alpha: 0.12),
                   ),
-                  child: Icon(icon, size: 28, color: color),
+                  child: Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.25),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Icon(icon, size: 28, color: color),
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 22),
             Text(
               title,
@@ -1273,10 +1268,10 @@ class TestCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: open
-                ? AppColors.warning.withValues(alpha: 0.45)
+                ? AppColors.primary.withValues(alpha: 0.5)
                 : AppColors.border,
             width: open ? 1.5 : 1,
           ),
@@ -1549,8 +1544,8 @@ class UserAvatar extends StatelessWidget {
       width: s,
       height: s,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
         shape: BoxShape.circle,
       ),
       child: Text(
@@ -1588,15 +1583,9 @@ class FilterPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.primary : Colors.white,
           borderRadius: BorderRadius.circular(99),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : AppShadows.card,
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
         ),
         child: Text(
           label,
@@ -1623,8 +1612,8 @@ class SearchField extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppShadows.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
       ),
       child: TextField(
         onChanged: onChanged,

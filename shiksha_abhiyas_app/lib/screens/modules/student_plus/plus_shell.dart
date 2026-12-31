@@ -9,15 +9,17 @@ import 'package:shiksha_abhiyas_app/screens/modules/parent/parent_bloc/parent_bl
 import 'package:shiksha_abhiyas_app/services/local_database.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
+
+import 'package:shiksha_abhiyas_app/screens/modules/parent/child_report_screen.dart';
 
 import 'diary_screen.dart';
 import 'plus_api.dart';
 import 'plus_home.dart';
 import 'plus_profile.dart';
 import 'plus_widgets.dart';
-import 'requests_screen.dart';
 
-/// App frame for the Student Plus login: Home, Diary, Chat and Profile.
+/// App frame for the Parent login: Home, Progress, Diary and Profile.
 class PlusShell extends StatefulWidget {
   const PlusShell({super.key, required this.user});
   final AppUser user;
@@ -71,7 +73,7 @@ class _PlusShellState extends State<PlusShell> {
         builder: (context, _) {
           if (_session.loading && _session.children.isEmpty) {
             return const Scaffold(
-              body: LoadingView(message: 'Opening Student Plus…'),
+              body: LoadingView(message: 'Opening your portal…'),
             );
           }
           if (_session.error != null && _session.children.isEmpty) {
@@ -104,39 +106,45 @@ class _PlusShellState extends State<PlusShell> {
       extendBody: true,
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: plusPageGradient),
-        child: IndexedStack(
-          index: _index,
+        child: Stack(
           children: [
-            PlusHome(
-              user: widget.user,
-              session: _session,
-              goToTab: (i) => setState(() => _index = i),
-            ),
-            _Tabbed(
-              title: 'Student Diary',
-              subtitle:
-                  '${child.name.split(' ').first}\'s homework, notices and updates',
-              session: _session,
-              child: DiaryView(
-                key: ValueKey('diary-${child.id}'),
-                childId: child.id,
-              ),
-            ),
-            _Tabbed(
-              title: 'School chat',
-              subtitle: 'Requests and replies',
-              session: null,
-              child: RequestsView(session: _session),
-            ),
-            _Tabbed(
-              title: 'Profile',
-              subtitle: 'Student profile',
-              session: _session,
-              child: PlusProfileView(
-                user: widget.user,
-                session: _session,
-                onSignOut: _signOut,
-              ),
+            const Positioned.fill(child: SoftBackdrop()),
+            IndexedStack(
+              index: _index,
+              children: [
+                PlusHome(
+                  user: widget.user,
+                  session: _session,
+                  goToTab: (i) => setState(() => _index = i),
+                ),
+                _Tabbed(
+                  title: 'Progress',
+                  subtitle: '${child.name.split(' ').first}\'s test results',
+                  session: _session,
+                  child: const ChildReportScreen(),
+                ),
+                _Tabbed(
+                  title: 'Student Diary',
+                  art: ArtKind.book,
+                  subtitle:
+                      '${child.name.split(' ').first}\'s homework, notices and updates',
+                  session: _session,
+                  child: DiaryView(
+                    key: ValueKey('diary-${child.id}'),
+                    childId: child.id,
+                  ),
+                ),
+                _Tabbed(
+                  title: 'Profile',
+                  subtitle: 'Student profile',
+                  session: _session,
+                  child: PlusProfileView(
+                    user: widget.user,
+                    session: _session,
+                    onSignOut: _signOut,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -144,8 +152,8 @@ class _PlusShellState extends State<PlusShell> {
       bottomNavigationBar: FloatNavBar(
         items: const [
           NavItem(LucideIcons.house, 'Home'),
+          NavItem(LucideIcons.chartNoAxesColumn, 'Progress'),
           NavItem(LucideIcons.bookOpen, 'Diary'),
-          NavItem(LucideIcons.messagesSquare, 'Chat'),
           NavItem(LucideIcons.user, 'Profile'),
         ],
         index: _index,
@@ -166,7 +174,9 @@ class _Tabbed extends StatelessWidget {
     required this.subtitle,
     required this.session,
     required this.child,
+    this.art,
   });
+  final ArtKind? art;
   final String title;
   final String subtitle;
   final PlusSession? session;
@@ -176,27 +186,51 @@ class _Tabbed extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        PlusBand(
-          bottom: 18,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            MediaQuery.paddingOf(context).top + 14,
+            18,
+            0,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: art == null ? 0 : 84,
+              minWidth: double.infinity,
+            ),
+            child: Stack(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: AppText.heading,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                    height: 1.15,
+                if (art != null)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Illustration(art!, size: 92),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                Padding(
+                  padding: EdgeInsets.only(right: art == null ? 0 : 100),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontFamily: AppText.heading,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

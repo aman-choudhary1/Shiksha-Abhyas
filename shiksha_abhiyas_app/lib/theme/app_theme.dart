@@ -6,21 +6,22 @@ class AppColors {
   AppColors._();
 
   // Surfaces
-  static const bg = Color(0xFFF2F7FF); // lavender canvas
+  static const bg = Color(0xFFF6F4EE); // warm off-white canvas
   static const surface = Colors.white;
-  static const surface2 = Color(0xFFF1F5F9);
-  static const surfaceSoft = Color(0xFFF8FAFC);
-  static const border = Color(0xFFDEE9F8);
+  static const surface2 = Color(0xFFEFEDE6);
+  static const surfaceSoft = Color(0xFFFAF9F5);
+  static const border = Color(0xFFE7E9E6);
 
-  // Ink: deep indigo for hero cards, splash and dark surfaces
-  static const ink = Color(0xFF12264A);
-  static const inkSoft = Color(0xFF1E3A6E);
+  // Ink: deep navy for hero cards, splash and dark surfaces
+  static const ink = Color(0xFF0B1B2B);
+  static const inkSoft = Color(0xFF12304A);
 
   // Brand
-  static const primary = Color(0xFF4F86F7);
-  static const primaryDeep = Color(0xFF2D63D8);
-  static const primaryEnd = Color(0xFF6FB1FC); // button gradient end
-  static const orchid = Color(0xFF8FB8FF);
+  static const primary = Color(0xFF0F766E); // teal
+  static const primaryDeep = Color(0xFF0B5A54);
+  static const primaryEnd = Color(0xFF2DD4BF); // bright teal accent
+  static const orchid = Color(0xFF7FE3D5);
+  static const tealTint = Color(0xFFDDF3EF); // light teal wash
 
   // Semantic
   static const success = Color(0xFF059669);
@@ -28,15 +29,15 @@ class AppColors {
   static const danger = Color(0xFFDC2626);
 
   // Text
-  static const text = Color(0xFF0F172A);
-  static const textMuted = Color(0xFF475569);
-  static const textDim = Color(0xFF64748B);
-  static const hint = Color(0xFF94A3B8);
+  static const text = Color(0xFF0B1B2B);
+  static const textMuted = Color(0xFF5B6B7B);
+  static const textDim = Color(0xFF7A8896);
+  static const hint = Color(0xFF9AA7B4);
 
   // Role accents
   static const rose = Color(0xFFE11D48);
-  static const teacher = Color(0xFF059669);
-  static const student = Color(0xFF4F86F7);
+  static const teacher = Color(0xFF0F766E);
+  static const student = Color(0xFF2F6FDE);
   static const parent = Color(0xFFD97706);
 
   /// Soft tinted background for an accent color (badges, icon chips).
@@ -44,7 +45,7 @@ class AppColors {
       c.withValues(alpha: opacity);
 
   static const primaryGradient = LinearGradient(
-    colors: [primary, primaryEnd],
+    colors: [primary, Color(0xFF14877E)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -62,9 +63,9 @@ class AppShadows {
   AppShadows._();
   static final card = [
     BoxShadow(
-      color: const Color(0xFF1F3C88).withValues(alpha: 0.08),
-      blurRadius: 24,
-      offset: const Offset(0, 10),
+      color: const Color(0xFF28323C).withValues(alpha: 0.05),
+      blurRadius: 18,
+      offset: const Offset(0, 8),
     ),
   ];
   static final primary = [

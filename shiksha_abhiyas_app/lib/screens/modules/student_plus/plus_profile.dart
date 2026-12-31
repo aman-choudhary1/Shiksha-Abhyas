@@ -3,8 +3,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:shiksha_abhiyas_app/models/models.dart';
+import 'package:shiksha_abhiyas_app/screens/modules/dashboard/dashboard_screens.dart'
+    show HeroDecor;
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import 'achievements_screen.dart';
 import 'attender_screen.dart';
@@ -44,61 +48,15 @@ class PlusProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = session.selected;
     return ListView(
-      padding: kPagePadding,
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, kNavClearance),
       children: [
         if (child != null) ...[
+          FadeIn(child: _ProfileHero(child)),
+          const SizedBox(height: 22),
+          const _MoreTitle('Student'),
           FadeIn(
-            child: SoftCard(
-              padding: const EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  ChildAvatar(child.name, size: 68),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(child.name, style: AppText.h2),
-                        if (child.school.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            child.school,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.small,
-                          ),
-                        ],
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (child.classLabel.isNotEmpty)
-                              AppBadge(
-                                child.classLabel,
-                                icon: LucideIcons.graduationCap,
-                              ),
-                            if (child.rollNumber != null &&
-                                child.rollNumber!.isNotEmpty)
-                              AppBadge(
-                                'Roll ${child.rollNumber}',
-                                color: AppColors.textMuted,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        const SectionHeader('More'),
-        Column(
-          children: [
-            if (child != null) ...[
+            index: 1,
+            child: _Group([
               _Item(
                 LucideIcons.user,
                 'Personal info',
@@ -129,7 +87,22 @@ class PlusProfileView extends StatelessWidget {
                 'Phone, email and class teacher',
                 () => _push(context, SchoolContactScreen(childId: child.id)),
               ),
-            ],
+            ]),
+          ),
+          const SizedBox(height: 22),
+        ],
+        const _MoreTitle('Account'),
+        FadeIn(
+          index: 2,
+          child: _Group([
+            _Item(
+              LucideIcons.userRound,
+              user.name,
+              'Signed in as parent',
+              null,
+              color: AppColors.primary,
+              badge: 'Parent',
+            ),
             _Item(
               LucideIcons.userPlus,
               'Add child',
@@ -138,38 +111,227 @@ class PlusProfileView extends StatelessWidget {
                 if (await addChildFlow(context)) await session.load();
               },
             ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-          child: Row(
-            children: [
-              const Icon(
-                LucideIcons.userRound,
-                size: 16,
-                color: AppColors.textDim,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Signed in as ${user.name} · Student Plus',
-                  style: AppText.small,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        _Item(
-          LucideIcons.logOut,
-          'Sign out',
-          'See you again soon',
-          () => _signOut(context),
-          color: AppColors.rose,
+            _Item(
+              LucideIcons.logOut,
+              'Sign out',
+              'See you again soon',
+              () => _signOut(context),
+              color: AppColors.rose,
+            ),
+          ]),
         ),
       ],
+    );
+  }
+}
+
+/// Deep-teal student card: avatar, name, school, class and roll number.
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero(this.child);
+  final ChildInfo child;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String text, {IconData? icon}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0x26FFFFFF),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: const Color(0xFF7FE8D6)),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+    final roll = child.rollNumber;
+    final parts = child.name.trim().split(RegExp(r'\s+'));
+    final initials =
+        (parts.length > 1
+                ? '${parts.first[0]}${parts.last[0]}'
+                : parts.first.substring(0, parts.first.length.clamp(0, 2)))
+            .toUpperCase();
+
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: const Color(0xFF7FE8D6).withValues(alpha: 0.45),
+          width: 1.5,
+        ),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0F766E), Color(0xFF0B4A47)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDeep.withValues(alpha: 0.28),
+            blurRadius: 22,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: HeroDecor())),
+          LayoutBuilder(
+            builder: (context, box) {
+              final art =
+                  box.maxWidth >= 330 &&
+                  MediaQuery.textScalerOf(context).scale(10) < 12;
+              return Stack(
+                children: [
+                  if (art)
+                    const Positioned(
+                      right: 8,
+                      top: 10,
+                      child: Illustration(
+                        ArtKind.trophy,
+                        size: 96,
+                        onDark: true,
+                        blob: Color(0x1FFFFFFF),
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(18, 18, art ? 108 : 18, 18),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 62,
+                          height: 62,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            initials,
+                            style: const TextStyle(
+                              fontFamily: AppText.heading,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryDeep,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                child.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: AppText.heading,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  height: 1.2,
+                                ),
+                              ),
+                              if (child.school.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  child.school,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xCCFFFFFF),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 9),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (child.classLabel.isNotEmpty)
+                                    chip(
+                                      child.classLabel,
+                                      icon: LucideIcons.graduationCap,
+                                    ),
+                                  if (roll != null && roll.isNotEmpty)
+                                    chip('Roll $roll'),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoreTitle extends StatelessWidget {
+  const _MoreTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontFamily: AppText.heading,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: AppColors.ink,
+      ),
+    ),
+  );
+}
+
+/// Rows in one white card with thin dividers.
+class _Group extends StatelessWidget {
+  const _Group(this.rows);
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return WhiteCard(
+      radius: 22,
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 68,
+                endIndent: 14,
+                color: AppColors.border,
+              ),
+            rows[i],
+          ],
+        ],
+      ),
     );
   }
 }
@@ -181,40 +343,60 @@ class _Item extends StatelessWidget {
     this.subtitle,
     this.onTap, {
     this.color = AppColors.primary,
+    this.badge,
   });
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Color color;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
     final c = color == AppColors.primary ? plusAccent(title) : color;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: TintCard(
-        color: c,
-        onTap: onTap,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            IconBubble(icon, c, size: 42),
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, size: 20, color: c),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppText.h3.copyWith(fontSize: 15)),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.h3.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   Text(subtitle, style: AppText.small),
                 ],
               ),
             ),
-            const Icon(
-              LucideIcons.chevronRight,
-              size: 18,
-              color: AppColors.textDim,
-            ),
+            if (badge != null)
+              AppBadge(badge!, color: AppColors.primary)
+            else if (onTap != null)
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: AppColors.primaryDeep,
+              ),
           ],
         ),
       ),

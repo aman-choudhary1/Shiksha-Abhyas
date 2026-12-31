@@ -13,9 +13,9 @@ class ApiConfig {
     if (_override.isNotEmpty) return _override;
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return 'http://vskcg.in/shiksha-abhyas-api/$apiVersion';
+    // return 'http://vskcg.in/shiksha-abhyas-api/$apiVersion';
     // return 'https://vsk.cg.gov.in/abhyas-api/$apiVersion';
-    // return 'http://10.62.1.112:4000/$apiVersion';
+    return 'http://10.62.1.112:4000/$apiVersion';
     // return 'http://192.168.1.7:4000/$apiVersion';
     // return 'http://10.62.1.201/shiksha-abhyas-api/$apiVersion';
   }
@@ -55,6 +55,7 @@ class ApiConfig {
   /// A submitted attempt again: its questions, answers and explanations.
   static String attemptReview(String role, int id) =>
       "/$role/attempts/$id/review";
+
   /// The result card as a PDF file made by the server.
   static String attemptReportPdf(String role, int id) =>
       "/$role/attempts/$id/report.pdf";

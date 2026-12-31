@@ -1,6 +1,6 @@
 # shiksha_abhiyas_app/lib/core/api_config.dart
 
-- ApiConfig · class · L9-L100 — class ApiConfig
+- ApiConfig · class · L9-L101 — class ApiConfig
 - apiVersion · constant · L10-L10 — static const apiVersion = "/api";
 - _override · constant · L11-L11 — static const _override = String.fromEnvironment('API_BASE_URL');
 - showDemoLogin · constant · L25-L28 — static const showDemoLogin = bool.fromEnvironment(
@@ -18,30 +18,30 @@
 - practiceQuestions · method · L52-L52 — static String practiceQuestions(String role) => "/$role/practice/questions";
 - practiceCheck · method · L53-L53 — static String practiceCheck(String role) => "/$role/practice/check";
 - attemptReview · method · L56-L57 — static String attemptReview(String role, int id) =>
-- attemptReportPdf · method · L59-L60 — static String attemptReportPdf(String role, int id) =>
-- attemptSubmit · method · L61-L62 — static String attemptSubmit(String role, int id) =>
-- parentChildren · constant · L65-L65 — static const parentChildren = "/parent/children";
-- parentReport · method · L66-L66 — static String parentReport(int childId) => "/parent/children/$childId/report";
-- parentMaterials · constant · L67-L67 — static const parentMaterials = "/parent/materials";
-- parentMaterialDownload · method · L68-L69 — static String parentMaterialDownload(int id) =>
-- parentNotifications · constant · L70-L70 — static const parentNotifications = "/parent/notifications";
-- parentNoticeRead · method · L71-L71 — static String parentNoticeRead(int id) => "/parent/notifications/$id/read";
-- _plus · constant · L75-L75 — static const _plus = "/student-plus";
-- plusOverview · method · L76-L76 — static String plusOverview(int c) => "$_plus/children/$c/overview";
-- plusAttendance · method · L77-L78 — static String plusAttendance(int c, String month) =>
-- plusCalendar · method · L79-L79 — static String plusCalendar(String month) => "$_plus/calendar?month=$month";
-- plusDiary · method · L80-L81 — static String plusDiary(int c, String? category) =>
-- plusMarks · method · L82-L82 — static String plusMarks(int c) => "$_plus/children/$c/marks";
-- plusProfile · method · L83-L83 — static String plusProfile(int c) => "$_plus/children/$c/profile";
-- plusAchievements · method · L84-L84 — static String plusAchievements(int c) => "$_plus/children/$c/achievements";
-- plusPersons · method · L85-L85 — static String plusPersons(int c) => "$_plus/children/$c/authorized-persons";
-- plusLinkChild · constant · L86-L86 — static const plusLinkChild = "$_plus/children/link";
-- plusSyllabus · method · L87-L87 — static String plusSyllabus(int c) => "$_plus/children/$c/syllabus";
-- plusFeedback · method · L88-L88 — static String plusFeedback(int c) => "$_plus/children/$c/feedback";
-- plusActivities · method · L89-L89 — static String plusActivities(int c) => "$_plus/children/$c/co-curricular";
-- plusGallery · method · L90-L90 — static String plusGallery(int c) => "$_plus/children/$c/gallery";
-- plusRequests · method · L91-L92 — static String plusRequests(String? status) =>
-- plusRequest · method · L93-L93 — static String plusRequest(int id) => "$_plus/requests/$id";
-- plusRequestMessages · method · L94-L94 — static String plusRequestMessages(int id) => "$_plus/requests/$id/messages";
-- plusRequestClose · method · L95-L95 — static String plusRequestClose(int id) => "$_plus/requests/$id/close";
-- plusLeaves · constant · L96-L96 — static const plusLeaves = "$_plus/leaves";
+- attemptReportPdf · method · L60-L61 — static String attemptReportPdf(String role, int id) =>
+- attemptSubmit · method · L62-L63 — static String attemptSubmit(String role, int id) =>
+- parentChildren · constant · L66-L66 — static const parentChildren = "/parent/children";
+- parentReport · method · L67-L67 — static String parentReport(int childId) => "/parent/children/$childId/report";
+- parentMaterials · constant · L68-L68 — static const parentMaterials = "/parent/materials";
+- parentMaterialDownload · method · L69-L70 — static String parentMaterialDownload(int id) =>
+- parentNotifications · constant · L71-L71 — static const parentNotifications = "/parent/notifications";
+- parentNoticeRead · method · L72-L72 — static String parentNoticeRead(int id) => "/parent/notifications/$id/read";
+- _plus · constant · L76-L76 — static const _plus = "/student-plus";
+- plusOverview · method · L77-L77 — static String plusOverview(int c) => "$_plus/children/$c/overview";
+- plusAttendance · method · L78-L79 — static String plusAttendance(int c, String month) =>
+- plusCalendar · method · L80-L80 — static String plusCalendar(String month) => "$_plus/calendar?month=$month";
+- plusDiary · method · L81-L82 — static String plusDiary(int c, String? category) =>
+- plusMarks · method · L83-L83 — static String plusMarks(int c) => "$_plus/children/$c/marks";
+- plusProfile · method · L84-L84 — static String plusProfile(int c) => "$_plus/children/$c/profile";
+- plusAchievements · method · L85-L85 — static String plusAchievements(int c) => "$_plus/children/$c/achievements";
+- plusPersons · method · L86-L86 — static String plusPersons(int c) => "$_plus/children/$c/authorized-persons";
+- plusLinkChild · constant · L87-L87 — static const plusLinkChild = "$_plus/children/link";
+- plusSyllabus · method · L88-L88 — static String plusSyllabus(int c) => "$_plus/children/$c/syllabus";
+- plusFeedback · method · L89-L89 — static String plusFeedback(int c) => "$_plus/children/$c/feedback";
+- plusActivities · method · L90-L90 — static String plusActivities(int c) => "$_plus/children/$c/co-curricular";
+- plusGallery · method · L91-L91 — static String plusGallery(int c) => "$_plus/children/$c/gallery";
+- plusRequests · method · L92-L93 — static String plusRequests(String? status) =>
+- plusRequest · method · L94-L94 — static String plusRequest(int id) => "$_plus/requests/$id";
+- plusRequestMessages · method · L95-L95 — static String plusRequestMessages(int id) => "$_plus/requests/$id/messages";
+- plusRequestClose · method · L96-L96 — static String plusRequestClose(int id) => "$_plus/requests/$id/close";
+- plusLeaves · constant · L97-L97 — static const plusLeaves = "$_plus/leaves";

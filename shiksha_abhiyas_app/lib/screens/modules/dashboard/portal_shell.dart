@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,7 +9,7 @@ import '../../../widgets/motion.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
-import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 import 'package:shiksha_abhiyas_app/core/route.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/parent/parent_bloc/parent_bloc.dart';
 import 'package:shiksha_abhiyas_app/screens/modules/student/student_bloc/student_bloc.dart';
@@ -106,32 +107,29 @@ class _PortalShellState extends State<PortalShell> {
           _Tab(
             'Tests',
             LucideIcons.clipboardList,
-            isTeacher ? 'Available Tests' : 'Practice Tests',
-            isTeacher
-                ? 'Test your knowledge under timed conditions'
-                : 'Pick a test and start practising',
+            'Choose a Test',
+            'Practice',
             (u, go, profile) => TestListScreen(role: u.role),
           ),
           if (isTeacher)
             _Tab(
               'Practice',
               LucideIcons.bookOpenCheck,
+              'Practice Your Way',
               'Practice',
-              'No timer. Every answer is checked at once.',
               (u, go, profile) => PracticeScreen(role: u.role),
             ),
           _Tab(
             'Results',
             LucideIcons.trophy,
-            isTeacher ? 'My Performance' : 'My Results',
-            isTeacher
-                ? 'Review completed tests and track improvement'
-                : 'Track your progress over time',
+            'My Results',
+            'History',
             (u, go, profile) => ResultsScreen(role: u.role, goToTab: go),
           ),
         ];
       case UserRole.parent:
-      case UserRole.studentPlus: // Student Plus has its own shell (PlusShell)
+      case UserRole
+          .studentPlus: // Parent logins use PlusShell; kept as a fallback
         return [
           _Tab(
             'Home',
@@ -144,22 +142,22 @@ class _PortalShellState extends State<PortalShell> {
           _Tab(
             'Report',
             LucideIcons.chartNoAxesColumn,
-            "Child's Report",
-            'Academic practice, subject accuracy and exam preparation',
+            "Child's report",
+            'Parent',
             (u, go, profile) => const ChildReportScreen(),
           ),
           _Tab(
             'Materials',
             LucideIcons.bookOpen,
-            'Study Materials',
-            'Revision notes and guides',
+            'Study materials',
+            'Library',
             (u, go, profile) => const MaterialsScreen(),
           ),
           _Tab(
             'Notices',
             LucideIcons.bell,
             'Notices',
-            'School circulars and alerts',
+            'Updates',
             (u, go, profile) => const NotificationsScreen(),
           ),
         ];
@@ -189,34 +187,40 @@ class _PortalShellState extends State<PortalShell> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         extendBody: true,
-        body: Column(
+        body: Stack(
           children: [
-            if (!onHome)
-              _TabHeader(
-                title: tabs[_index].title,
-                subtitle: tabs[_index].subtitle,
-                user: user,
-                onProfile: _openProfile,
-              ),
-            Expanded(
-              child: TabSwitch(
-                index: _index,
-                child: IndexedStack(
-                  index: _index,
-                  children: [
-                    for (final (i, t) in tabs.indexed)
-                      // A hidden tab waits, so it animates when first opened.
-                      TickerMode(
-                        enabled: i == _index,
-                        child: t.builder(
-                          user,
-                          (i) => setState(() => _index = i),
-                          _openProfile,
-                        ),
-                      ),
-                  ],
+            const Positioned.fill(child: SoftBackdrop()),
+            Column(
+              children: [
+                if (!onHome)
+                  _TabHeader(
+                    icon: tabs[_index].icon,
+                    title: tabs[_index].title,
+                    subtitle: tabs[_index].subtitle,
+                    user: user,
+                    onProfile: _openProfile,
+                  ),
+                Expanded(
+                  child: TabSwitch(
+                    index: _index,
+                    child: IndexedStack(
+                      index: _index,
+                      children: [
+                        for (final (i, t) in tabs.indexed)
+                          // A hidden tab waits, so it animates when first opened.
+                          TickerMode(
+                            enabled: i == _index,
+                            child: t.builder(
+                              user,
+                              (i) => setState(() => _index = i),
+                              _openProfile,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -239,10 +243,12 @@ class _TabHeader extends StatelessWidget {
   const _TabHeader({
     required this.title,
     required this.subtitle,
+    required this.icon,
     required this.user,
     required this.onProfile,
   });
 
+  final IconData icon;
   final String title;
   final String subtitle;
   final AppUser user;
@@ -250,35 +256,17 @@ class _TabHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.paddingOf(context).top + 14,
-        16,
-        14,
-      ),
-      child: PageTitle(
-        title,
-        subtitle: subtitle,
-        trailing: GestureDetector(
-          onTap: onProfile,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.primaryGradient,
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: UserAvatar(user, size: 38),
-            ),
-          ),
-        ),
-      ),
+    return ScreenHeader(
+      eyebrow: subtitle,
+      icon: icon,
+      title: title,
+      blurb: switch (title) {
+        'Choose a Test' => 'Find and take a test to practise and improve.',
+        'Practice Your Way' =>
+          'Build concepts, fix mistakes and get better every day.',
+        _ => null,
+      },
+      trailing: [SquareAvatar(user.name, onTap: onProfile)],
     );
   }
 }

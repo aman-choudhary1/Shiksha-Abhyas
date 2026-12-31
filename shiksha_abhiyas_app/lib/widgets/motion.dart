@@ -154,7 +154,7 @@ class _ConfettiPainter extends CustomPainter {
   final double t;
 
   static const _colors = [
-    Color(0xFF4F86F7),
+    Color(0xFF0F766E),
     Color(0xFF10B981),
     Color(0xFFF59E0B),
     Color(0xFFEC4899),

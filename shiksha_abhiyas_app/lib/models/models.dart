@@ -4,8 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 
 /// Portals available in the mobile app (admin tools stay on the web).
-/// Student Plus is built but hidden for now. Set to true to offer it again.
-const showStudentPlus = false;
+/// Student Plus is shown on sanjana_dev. Set to false to hide it.
+const showStudentPlus = true;
 
 enum UserRole {
   teacher(
@@ -14,7 +14,7 @@ enum UserRole {
     'Take practice tests & track progress',
     AppColors.teacher,
     LucideIcons.bookOpen,
-    [Color(0xFF10B981), Color(0xFF14B8A6)],
+    [Color(0xFF0F766E), Color(0xFF14877E)],
   ),
   student(
     'Student',
@@ -22,7 +22,7 @@ enum UserRole {
     'Practice tests & check your scores',
     AppColors.student,
     LucideIcons.graduationCap,
-    [Color(0xFF4F86F7), Color(0xFF8FB8FF)],
+    [Color(0xFF2F6FDE), Color(0xFF4F86F0)],
   ),
   parent(
     'Parent',
@@ -30,7 +30,7 @@ enum UserRole {
     "Monitor your child's progress",
     AppColors.parent,
     LucideIcons.users,
-    [Color(0xFFF59E0B), Color(0xFFF97316)],
+    [Color(0xFFD97706), Color(0xFFE08A1E)],
   ),
 
   /// Separate login for guardians: attendance, diary, calendar, school chat.
@@ -65,8 +65,11 @@ enum UserRole {
     end: Alignment.bottomRight,
   );
 
-  /// Sign-in for these is not open yet (same as the web portal).
-  bool get comingSoon => this == student || this == parent;
+  /// Student and Parent sign-in show "Coming soon" only when the app is built
+  /// with --dart-define=SOON_ROLES=true (the production branch). In sanjana_dev
+  /// every login works.
+  static const _soonRoles = bool.fromEnvironment('SOON_ROLES');
+  bool get comingSoon => _soonRoles && (this == student || this == parent);
 
   String get soonHindi => this == student
       ? 'छात्र पोर्टल जल्द आ रहा है'

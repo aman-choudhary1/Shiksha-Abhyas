@@ -1,70 +1,70 @@
 # shiksha_abhiyas_app/lib/widgets/common_widgets.dart
 
-- kNavClearance · constant · L17-L17 — const kNavClearance = 124.0;
-- kPagePadding · constant · L18-L18 — const kPagePadding = EdgeInsets.fromLTRB(16, 16, 16, kNavClearance);
-- _months · constant · L22-L35 — const _months = [
-- formatDate · function · L37-L37 — String formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
-- formatShortDate · function · L38-L38 — String formatShortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
-- formatTaken · function · L39-L39 — String formatTaken(int sec) => '${sec ~/ 60}m ${sec % 60}s';
-- formatPct · function · L40-L41 — String formatPct(double v) =>
-- scoreColor · function · L42-L43 — Color scoreColor(double pct) =>
-- greeting · function · L45-L50 — String greeting()
-- SubjectStyle · class · L54-L62 — class SubjectStyle
-- subjectStyle · function · L64-L81 — SubjectStyle subjectStyle(String subject)
-- FadeIn · class · L86-L112 — class FadeIn extends StatelessWidget
-- build · method · L92-L111 — Widget build(BuildContext context)
-- CountUp · class · L115-L130 — class CountUp extends StatelessWidget
-- build · method · L122-L129 — Widget build(BuildContext context)
-- AppBadge · class · L134-L173 — class AppBadge extends StatelessWidget
-- build · method · L146-L172 — Widget build(BuildContext context)
-- MetaItem · class · L175-L203 — class MetaItem extends StatelessWidget
-- build · method · L187-L202 — Widget build(BuildContext context)
-- IconChip · class · L205-L229 — class IconChip extends StatelessWidget
-- build · method · L217-L228 — Widget build(BuildContext context)
-- AppCard · class · L232-L266 — class AppCard extends StatelessWidget
-- build · method · L246-L265 — Widget build(BuildContext context)
-- InkCard · class · L270-L326 — class InkCard extends StatelessWidget
-- build · method · L282-L325 — Widget build(BuildContext context)
-- SectionHeader · class · L328-L387 — class SectionHeader extends StatelessWidget
-- build · method · L342-L386 — Widget build(BuildContext context)
-- GradientButton · class · L389-L469 — class GradientButton extends StatelessWidget
-- build · method · L407-L468 — Widget build(BuildContext context)
-- ScoreBar · class · L471-L494 — class ScoreBar extends StatelessWidget
-- build · method · L478-L493 — Widget build(BuildContext context)
-- ScoreRing · class · L499-L571 — class ScoreRing extends StatelessWidget
-- build · method · L519-L524 — Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-- _ring · method · L526-L570 — Widget _ring(BuildContext context, double v)
-- TrendChart · class · L575-L714 — class TrendChart extends StatelessWidget
-- build · method · L591-L713 — Widget build(BuildContext context)
-- GreetingBar · class · L720-L793 — class GreetingBar extends StatelessWidget
-- build · method · L734-L792 — Widget build(BuildContext context)
-- NavItem · class · L797-L801 — class NavItem
-- FloatNavBar · class · L807-L899 — class FloatNavBar extends StatelessWidget
-- build · method · L825-L898 — Widget build(BuildContext context)
-- _NavButton · class · L901-L971 — class _NavButton extends StatelessWidget
-- build · method · L914-L970 — Widget build(BuildContext context)
-- EmptyState · class · L975-L1001 — class EmptyState extends StatelessWidget
-- build · method · L991-L1000 — Widget build(BuildContext context)
-- ErrorState · class · L1004-L1026 — class ErrorState extends StatelessWidget
-- build · method · L1016-L1025 — Widget build(BuildContext context)
-- _StateView · class · L1028-L1111 — class _StateView extends StatelessWidget
-- build · method · L1045-L1110 — Widget build(BuildContext context)
-- LoadingView · class · L1114-L1120 — class LoadingView extends StatefulWidget
-- createState · method · L1119-L1119 — State<LoadingView> createState() => _LoadingViewState();
-- _LoadingViewState · class · L1122-L1188 — class _LoadingViewState extends State<LoadingView>
-- didChangeDependencies · method · L1130-L1137 — void didChangeDependencies()
-- dispose · method · L1140-L1143 — void dispose()
-- build · method · L1146-L1187 — Widget build(BuildContext context)
-- showConfirm · function · L1193-L1255 — Future<bool> showConfirm(
-- TestCard · class · L1261-L1439 — class TestCard extends StatelessWidget
-- build · method · L1267-L1438 — Widget build(BuildContext context)
-- StatCard · class · L1443-L1520 — class StatCard extends StatelessWidget
-- build · method · L1465-L1519 — Widget build(BuildContext context)
-- _Counting · class · L1523-L1536 — class _Counting extends StatelessWidget
-- build · method · L1529-L1535 — Widget build(BuildContext context)
-- UserAvatar · class · L1540-L1567 — class UserAvatar extends StatelessWidget
-- build · method · L1546-L1566 — Widget build(BuildContext context)
-- FilterPill · class · L1570-L1613 — class FilterPill extends StatelessWidget
-- build · method · L1582-L1612 — Widget build(BuildContext context)
-- SearchField · class · L1616-L1643 — class SearchField extends StatelessWidget
-- build · method · L1622-L1642 — Widget build(BuildContext context)
+- kNavClearance · constant · L20-L20 — const kNavClearance = 124.0;
+- kPagePadding · constant · L21-L21 — const kPagePadding = EdgeInsets.fromLTRB(16, 16, 16, kNavClearance);
+- _months · constant · L25-L38 — const _months = [
+- formatDate · function · L40-L40 — String formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+- formatShortDate · function · L41-L41 — String formatShortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+- formatTaken · function · L42-L42 — String formatTaken(int sec) => '${sec ~/ 60}m ${sec % 60}s';
+- formatPct · function · L43-L44 — String formatPct(double v) =>
+- scoreColor · function · L45-L46 — Color scoreColor(double pct) =>
+- greeting · function · L48-L53 — String greeting()
+- SubjectStyle · class · L57-L65 — class SubjectStyle
+- subjectStyle · function · L67-L84 — SubjectStyle subjectStyle(String subject)
+- FadeIn · class · L89-L115 — class FadeIn extends StatelessWidget
+- build · method · L95-L114 — Widget build(BuildContext context)
+- CountUp · class · L118-L133 — class CountUp extends StatelessWidget
+- build · method · L125-L132 — Widget build(BuildContext context)
+- AppBadge · class · L137-L176 — class AppBadge extends StatelessWidget
+- build · method · L149-L175 — Widget build(BuildContext context)
+- MetaItem · class · L178-L206 — class MetaItem extends StatelessWidget
+- build · method · L190-L205 — Widget build(BuildContext context)
+- IconChip · class · L208-L232 — class IconChip extends StatelessWidget
+- build · method · L220-L231 — Widget build(BuildContext context)
+- AppCard · class · L235-L270 — class AppCard extends StatelessWidget
+- build · method · L249-L269 — Widget build(BuildContext context)
+- InkCard · class · L274-L319 — class InkCard extends StatelessWidget
+- build · method · L286-L318 — Widget build(BuildContext context)
+- SectionHeader · class · L321-L380 — class SectionHeader extends StatelessWidget
+- build · method · L335-L379 — Widget build(BuildContext context)
+- GradientButton · class · L382-L462 — class GradientButton extends StatelessWidget
+- build · method · L400-L461 — Widget build(BuildContext context)
+- ScoreBar · class · L464-L487 — class ScoreBar extends StatelessWidget
+- build · method · L471-L486 — Widget build(BuildContext context)
+- ScoreRing · class · L492-L564 — class ScoreRing extends StatelessWidget
+- build · method · L512-L517 — Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+- _ring · method · L519-L563 — Widget _ring(BuildContext context, double v)
+- TrendChart · class · L568-L707 — class TrendChart extends StatelessWidget
+- build · method · L584-L706 — Widget build(BuildContext context)
+- GreetingBar · class · L713-L796 — class GreetingBar extends StatelessWidget
+- build · method · L727-L795 — Widget build(BuildContext context)
+- NavItem · class · L800-L804 — class NavItem
+- FloatNavBar · class · L810-L889 — class FloatNavBar extends StatelessWidget
+- build · method · L828-L888 — Widget build(BuildContext context)
+- _NavButton · class · L891-L946 — class _NavButton extends StatelessWidget
+- build · method · L904-L945 — Widget build(BuildContext context)
+- EmptyState · class · L950-L979 — class EmptyState extends StatelessWidget
+- build · method · L968-L978 — Widget build(BuildContext context)
+- ErrorState · class · L982-L1004 — class ErrorState extends StatelessWidget
+- build · method · L994-L1003 — Widget build(BuildContext context)
+- _StateView · class · L1006-L1093 — class _StateView extends StatelessWidget
+- build · method · L1025-L1092 — Widget build(BuildContext context)
+- LoadingView · class · L1096-L1102 — class LoadingView extends StatefulWidget
+- createState · method · L1101-L1101 — State<LoadingView> createState() => _LoadingViewState();
+- _LoadingViewState · class · L1104-L1170 — class _LoadingViewState extends State<LoadingView>
+- didChangeDependencies · method · L1112-L1119 — void didChangeDependencies()
+- dispose · method · L1122-L1125 — void dispose()
+- build · method · L1128-L1169 — Widget build(BuildContext context)
+- showConfirm · function · L1175-L1237 — Future<bool> showConfirm(
+- TestCard · class · L1243-L1421 — class TestCard extends StatelessWidget
+- build · method · L1249-L1420 — Widget build(BuildContext context)
+- StatCard · class · L1425-L1502 — class StatCard extends StatelessWidget
+- build · method · L1447-L1501 — Widget build(BuildContext context)
+- _Counting · class · L1505-L1518 — class _Counting extends StatelessWidget
+- build · method · L1511-L1517 — Widget build(BuildContext context)
+- UserAvatar · class · L1522-L1549 — class UserAvatar extends StatelessWidget
+- build · method · L1528-L1548 — Widget build(BuildContext context)
+- FilterPill · class · L1552-L1589 — class FilterPill extends StatelessWidget
+- build · method · L1564-L1588 — Widget build(BuildContext context)
+- SearchField · class · L1592-L1619 — class SearchField extends StatelessWidget
+- build · method · L1598-L1618 — Widget build(BuildContext context)

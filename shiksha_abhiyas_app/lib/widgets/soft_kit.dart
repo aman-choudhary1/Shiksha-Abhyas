@@ -17,7 +17,7 @@ const plusBandGradient = LinearGradient(
 const plusHeaderGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFFD9E6FF), Color(0xFFE6EEFF), Color(0xFFFFEEE2)],
+  colors: [Color(0xFFE0F1EC), Color(0xFFF1F4EE), Color(0xFFF6F4EE)],
   stops: [0.0, 0.55, 1.0],
 );
 
@@ -25,12 +25,12 @@ const plusHeaderGradient = LinearGradient(
 const plusPageGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFFF1F5FF), Color(0xFFF8FAFE), Color(0xFFFBFCFF)],
+  colors: [Color(0xFFF6F4EE), Color(0xFFF6F4EE), Color(0xFFF6F4EE)],
   stops: [0.0, 0.35, 1.0],
 );
 
 /// The colour the page fades to at the bottom (the nav bar blends into it).
-const plusBg = Color(0xFFFBFCFF);
+const plusBg = Color(0xFFF6F4EE);
 
 /// Header band: the soft login gradient with faint rings, dark text on top.
 class PlusBand extends StatelessWidget {
@@ -140,23 +140,10 @@ class FrostCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.92),
-            Colors.white.withValues(alpha: 0.70),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppShadows.card,
       ),
       child: child,
     );
@@ -223,26 +210,10 @@ class GemIcon extends StatelessWidget {
         width: s,
         height: s,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(s * 0.31),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.lerp(color, Colors.white, 0.35)!,
-              color,
-              Color.lerp(color, const Color(0xFF1E1B4B), 0.22)!,
-            ],
-            stops: const [0.0, 0.6, 1.0],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.45),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(s * 0.32),
+          color: color.withValues(alpha: 0.12),
         ),
-        child: Icon(icon, size: s * 0.46, color: Colors.white),
+        child: Icon(icon, size: s * 0.46, color: color),
       ),
     );
   }
@@ -275,59 +246,14 @@ class GlowCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: shape,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white,
-              Colors.white,
-              Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white),
-            ],
-            stops: const [0.0, 0.5, 1.0],
-          ),
-          border: Border.all(
-            color: Color.alphaBlend(
-              color.withValues(alpha: 0.16),
-              AppColors.border,
-            ),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.12),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: Colors.white,
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.card,
         ),
         child: ClipRRect(
           borderRadius: shape,
           child: Stack(
             children: [
-              Positioned(
-                right: -48,
-                top: -56,
-                child: Container(
-                  width: 130,
-                  height: 130,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        color.withValues(alpha: 0.22),
-                        color.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (wave)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 26,
-                  child: CustomPaint(painter: _WavePainter(color)),
-                ),
               Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -344,60 +270,6 @@ class GlowCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _WavePainter extends CustomPainter {
-  const _WavePainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    Path wave(double base, double amp) {
-      final w = size.width;
-      final h = size.height;
-      return Path()
-        ..moveTo(0, h * base)
-        ..cubicTo(
-          w * 0.125,
-          h * (base - amp),
-          w * 0.25,
-          h * (base + amp),
-          w * 0.375,
-          h * base,
-        )
-        ..cubicTo(
-          w * 0.5,
-          h * (base - amp),
-          w * 0.625,
-          h * (base - amp),
-          w * 0.75,
-          h * base,
-        )
-        ..cubicTo(
-          w * 0.85,
-          h * (base + amp),
-          w * 0.92,
-          h * (base - amp),
-          w,
-          h * base,
-        )
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close();
-    }
-
-    canvas.drawPath(
-      wave(0.55, 0.35),
-      Paint()..color = color.withValues(alpha: 0.13),
-    );
-    canvas.drawPath(
-      wave(0.72, 0.3),
-      Paint()..color = color.withValues(alpha: 0.10),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavePainter old) => old.color != color;
 }
 
 /// Page title with a short gradient underline, as on the web portal.
@@ -420,17 +292,8 @@ class PageTitle extends StatelessWidget {
                 title,
                 style: AppText.h1.copyWith(fontSize: 28, height: 1.1),
               ),
-              const SizedBox(height: 6),
-              Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  gradient: AppColors.primaryGradient,
-                ),
-              ),
               if (subtitle != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   subtitle!,
                   style: AppText.bodyText.copyWith(fontSize: 13.5),
@@ -459,8 +322,8 @@ class GradientBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: Color.alphaBlend(
-          color.withValues(alpha: 0.13),
-          const Color(0xFFF1F5F9),
+          color.withValues(alpha: 0.14),
+          const Color(0xFFF1F0EA),
         ),
         borderRadius: BorderRadius.circular(99),
       ),
@@ -470,9 +333,7 @@ class GradientBar extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(99),
-            gradient: LinearGradient(
-              colors: [Color.lerp(color, Colors.white, 0.45)!, color],
-            ),
+            color: color,
           ),
         ),
       ),

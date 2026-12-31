@@ -1,33 +1,33 @@
 # shiksha_abhiyas_app/lib/screens/modules/auth/login_screen.dart
 
-- _roles · constant · L19-L19 — const _roles = [UserRole.teacher, UserRole.student, UserRole.parent];
-- _fieldBorder · constant · L21-L21 — const _fieldBorder = Color(0xFFD8E4F6);
-- _showDemo · constant · L25-L25 — const _showDemo = kDebugMode || bool.fromEnvironment('SHOW_DEMO');
-- LoginScreen · class · L30-L35 — class LoginScreen extends StatefulWidget
-- createState · method · L34-L34 — State<LoginScreen> createState() => _LoginScreenState();
-- _LoginScreenState · class · L37-L194 — class _LoginScreenState extends State<LoginScreen>
-- dispose · method · L46-L50 — void dispose()
-- _selectRole · method · L52-L64 — void _selectRole(UserRole role)
-- _fillDemo · method · L67-L74 — void _fillDemo()
-- _signUp · method · L78-L88 — Future<void> _signUp() async
-- _contactSchool · method · L91-L95 — void _contactSchool(String message)
-- _submit · method · L97-L115 — void _submit()
-- build · method · L118-L193 — Widget build(BuildContext context)
-- _Header · class · L198-L291 — class _Header extends StatelessWidget
-- build · method · L202-L290 — Widget build(BuildContext context)
-- _FeatureChip · class · L293-L332 — class _FeatureChip extends StatelessWidget
-- build · method · L299-L331 — Widget build(BuildContext context)
-- _RingsPainter · class · L335-L360 — class _RingsPainter extends CustomPainter
-- paint · method · L339-L356 — void paint(Canvas canvas, Size size)
-- shouldRepaint · method · L359-L359 — bool shouldRepaint(covariant CustomPainter old) => false;
-- _Sheet · class · L364-L649 — class _Sheet extends StatelessWidget
-- _decoration · method · L399-L420 — InputDecoration _decoration(
-- build · method · L423-L648 — Widget build(BuildContext context)
-- _SignUpCard · class · L654-L727 — class _SignUpCard extends StatelessWidget
-- build · method · L659-L726 — Widget build(BuildContext context)
-- _ComingSoon · class · L733-L833 — class _ComingSoon extends StatelessWidget
-- build · method · L739-L832 — Widget build(BuildContext context)
-- _RoleSelector · class · L837-L940 — class _RoleSelector extends StatelessWidget
-- build · method · L844-L939 — Widget build(BuildContext context)
-- _PlusEntry · class · L945-L1035 — class _PlusEntry extends StatelessWidget
-- build · method · L951-L1034 — Widget build(BuildContext context)
+- _roles · constant · L20-L20 — const _roles = [UserRole.teacher, UserRole.student, UserRole.parent];
+- _fieldBorder · constant · L22-L22 — const _fieldBorder = Color(0xFFE2E5E1);
+- _showDemo · constant · L26-L26 — const _showDemo = kDebugMode || bool.fromEnvironment('SHOW_DEMO');
+- LoginScreen · class · L31-L36 — class LoginScreen extends StatefulWidget
+- createState · method · L35-L35 — State<LoginScreen> createState() => _LoginScreenState();
+- _LoginScreenState · class · L38-L195 — class _LoginScreenState extends State<LoginScreen>
+- dispose · method · L47-L51 — void dispose()
+- _selectRole · method · L53-L65 — void _selectRole(UserRole role)
+- _fillDemo · method · L68-L75 — void _fillDemo()
+- _signUp · method · L79-L89 — Future<void> _signUp() async
+- _contactSchool · method · L92-L96 — void _contactSchool(String message)
+- _submit · method · L98-L116 — void _submit()
+- build · method · L119-L194 — Widget build(BuildContext context)
+- _Header · class · L199-L311 — class _Header extends StatelessWidget
+- build · method · L203-L310 — Widget build(BuildContext context)
+- _FeatureChip · class · L313-L352 — class _FeatureChip extends StatelessWidget
+- build · method · L319-L351 — Widget build(BuildContext context)
+- _RingsPainter · class · L355-L380 — class _RingsPainter extends CustomPainter
+- paint · method · L359-L376 — void paint(Canvas canvas, Size size)
+- shouldRepaint · method · L379-L379 — bool shouldRepaint(covariant CustomPainter old) => false;
+- _Sheet · class · L384-L672 — class _Sheet extends StatelessWidget
+- _decoration · method · L419-L440 — InputDecoration _decoration(
+- build · method · L443-L671 — Widget build(BuildContext context)
+- _SignUpCard · class · L677-L750 — class _SignUpCard extends StatelessWidget
+- build · method · L682-L749 — Widget build(BuildContext context)
+- _ComingSoon · class · L756-L856 — class _ComingSoon extends StatelessWidget
+- build · method · L762-L855 — Widget build(BuildContext context)
+- _RoleSelector · class · L860-L963 — class _RoleSelector extends StatelessWidget
+- build · method · L867-L962 — Widget build(BuildContext context)
+- _PlusEntry · class · L968-L1058 — class _PlusEntry extends StatelessWidget
+- build · method · L974-L1057 — Widget build(BuildContext context)

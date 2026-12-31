@@ -9,6 +9,7 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/services/mock_data.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/illustrations.dart';
 import 'package:shiksha_abhiyas_app/widgets/motion.dart';
 import 'package:shiksha_abhiyas_app/widgets/soft_kit.dart';
 
@@ -18,7 +19,7 @@ import 'register_screen.dart';
 /// Roles shown in the selector, in display order.
 const _roles = [UserRole.teacher, UserRole.student, UserRole.parent];
 
-const _fieldBorder = Color(0xFFD8E4F6);
+const _fieldBorder = Color(0xFFE2E5E1);
 
 /// Demo auto-fill shows in debug builds, or in a release build made with
 /// `--dart-define=SHOW_DEMO=true`.
@@ -28,7 +29,10 @@ const _showDemo = kDebugMode || bool.fromEnvironment('SHOW_DEMO');
 /// portal selector and the form. Loading and server errors come from
 /// [LoginBloc]; on success we open home.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.role});
+
+  /// The role picked on the role screen; the sign-in is then fixed to it.
+  final UserRole? role;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -37,7 +41,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
-  UserRole _role = UserRole.teacher;
+  late UserRole _role = widget.role ?? UserRole.teacher;
   bool _showPassword = false;
   bool _remember = true;
   String? _fieldError; // "enter both fields" (checked before any request)
@@ -119,11 +123,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFE7F0FE),
+        backgroundColor: AppColors.bg,
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFFE3EDFF), Color(0xFFE6F3FD), Color(0xFFFFF3EA)],
+              colors: [Color(0xFFE3F2EE), Color(0xFFF1F4EE), Color(0xFFF6F4EE)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -164,6 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ? auth.errorMessage
                                         : null),
                                 onRole: _selectRole,
+                                fixedRole: widget.role != null,
                                 onTogglePassword: () => setState(
                                   () => _showPassword = !_showPassword,
                                 ),
@@ -217,21 +222,26 @@ class _Header extends StatelessWidget {
               Container(
                 width: 46,
                 height: 46,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.35),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 14,
                       offset: const Offset(0, 5),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  LucideIcons.graduationCap,
-                  color: Colors.white,
-                  size: 24,
+                child: const Text(
+                  'SA',
+                  style: TextStyle(
+                    fontFamily: AppText.heading,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -258,18 +268,32 @@ class _Header extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Text(
-            'Practice today.',
-            style: headline.copyWith(color: AppColors.ink),
-          ),
-          ShaderMask(
-            shaderCallback: (r) => const LinearGradient(
-              colors: [AppColors.primary, AppColors.primaryEnd],
-            ).createShader(r),
-            child: Text(
-              'Excel tomorrow.',
-              style: headline.copyWith(color: Colors.white),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Practice today.',
+                      style: headline.copyWith(color: AppColors.ink),
+                    ),
+                    ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(
+                        colors: [AppColors.primary, AppColors.primaryEnd],
+                      ).createShader(r),
+                      child: Text(
+                        'Excel tomorrow.',
+                        style: headline.copyWith(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (MediaQuery.sizeOf(context).height >= 700)
+                const Illustration(ArtKind.cap, size: 128),
+            ],
           ),
           // On shorter phones the chips make way for the sign-up card.
           if (MediaQuery.sizeOf(context).height >= 820) ...[
@@ -371,6 +395,7 @@ class _Sheet extends StatelessWidget {
     required this.loading,
     required this.error,
     required this.onRole,
+    this.fixedRole = false,
     required this.onTogglePassword,
     required this.onRemember,
     required this.onForgot,
@@ -387,6 +412,9 @@ class _Sheet extends StatelessWidget {
   final bool loading;
   final String? error;
   final ValueChanged<UserRole> onRole;
+
+  /// Role chosen on the previous screen: no selector, just a way back.
+  final bool fixedRole;
   final VoidCallback onTogglePassword;
   final ValueChanged<bool> onRemember;
   final VoidCallback onForgot;
@@ -456,16 +484,17 @@ class _Sheet extends StatelessWidget {
           const SizedBox(height: 16),
           const Text('Welcome Back!', style: AppText.h1),
           const SizedBox(height: 2),
-          const Text('Teachers can sign in now.', style: AppText.bodyText),
+          Text(
+            fixedRole
+                ? 'Sign in to continue.'
+                : 'Choose your portal and sign in.',
+            style: AppText.bodyText,
+          ),
           const SizedBox(height: 16),
-          _RoleSelector(selected: role, onChanged: onRole),
-          if (showStudentPlus) ...[
-            const SizedBox(height: 10),
-            _PlusEntry(
-              selected: role == UserRole.studentPlus,
-              onTap: () => onRole(UserRole.studentPlus),
-            ),
-          ],
+          if (fixedRole)
+            _RoleChip(role: role)
+          else
+            _RoleSelector(selected: role, onChanged: onRole),
           const SizedBox(height: 16),
           if (role.comingSoon)
             FadeIn(
@@ -832,6 +861,43 @@ class _ComingSoon extends StatelessWidget {
   }
 }
 
+/// The role this sign-in is for, with a way back to the role screen.
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.role});
+  final UserRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: AppColors.tealTint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(role.icon, size: 20, color: AppColors.primaryDeep),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Signing in as ${role.label}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: AppColors.primaryDeep,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: const Text('Change'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Sliding role selector ─────────────────────────────────────────────────
 
 class _RoleSelector extends StatelessWidget {
@@ -851,7 +917,7 @@ class _RoleSelector extends StatelessWidget {
       height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF2FE),
+        color: AppColors.tint(AppColors.primary, 0.1),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Stack(
@@ -934,101 +1000,6 @@ class _RoleSelector extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Student Plus entry ─────────────────────────────────────────────────────
-
-/// A separate sign-in for guardians, shown under the role selector.
-class _PlusEntry extends StatelessWidget {
-  const _PlusEntry({required this.selected, required this.onTap});
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Student Plus portal',
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: selected ? AppColors.primaryGradient : null,
-            color: selected ? null : AppColors.tint(AppColors.primary, 0.07),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? Colors.transparent : AppColors.border,
-            ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? Colors.white.withValues(alpha: 0.25)
-                      : AppColors.tint(AppColors.primary, 0.14),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  LucideIcons.sparkles,
-                  size: 18,
-                  color: selected ? Colors.white : AppColors.primaryDeep,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Student Plus',
-                      style: TextStyle(
-                        fontFamily: AppText.heading,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: selected ? Colors.white : AppColors.ink,
-                      ),
-                    ),
-                    Text(
-                      'Attendance, diary, calendar & school chat',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: selected
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : AppColors.textDim,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                selected ? LucideIcons.circleCheck : LucideIcons.chevronRight,
-                size: 20,
-                color: selected ? Colors.white : AppColors.textDim,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 import '../parent/parent_bloc/parent_bloc.dart';
 import '../parent/parent_data.dart';
@@ -35,9 +36,9 @@ class NotificationsScreen extends StatelessWidget {
                 )
               : ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, kNavClearance),
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, kNavClearance),
                   itemCount: notices.length + (unread > 0 ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
                     if (unread > 0 && i == 0) {
                       return Text(
@@ -79,112 +80,82 @@ class _NoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = notice.isImportant ? AppColors.rose : AppColors.primary;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: unread ? AppColors.tint(color, 0.35) : AppColors.border,
-        ),
-        boxShadow: AppShadows.card,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WhiteCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: notice.isImportant
+                  ? const Color(0xFFFDE4E7)
+                  : AppColors.tealTint,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              notice.isImportant ? LucideIcons.bellRing : LucideIcons.bell,
+              size: 18,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Accent strip: red for important, indigo otherwise.
-                Container(
-                  width: 4,
-                  color: unread || notice.isImportant
-                      ? color
-                      : AppColors.border,
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        IconChip(
-                          notice.isImportant
-                              ? LucideIcons.bellRing
-                              : LucideIcons.bell,
-                          color: color,
-                          size: 40,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      notice.title,
-                                      style: AppText.h3.copyWith(
-                                        fontSize: 15,
-                                        fontWeight: unread
-                                            ? FontWeight.w700
-                                            : FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  if (unread)
-                                    Container(
-                                      width: 9,
-                                      height: 9,
-                                      margin: const EdgeInsets.only(left: 8),
-                                      decoration: BoxDecoration(
-                                        color: color,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                notice.body,
-                                style: AppText.bodyText.copyWith(fontSize: 13),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  if (notice.isImportant) ...[
-                                    const AppBadge(
-                                      'Important',
-                                      color: AppColors.rose,
-                                    ),
-                                    const SizedBox(width: 8),
-                                  ],
-                                  const Icon(
-                                    LucideIcons.calendar,
-                                    size: 13,
-                                    color: AppColors.textDim,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    formatDate(notice.createdAt),
-                                    style: AppText.small,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                Text(
+                  notice.title,
+                  style: const TextStyle(
+                    fontFamily: AppText.heading,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
                   ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  notice.body,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    if (notice.isImportant) ...[
+                      const MiniTag('Important', color: AppColors.rose),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      formatDate(notice.createdAt),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDim,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
+          if (unread)
+            Container(
+              width: 9,
+              height: 9,
+              margin: const EdgeInsets.only(left: 8, top: 4),
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
       ),
     );
   }

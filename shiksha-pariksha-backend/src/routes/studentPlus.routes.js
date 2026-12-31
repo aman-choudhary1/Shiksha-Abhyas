@@ -5,14 +5,14 @@ const ApiResponse = require('../utils/apiResponse');
 const db          = require('../config/db');
 
 /**
- * Student Plus portal API (role: student_plus).
+ * Student Plus portal API (roles: parent, student_plus).
  *
  * Children come from the existing parent_student_links table, so the existing
  * /api/parent/* endpoints (report, materials, notices) work for this role too.
  * Dates are returned as plain 'YYYY-MM-DD' strings.
  */
 const router = express.Router();
-router.use(authenticate, authorize('student_plus'));
+router.use(authenticate, authorize('parent', 'student_plus'));
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
 

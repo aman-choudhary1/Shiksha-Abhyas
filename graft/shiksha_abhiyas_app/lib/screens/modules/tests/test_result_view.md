@@ -1,20 +1,24 @@
 # shiksha_abhiyas_app/lib/screens/modules/tests/test_result_view.dart
 
-- TestResultView · class · L20-L40 — class TestResultView extends StatefulWidget
-- createState · method · L39-L39 — State<TestResultView> createState() => _TestResultViewState();
-- _TestResultViewState · class · L42-L422 — class _TestResultViewState extends State<TestResultView>
-- _matches · method · L53-L58 — bool _matches(ReviewItem r, _Show s) => switch (s)
-- _inSubject · method · L60-L60 — bool _inSubject(ReviewItem r) => _subject == null || r.subject == _subject;
-- _count · method · L62-L63 — int _count(_Show s) =>
-- _pdf · method · L76-L94 — Future<void> _pdf() async
-- _report · method · L96-L104 — Future<void> _report(ReviewItem item) async
-- _verdict · method · L107-L121 — (String, String) _verdict(int pct)
-- build · method · L124-L421 — Widget build(BuildContext context)
-- _SubjectResult · class · L425-L463 — class _SubjectResult extends StatelessWidget
-- build · method · L430-L462 — Widget build(BuildContext context)
-- _Stat · class · L465-L499 — class _Stat extends StatelessWidget
-- build · method · L473-L498 — Widget build(BuildContext context)
-- _ReviewCard · class · L503-L644 — class _ReviewCard extends StatelessWidget
-- build · method · L519-L643 — Widget build(BuildContext context)
-- _ReviewOption · class · L646-L736 — class _ReviewOption extends StatelessWidget
-- build · method · L660-L735 — Widget build(BuildContext context)
+- TestResultView · class · L22-L42 — class TestResultView extends StatefulWidget
+- createState · method · L41-L41 — State<TestResultView> createState() => _TestResultViewState();
+- _TestResultViewState · class · L44-L442 — class _TestResultViewState extends State<TestResultView>
+- _matches · method · L56-L61 — bool _matches(ReviewItem r, _Show s) => switch (s)
+- _inSubject · method · L63-L63 — bool _inSubject(ReviewItem r) => _subject == null || r.subject == _subject;
+- _count · method · L65-L66 — int _count(_Show s) =>
+- _pdf · method · L79-L97 — Future<void> _pdf() async
+- _report · method · L99-L107 — Future<void> _report(ReviewItem item) async
+- _verdict · method · L110-L124 — (String, String) _verdict(int pct)
+- build · method · L127-L441 — Widget build(BuildContext context)
+- _SubjectResult · class · L445-L507 — class _SubjectResult extends StatelessWidget
+- build · method · L450-L506 — Widget build(BuildContext context)
+- _Stat · class · L509-L550 — class _Stat extends StatelessWidget
+- build · method · L516-L549 — Widget build(BuildContext context)
+- _Pair · class · L552-L583 — class _Pair extends StatelessWidget
+- build · method · L558-L582 — Widget build(BuildContext context)
+- _Link · class · L585-L611 — class _Link extends StatelessWidget
+- build · method · L591-L610 — Widget build(BuildContext context)
+- _ReviewCard · class · L615-L775 — class _ReviewCard extends StatelessWidget
+- build · method · L631-L774 — Widget build(BuildContext context)
+- _ReviewOption · class · L777-L852 — class _ReviewOption extends StatelessWidget
+- build · method · L791-L851 — Widget build(BuildContext context)

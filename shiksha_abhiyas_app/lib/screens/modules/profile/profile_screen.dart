@@ -6,6 +6,7 @@ import 'package:shiksha_abhiyas_app/models/models.dart';
 import 'package:shiksha_abhiyas_app/services/mock_data.dart';
 import 'package:shiksha_abhiyas_app/theme/app_theme.dart';
 import 'package:shiksha_abhiyas_app/widgets/common_widgets.dart';
+import 'package:shiksha_abhiyas_app/widgets/teal_kit.dart';
 
 /// Account page: who is signed in, their details, and sign out.
 class ProfileScreen extends StatelessWidget {
@@ -55,247 +56,163 @@ class ProfileScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _Header(user: user),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SectionHeader('Your details'),
-                  AppCard(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 6,
-                      horizontal: 16,
-                    ),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < details.length; i++) ...[
-                          if (i > 0) const Divider(height: 1),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Row(
-                              children: [
-                                IconChip(
-                                  _icon(details[i].key),
-                                  color: AppColors.primary,
-                                  size: 38,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        details[i].key,
-                                        style: AppText.small,
-                                      ),
-                                      const SizedBox(height: 1),
-                                      Text(
-                                        details[i].value,
-                                        style: AppText.h3.copyWith(
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  const SectionHeader('About'),
-                  AppCard(
-                    child: Row(
-                      children: [
-                        const IconChip(
-                          LucideIcons.graduationCap,
-                          color: AppColors.primary,
-                          size: 38,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Shiksha Abhyas',
-                                style: AppText.h3.copyWith(fontSize: 15),
-                              ),
-                              const Text(
-                                'Version 1.0.0 · VSK Education Initiative',
-                                style: AppText.small,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 26),
-                  OutlinedButton.icon(
-                    onPressed: () => _confirmSignOut(context),
-                    icon: const Icon(
-                      LucideIcons.logOut,
-                      size: 18,
-                      color: AppColors.rose,
-                    ),
-                    label: const Text(
-                      'Sign out',
-                      style: TextStyle(color: AppColors.rose),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(
-                        color: AppColors.rose.withValues(alpha: 0.35),
-                      ),
-                      backgroundColor: AppColors.rose.withValues(alpha: 0.05),
-                    ),
-                  ),
-                ],
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SoftIconButton(
+                  LucideIcons.chevronLeft,
+                  tooltip: 'Back',
+                  onTap: () => Navigator.of(context).pop(),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.user});
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        // Light lavender -> blush -> peach, like the splash.
-        gradient: LinearGradient(
-          colors: [Color(0xFFE3EDFF), Color(0xFFE4F4FF), Color(0xFFFFF2E5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -60,
-            top: -70,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.primary.withValues(alpha: 0.22),
-                    Colors.transparent,
+              const SizedBox(height: 10),
+              Center(child: SquareAvatar(user.name, size: 86)),
+              const SizedBox(height: 14),
+              Text(
+                user.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppText.heading,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.tealTint,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${user.role.label} · ${user.role.hindi}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDeep,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              const SectionHeader('Your details'),
+              WhiteCard(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 4,
+                  horizontal: 16,
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < details.length; i++)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          border: i == details.length - 1
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: AppColors.border),
+                                ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _icon(details[i].key),
+                              size: 18,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 14),
+                            Text(
+                              details[i].key,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                details[i].value,
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.of(context).padding.top + 10,
-              16,
-              28,
-            ),
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton.filled(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.85),
+              const SizedBox(height: 14),
+              WhiteCard(
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.info,
+                      size: 18,
+                      color: AppColors.textMuted,
                     ),
-                    icon: const Icon(
-                      LucideIcons.arrowLeft,
-                      size: 20,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.primaryGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.35),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Shiksha Abhyas',
+                            style: AppText.h3.copyWith(fontSize: 14.5),
+                          ),
+                          const Text(
+                            'Version 1.0.0 · VSK Education Initiative',
+                            style: AppText.small,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
                     ),
-                    child: UserAvatar(user, size: 84),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  user.name,
-                  style: const TextStyle(
-                    fontFamily: AppText.heading,
-                    fontSize: 25,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
+              ),
+              const SizedBox(height: 18),
+              GestureDetector(
+                onTap: () => _confirmSignOut(context),
+                child: Container(
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: AppColors.border),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        user.role.icon,
-                        size: 14,
-                        color: AppColors.primaryDeep,
-                      ),
-                      const SizedBox(width: 6),
+                      Icon(LucideIcons.logOut, size: 18, color: AppColors.rose),
+                      SizedBox(width: 8),
                       Text(
-                        '${user.role.label} · ${user.role.hindi}',
-                        style: const TextStyle(
-                          fontFamily: AppText.heading,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryDeep,
+                        'Sign out',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                          color: AppColors.rose,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

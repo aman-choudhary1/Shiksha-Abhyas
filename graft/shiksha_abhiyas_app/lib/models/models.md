@@ -1,21 +1,22 @@
 # shiksha_abhiyas_app/lib/models/models.dart
 
-- showStudentPlus · constant · L8-L8 — const showStudentPlus = false;
-- PracticeTest · class · L95-L149 — class PracticeTest
-- TestResult · class · L152-L221 — class TestResult
-- scoreTotal · function · L225-L226 — int scoreTotal(int totalMarks, String? skippedSubject, int? countedMarks) =>
-- fairScoreNote · function · L229-L233 — String? fairScoreNote(String? skippedSubject, int outOf, double wholePaper) =>
-- cleanText · function · L238-L242 — String? cleanText(Object? v)
-- languageLines · function · L249-L260 — List<String> languageLines(String en, String? hi, QuestionLang lang)
-- Question · class · L263-L300 — class Question
-- lines · method · L282-L282 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
-- QuestionOption · class · L302-L309 — class QuestionOption
-- lines · method · L308-L308 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
-- _num · function · L312-L312 — double _num(Object? v) => double.tryParse('$v') ?? 0;
-- StudyMaterial · class · L315-L347 — class StudyMaterial
-- AppNotice · class · L350-L384 — class AppNotice
-- markedRead · method · L376-L383 — AppNotice markedRead() => AppNotice(
-- ChildInfo · class · L387-L420 — class ChildInfo
-- ChildReport · class · L423-L472 — class ChildReport
-- SubjectStat · class · L474-L480 — class SubjectStat
-- AppUser · class · L483-L488 — class AppUser
+- showStudentPlus · constant · L8-L8 — const showStudentPlus = true;
+- _soonRoles · constant · L71-L71 — static const _soonRoles = bool.fromEnvironment('SOON_ROLES');
+- PracticeTest · class · L98-L152 — class PracticeTest
+- TestResult · class · L155-L224 — class TestResult
+- scoreTotal · function · L228-L229 — int scoreTotal(int totalMarks, String? skippedSubject, int? countedMarks) =>
+- fairScoreNote · function · L232-L236 — String? fairScoreNote(String? skippedSubject, int outOf, double wholePaper) =>
+- cleanText · function · L241-L245 — String? cleanText(Object? v)
+- languageLines · function · L252-L263 — List<String> languageLines(String en, String? hi, QuestionLang lang)
+- Question · class · L266-L303 — class Question
+- lines · method · L285-L285 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
+- QuestionOption · class · L305-L312 — class QuestionOption
+- lines · method · L311-L311 — List<String> lines(QuestionLang lang) => languageLines(textEn, textHi, lang);
+- _num · function · L315-L315 — double _num(Object? v) => double.tryParse('$v') ?? 0;
+- StudyMaterial · class · L318-L350 — class StudyMaterial
+- AppNotice · class · L353-L387 — class AppNotice
+- markedRead · method · L379-L386 — AppNotice markedRead() => AppNotice(
+- ChildInfo · class · L390-L423 — class ChildInfo
+- ChildReport · class · L426-L475 — class ChildReport
+- SubjectStat · class · L477-L483 — class SubjectStat
+- AppUser · class · L486-L491 — class AppUser

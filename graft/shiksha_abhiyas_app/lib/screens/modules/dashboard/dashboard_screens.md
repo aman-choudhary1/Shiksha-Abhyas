@@ -1,23 +1,24 @@
 # shiksha_abhiyas_app/lib/screens/modules/dashboard/dashboard_screens.dart
 
-- _average · function · L15-L17 — double _average(List<TestResult> r) => r.isEmpty
-- _best · function · L19-L20 — double _best(List<TestResult> r) =>
-- TestTakerDashboard · class · L22-L195 — class TestTakerDashboard extends StatelessWidget
-- build · method · L35-L43 — Widget build(BuildContext context)
-- _content · method · L45-L194 — Widget _content(
-- _weekdays · constant · L197-L205 — const _weekdays = [
-- _monthsFull · constant · L206-L219 — const _monthsFull = [
-- _Hero · class · L223-L349 — class _Hero extends StatelessWidget
-- build · method · L236-L348 — Widget build(BuildContext context)
-- _DotsPainter · class · L352-L368 — class _DotsPainter extends CustomPainter
-- paint · method · L357-L364 — void paint(Canvas canvas, Size size)
-- shouldRepaint · method · L367-L367 — bool shouldRepaint(covariant _DotsPainter old) => old.color != color;
-- _ContinueCard · class · L370-L411 — class _ContinueCard extends StatelessWidget
-- build · method · L375-L410 — Widget build(BuildContext context)
-- ParentDashboard · class · L415-L698 — class ParentDashboard extends StatelessWidget
-- build · method · L428-L442 — Widget build(BuildContext context)
-- _content · method · L444-L697 — Widget _content(
-- _QuickTile · class · L701-L755 — class _QuickTile extends StatelessWidget
-- build · method · L710-L754 — Widget build(BuildContext context)
-- _RecentRow · class · L757-L807 — class _RecentRow extends StatelessWidget
-- build · method · L762-L806 — Widget build(BuildContext context)
+- _average · function · L16-L18 — double _average(List<TestResult> r) => r.isEmpty
+- _best · function · L20-L21 — double _best(List<TestResult> r) =>
+- TestTakerDashboard · class · L23-L333 — class TestTakerDashboard extends StatelessWidget
+- build · method · L36-L44 — Widget build(BuildContext context)
+- _content · method · L46-L332 — Widget _content(
+- _SecRow · class · L335-L380 — class _SecRow extends StatelessWidget
+- build · method · L343-L379 — Widget build(BuildContext context)
+- _Hero · class · L383-L607 — class _Hero extends StatelessWidget
+- build · method · L398-L475 — Widget build(BuildContext context)
+- _heroText · method · L477-L606 — Widget _heroText(PracticeTest? t, bool resuming)
+- _HeroMeta · class · L609-L632 — class _HeroMeta extends StatelessWidget
+- build · method · L615-L631 — Widget build(BuildContext context)
+- _ProgressChart · class · L635-L786 — class _ProgressChart extends StatelessWidget
+- build · method · L640-L785 — Widget build(BuildContext context)
+- ParentDashboard · class · L790-L1071 — class ParentDashboard extends StatelessWidget
+- build · method · L803-L817 — Widget build(BuildContext context)
+- _content · method · L819-L1070 — Widget _content(
+- _QuickTile · class · L1074-L1128 — class _QuickTile extends StatelessWidget
+- build · method · L1083-L1127 — Widget build(BuildContext context)
+- _RecentRow · class · L1130-L1180 — class _RecentRow extends StatelessWidget
+- build · method · L1135-L1179 — Widget build(BuildContext context)
+- _tier · function · L1182-L1184 — Color _tier(double pct) => pct >= 75
