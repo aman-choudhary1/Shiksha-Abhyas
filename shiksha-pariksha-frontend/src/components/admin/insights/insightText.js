@@ -30,8 +30,8 @@ export function keyPoints(d) {
   const g = Object.fromEntries(d.groups.map((x) => [x.key, x]));
   const out = [];
   out.push({
-    title: `${share(p.learners, p.registered)}% of accounts did a test or practice`,
-    text: `${fmt(p.learners)} of ${fmt(p.registered)} accounts. ${fmt(p.testers)} submitted a test, ${fmt(p.practisers)} practised, and ${fmt(g.both.people)} did both.`,
+    title: `${share(p.learners, p.registered)}% of accounts started a test or practice`,
+    text: `${fmt(p.learners)} of ${fmt(p.registered)} accounts. ${fmt(p.testers)} submitted a test, ${fmt(p.practisers)} practised, ${fmt(g.both.people)} did both, and ${fmt(g.started_only.people)} only started a test.`,
   });
   if (t.unfinished > 0) {
     const half = t.progress.over_half + t.progress.every;
@@ -78,7 +78,7 @@ export function keyPoints(d) {
   if (p.learners > 0 && d.filters.days > 1) {
     out.push({
       title: `${share(p.returned, p.learners)}% came back on another day`,
-      text: `${fmt(p.returned)} of the ${fmt(p.learners)} people who did a test or practice were active on two or more days.`,
+      text: `${fmt(p.returned)} of the ${fmt(p.learners)} people who started a test or practice were active on two or more days.`,
     });
   }
   return out;

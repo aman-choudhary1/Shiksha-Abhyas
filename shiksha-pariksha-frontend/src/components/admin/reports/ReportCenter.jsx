@@ -266,7 +266,7 @@ function ProjectContents({ d, reports }) {
   return (
     <div className="rc-project">
       <dl>
-        {[['Accounts', p.registered], ['Did a test or practice', p.learners], ['Submitted a test', p.testers], ['Practised', p.practisers], ['Tests submitted', t.submitted], ['Questions answered', q.total]].map(([k, v]) => (
+        {[['Accounts', p.registered], ['Started a test or practice', p.learners], ['Submitted a test', p.testers], ['Practised', p.practisers], ['Tests submitted', t.submitted], ['Questions answered', q.total]].map(([k, v]) => (
           <div key={k}><dt>{k}</dt><dd>{fmt(v)}</dd></div>
         ))}
       </dl>

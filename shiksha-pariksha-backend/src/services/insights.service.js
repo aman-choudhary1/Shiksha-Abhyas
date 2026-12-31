@@ -110,6 +110,8 @@ const PEOPLE = `ppl AS MATERIALIZED (
     ) d ON d.user_id = lu.id
 )`;
 
+// Did anything at all: started a test (submitted or not) or answered a practice question
+const ACTIVE = '(started > 0 OR practice_q > 0)';
 const GROUPS = ['test_only', 'both', 'practice_only', 'started_only', 'signed_in_only', 'never_signed_in'];
 
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
@@ -180,6 +182,7 @@ class InsightsService {
         ),
         ev AS (
           SELECT date_trunc('${unit}', t) AS t, user_id, 1 AS test, 0 AS practice, answered AS test_q, 0::bigint AS practice_q FROM att WHERE done
+          UNION ALL SELECT date_trunc('${unit}', t), user_id, 0, 0, 0, 0 FROM att WHERE NOT done
           UNION ALL SELECT date_trunc('${unit}', t), user_id, 0, 1, 0, n FROM pr
         ),
         evs AS (
@@ -202,15 +205,15 @@ class InsightsService {
                     SUM(started) AS started, SUM(submitted) AS submitted, SUM(unfinished) AS unfinished,
                     SUM(test_q) AS test_q, SUM(test_ok) AS test_ok, SUM(left_q) AS left_q,
                     SUM(practice_q) AS practice_q, SUM(practice_ok) AS practice_ok,
-                    COUNT(*) FILTER (WHERE submitted > 0 OR practice_q > 0) AS learners,
-                    COUNT(*) FILTER (WHERE (submitted > 0 OR practice_q > 0) AND days >= 2) AS returned
+                    COUNT(*) FILTER (WHERE ${ACTIVE}) AS learners,
+                    COUNT(*) FILTER (WHERE ${ACTIVE} AND days >= 2) AS returned
                FROM ppl) x) AS totals,
           (SELECT row_to_json(x) FROM (
              SELECT COUNT(*) FILTER (WHERE days = 1) AS d1, COUNT(*) FILTER (WHERE days BETWEEN 2 AND 3) AS d2,
                     COUNT(*) FILTER (WHERE days BETWEEN 4 AND 7) AS d4, COUNT(*) FILTER (WHERE days > 7) AS d8,
                     COUNT(*) FILTER (WHERE submitted = 1) AS t1, COUNT(*) FILTER (WHERE submitted BETWEEN 2 AND 3) AS t2,
                     COUNT(*) FILTER (WHERE submitted BETWEEN 4 AND 9) AS t4, COUNT(*) FILTER (WHERE submitted > 9) AS t10
-               FROM ppl WHERE submitted > 0 OR practice_q > 0) x) AS habits,
+               FROM ppl WHERE ${ACTIVE}) x) AS habits,
           (SELECT row_to_json(x) FROM (
              SELECT COUNT(*) FILTER (WHERE answered = 0) AS none,
                     COUNT(*) FILTER (WHERE answered > 0 AND answered * 2 < COALESCE(size.n, 0)) AS under_half,
@@ -231,7 +234,7 @@ class InsightsService {
                LEFT JOIN recent ON recent.t = b.t::date) x) AS recent,
           (SELECT COALESCE(json_agg(x ORDER BY x.learners DESC, x.registered DESC), '[]') FROM (
              SELECT district_cd, COUNT(*)::int AS registered, COUNT(last_login_at)::int AS signed_in,
-                    COUNT(*) FILTER (WHERE submitted > 0 OR practice_q > 0)::int AS learners,
+                    COUNT(*) FILTER (WHERE ${ACTIVE})::int AS learners,
                     COUNT(*) FILTER (WHERE submitted > 0)::int AS testers, COUNT(*) FILTER (WHERE practice_q > 0)::int AS practisers,
                     SUM(test_q + practice_q)::int AS questions,
                     ROUND((SUM(avg_score * submitted) / NULLIF(SUM(submitted), 0))::numeric, 1)::float AS avg_score
@@ -283,7 +286,7 @@ class InsightsService {
         total, test: t.test_q, unfinished: t.left_q, practice: t.practice_q,
         testAccuracy: pct(t.test_ok, t.test_q), practiceAccuracy: pct(t.practice_ok, t.practice_q),
         perTester: per(t.test_q, testers), perPractiser: per(t.practice_q, practisers),
-        perLearner: per(t.test_q + t.practice_q, t.learners),
+        perLearner: per(total, t.learners),
       },
       tests: {
         started: t.started, submitted: t.submitted, unfinished: t.unfinished,
@@ -311,4 +314,4 @@ module.exports = InsightsService;
 module.exports.resolve = resolve;
 module.exports.paramsOf = paramsOf;
 module.exports.GROUPS = GROUPS;
-module.exports.SQL = { LEARNERS, attempts, PRACTICE, PEOPLE, IN, LOCAL };
+module.exports.SQL = { LEARNERS, attempts, PRACTICE, PEOPLE, ACTIVE, IN, LOCAL };

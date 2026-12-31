@@ -117,7 +117,7 @@ export function buildProjectHtml(d, { filters, tests, districts }) {
   const body = `${top('Project report', filters)}
     <div class="lead">
       <div><span>Accounts</span><b>${fmt(p.registered)}</b><small>${fmt(p.signedIn)} signed in at least once</small></div>
-      <div><span>Did a test or practice</span><b>${fmt(p.learners)}</b><small>${pct(p.learnerShare)} of accounts</small></div>
+      <div><span>Started a test or practice</span><b>${fmt(p.learners)}</b><small>${pct(p.learnerShare)} of accounts</small></div>
       <div><span>Tests submitted</span><b>${fmt(t.submitted)}</b><small>by ${fmt(p.testers)} people</small></div>
       <div><span>Questions answered</span><b>${fmt(q.total)}</b><small>practice ${fmt(q.practice)}</small></div>
     </div>
